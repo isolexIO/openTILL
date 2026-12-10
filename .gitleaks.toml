@@ -1,0 +1,18 @@
+title = "openTILL source publication secret checks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact synthetic MoonPay keys in isolated tests; no provider requests"
+condition = "AND"
+paths = ['''server/tests/(duc-onramp|moonpay-ramps)\.test\.mjs$''']
+regexTarget = "secret"
+regexes = ['''^sk_(live_TestFixtureSecret123|test_FixtureSecret123|test_SandboxSecret123|test_DocsVector00)$''']
+
+[[allowlists]]
+description = "SHA-256 display-string IDs produced by generate-ui-translations; not credentials"
+condition = "AND"
+paths = ['''src/lib/i18n/generated-key-ids\.json$''']
+regexTarget = "secret"
+regexes = ['''^[a-f0-9]{64}$''']

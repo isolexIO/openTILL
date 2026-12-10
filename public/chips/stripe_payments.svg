@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+  <title id="title">openTILL PAY international card payments Chip</title>
+  <desc id="desc">A violet feature Chip with a payment card and globe symbol.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#111834"/><stop offset="1" stop-color="#241550"/></linearGradient>
+    <linearGradient id="accent" x2="1" y2="1"><stop stop-color="#a5a4ff"/><stop offset="1" stop-color="#7662ff"/></linearGradient>
+  </defs>
+  <rect width="640" height="640" rx="88" fill="url(#bg)"/>
+  <rect x="46" y="46" width="548" height="548" rx="54" fill="none" stroke="#b9b3ff" stroke-opacity=".28" stroke-width="2"/>
+  <path d="M212 126v32m72-32v32m72-32v32m72-32v32M212 426v32m72-32v32m72-32v32m72-32v32M146 216h32m-32 72h32m-32 72h32m284-144h32m-32 72h32m-32 72h32" stroke="#9c91ff" stroke-width="16" stroke-linecap="round"/>
+  <rect x="178" y="158" width="284" height="268" rx="38" fill="url(#accent)"/>
+  <rect x="215" y="222" width="210" height="136" rx="17" fill="#171b38"/>
+  <path d="M215 258h210" stroke="#b9b3ff" stroke-width="20"/>
+  <rect x="238" y="300" width="38" height="27" rx="5" fill="#bdc5ff"/>
+  <circle cx="408" cy="371" r="51" fill="#22294f" stroke="#b9b3ff" stroke-width="5"/>
+  <g fill="none" stroke="#d4d4ff" stroke-width="3"><circle cx="408" cy="371" r="32"/><ellipse cx="408" cy="371" rx="14" ry="32"/><path d="M376 371h64m-59-15h54m-54 30h54"/></g>
+  <text x="320" y="512" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="36" font-weight="700" letter-spacing="2">openTILL PAY</text>
+  <text x="320" y="549" text-anchor="middle" fill="#c5c2ee" font-family="Arial,sans-serif" font-size="18" letter-spacing="3">INTERNATIONAL · STRIPE</text>
+</svg>

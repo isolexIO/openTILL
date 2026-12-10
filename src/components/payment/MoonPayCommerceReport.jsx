@@ -1,0 +1,19 @@
+import {useEffect,useState} from 'react';
+import {openTILL} from '@/api/openTILLClient';
+import {Button} from '@/components/ui/button';
+const usd=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(value)||0);
+const token=value=>value===null||value===undefined?'Pending':new Intl.NumberFormat('en-US',{maximumFractionDigits:6}).format(Number(value))+' USDC';
+export default function MoonPayCommerceReport({merchantId}){
+  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  async function read(){const {data}=await openTILL.functions.invoke('getMoonPayCommerceReport',{merchant_id:merchantId});if(data?.success!==true||!Array.isArray(data.items)||!data.summary)throw new Error('Merchant Commerce report is unavailable.');return data;}
+  useEffect(()=>{let active=true;setData(null);setError('');if(!merchantId)return;setBusy(true);read().then(result=>{if(active)setData(result);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});return()=>{active=false};},[merchantId]);
+  async function refresh(){setBusy(true);setError('');try{setData(await read());}catch(e){setError(e.message);}finally{setBusy(false);}}
+  return <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Commerce payments · USDC settlement</h2><Button variant="outline" disabled={busy||!merchantId} onClick={refresh}>{busy?'Loading…':'Refresh report'}</Button></div>
+    <p className="text-sm text-slate-600">Your most recent {data?.limit||100} checkout attempts. Order amounts are in USD; verified receipts and fees are in USDC on Solana. This report does not initiate, refund or mark payments paid.</p>
+    {!merchantId&&<p>Select a merchant account to view payments.</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
+    {data&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Attempts shown',data.summary.attempts],['Verified payments',data.summary.paid],['Verified order value',usd(data.summary.amount_usd)],['Needs reconciliation',data.summary.needs_reconciliation]].map(([label,value])=><div key={label} className="rounded-lg border bg-white p-3 text-slate-900"><p className="text-sm text-slate-600">{label}</p><p className="text-2xl font-bold">{value}</p></div>)}</div>
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Date','Order / invoice','Order amount','Status','Verified received','Verified fee','Transaction'].map(label=><th key={label} className="whitespace-nowrap p-2">{label}</th>)}</tr></thead><tbody>{data.items.map(item=><tr key={item.id} className="border-t"><td className="whitespace-nowrap p-2">{new Date(item.created_at).toLocaleString()}</td><td className="p-2 font-mono text-xs">{item.target_key}</td><td className="whitespace-nowrap p-2">{usd(item.amount)}</td><td className="p-2">{String(item.status).replaceAll('_',' ')}</td><td className="whitespace-nowrap p-2">{token(item.settlement_amount_usdc)}</td><td className="whitespace-nowrap p-2">{token(item.fee_usdc)}</td><td className="max-w-40 break-all p-2 font-mono text-xs">{/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(item.tx_signature||'')?<a className="text-blue-700 underline" href={'https://explorer.solana.com/tx/'+item.tx_signature} target="_blank" rel="noopener noreferrer">View verified transfer</a>:'Not verified'}</td></tr>)}</tbody></table>{!data.items.length&&<p className="py-5 text-sm text-slate-600">No Commerce payment attempts yet.</p>}</div>
+      <p className="text-xs text-slate-600">Totals cover the records shown, not all-time processing. Uncertain results and fee differences require reconciliation before fulfillment. Consult the provider for refunds, disputes and settlement statements.</p>
+    </>}
+  </section>;
+}

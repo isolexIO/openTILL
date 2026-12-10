@@ -1,0 +1,1 @@
+export default function NorthSetupLink(){return <section className="rounded-xl border p-5 bg-white text-gray-900"><h3 className="font-semibold">North merchant payments</h3><p className="my-3">Card processing, onboarding and device approval are managed through North.</p><a className="underline text-blue-700" href="/OpenTILLPayments">Open North payment setup</a></section>;}

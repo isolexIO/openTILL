@@ -1,0 +1,19 @@
+{
+  "merchants": {
+    "REPLACE_WITH_MERCHANT_ID": {
+      "merchantId": "REPLACE_WITH_MERCHANT_ID",
+      "mid": "REPLACE_WITH_SAME_APPROVED_MERCHANT_MID",
+      "checkoutId": "REPLACE_WITH_DEDICATED_FIELDS_CHECKOUT_ID",
+      "profileId": "REPLACE_WITH_DEDICATED_FIELDS_PROFILE_ID",
+      "privateKey": "",
+      "primaryCheckoutId": "REPLACE_WITH_EXISTING_SALE_CHECKOUT_ID",
+      "primaryProfileId": "REPLACE_WITH_EXISTING_SALE_PROFILE_ID",
+      "environment": "production",
+      "currency": "USD",
+      "type": "fields",
+      "enabled": false,
+      "certified": false,
+      "approvalReference": ""
+    }
+  }
+}

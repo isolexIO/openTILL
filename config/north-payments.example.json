@@ -1,0 +1,12 @@
+{
+  "platform": {
+    "privateKey": "", "checkoutId": "", "profileId": "",
+    "currency": "USD", "environment": "sandbox", "certified": false
+  },
+  "merchants": {
+    "REPLACE_WITH_OPENTILL_MERCHANT_ID": {
+      "privateKey": "", "checkoutId": "", "profileId": "",
+      "currency": "USD", "environment": "sandbox", "certified": false
+    }
+  }
+}

@@ -1,0 +1,21 @@
+Options -MultiViews
+DirectoryIndex disabled
+RewriteEngine On
+AddType application/json .json
+
+# Preserve the existing authenticated API proxy.
+RewriteRule ^api(/.*)?$ http://127.0.0.1:3006/api$1 [P,L]
+
+# HTML and discovery endpoints need the application's per-route metadata/status.
+# Keep query strings intact so referral attribution survives the entry request.
+RewriteRule ^$ http://127.0.0.1:3006/ [P,L]
+RewriteRule ^index\.html$ http://127.0.0.1:3006/index.html [P,L,NC]
+RewriteRule ^(robots\.txt|sitemap\.xml)$ http://127.0.0.1:3006/$1 [P,L]
+
+# Real assets retain Apache's static delivery and cache behavior.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Express distinguishes known SPA routes from true 404s.
+RewriteRule ^(.*)$ http://127.0.0.1:3006/$1 [P,L]

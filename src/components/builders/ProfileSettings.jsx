@@ -1,0 +1,369 @@
+import DUCPlatformPayoutPanel from '@/components/payment/DUCPlatformPayoutPanel';
+import React, { useState, useEffect } from 'react';
+import { CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { openTILL } from '@/api/openTILLClient';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { AlertCircle, CheckCircle, Loader2, Trash2 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import SolanaWalletInput from '@/components/shared/SolanaWalletInput';
+import IdentityVerificationCard from '@/components/shared/IdentityVerificationCard';
+import SMPFPayoutWalletConnector from '@/components/smpf/SMPFPayoutWalletConnector';
+
+export default function ProfileSettings({ builder, user, onUpdated }) {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+
+
+
+  const [savingPayout, setSavingPayout] = useState(false);
+
+  const handleSavePayout = async () => {
+    if (formData.payout_method === 'solana' && !formData.solana_wallet_address?.trim()) {
+      setError('Please connect or enter a Solana wallet address to receive $DUC payouts.');
+      return;
+    }
+    setSavingPayout(true);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await openTILL.functions.invoke('updateBuilderProfile', {
+        builder_id: builder.id,
+        payout_method: formData.payout_method,
+        solana_wallet_address: formData.solana_wallet_address,
+      });
+      if (!res.data?.success) {
+        throw new Error(res.data?.error || 'Failed to save payout settings');
+      }
+      setSuccess('Payout settings saved');
+      setTimeout(() => onUpdated(), 1200);
+    } catch (err) {
+      setError(err.message || 'Failed to save payout settings');
+    } finally {
+      setSavingPayout(false);
+    }
+  };
+
+  const [formData, setFormData] = useState({
+    full_name: builder.full_name || '',
+    company_name: builder.company_name || '',
+    bio: builder.bio || '',
+    website: builder.website || '',
+    github_url: builder.github_url || '',
+    twitter_url: builder.twitter_url || '',
+    support_email: builder.support_email || '',
+    payout_method: 'solana',
+    solana_wallet_address: builder.solana_wallet_address || '',
+  });
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const res = await openTILL.functions.invoke('updateBuilderProfile', {
+        builder_id: builder.id,
+        ...formData,
+      });
+
+      if (!res.data?.success) {
+        throw new Error(res.data?.error || 'Failed to update profile');
+      }
+
+      setSuccess('Profile updated successfully');
+      setEditing(false);
+      setTimeout(() => onUpdated(), 1500);
+    } catch (err) {
+      setError(err.message || 'An error occurred');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    setError('');
+
+    try {
+      await openTILL.entities.Builder.delete(builder.id);
+      setSuccess('Account deleted successfully');
+      setTimeout(() => {
+        openTILL.auth.logout();
+      }, 1500);
+    } catch (err) {
+      setError(err.message || 'Failed to delete account');
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <CardContent className="p-6 space-y-6">
+      <div className="flex justify-between items-center mb-6">
+        <h3 className="font-bold text-gray-900">Profile Settings</h3>
+        {!editing && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setEditing(true)}
+          >
+            Edit Profile
+          </Button>
+        )}
+      </div>
+
+      {error && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex gap-2">
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+          <span className="text-sm text-red-700">{error}</span>
+        </div>
+      )}
+
+      {success && (
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg flex gap-2">
+          <CheckCircle className="w-5 h-5 text-green-600 shrink-0" />
+          <span className="text-sm text-green-700">{success}</span>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {editing ? (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Full Name
+              </label>
+              <Input
+                value={formData.full_name}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, full_name: e.target.value }))
+                }
+                disabled={saving}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Company Name
+              </label>
+              <Input
+                value={formData.company_name}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, company_name: e.target.value }))
+                }
+                disabled={saving}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+              <textarea
+                value={formData.bio}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, bio: e.target.value }))
+                }
+                disabled={saving}
+                rows="3"
+                className="w-full border border-gray-300 rounded-lg p-3 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Website
+                </label>
+                <Input
+                  value={formData.website}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, website: e.target.value }))
+                  }
+                  disabled={saving}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  GitHub
+                </label>
+                <Input
+                  value={formData.github_url}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, github_url: e.target.value }))
+                  }
+                  disabled={saving}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Twitter
+                </label>
+                <Input
+                  value={formData.twitter_url}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, twitter_url: e.target.value }))
+                  }
+                  disabled={saving}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Support Email
+                </label>
+                <Input
+                  value={formData.support_email}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, support_email: e.target.value }))
+                  }
+                  disabled={saving}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setEditing(false)}
+                disabled={saving}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={saving}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  'Save Changes'
+                )}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Full Name</p>
+              <p className="font-medium text-gray-900">{formData.full_name}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Company</p>
+              <p className="font-medium text-gray-900">{formData.company_name}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Bio</p>
+              <p className="text-gray-700">{formData.bio || 'No bio added'}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs font-semibold text-gray-600 uppercase">Website</p>
+                <p className="text-blue-600 text-sm truncate">
+                  {formData.website ? (
+                    <a href={formData.website} target="_blank" rel="noreferrer">
+                      {formData.website}
+                    </a>
+                  ) : (
+                    'Not added'
+                  )}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-gray-600 uppercase">GitHub</p>
+                <p className="text-blue-600 text-sm truncate">
+                  {formData.github_url ? (
+                    <a href={formData.github_url} target="_blank" rel="noreferrer">
+                      {formData.github_url}
+                    </a>
+                  ) : (
+                    'Not added'
+                  )}
+                </p>
+              </div>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-600 uppercase">Support Email</p>
+              <p className="font-medium text-gray-900">{formData.support_email}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <DUCPlatformPayoutPanel />
+
+       {/* Delete Account Section */}
+       <div className="border-t border-gray-200 pt-6">
+         <h4 className="font-bold text-gray-900 mb-4">Danger Zone</h4>
+         <div className="p-4 bg-red-50 border border-red-200 rounded-lg space-y-3">
+           <p className="text-sm text-red-700">
+             Deleting your account is permanent and cannot be undone. All your builder data and listings will be removed.
+           </p>
+           <Button
+             variant="destructive"
+             size="sm"
+             onClick={() => setShowDeleteConfirm(true)}
+             disabled={deleting}
+             className="w-full"
+           >
+             <Trash2 className="w-4 h-4 mr-2" />
+             Delete Account
+           </Button>
+         </div>
+       </div>
+
+       {/* Delete Confirmation Dialog */}
+       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+         <AlertDialogContent>
+           <AlertDialogHeader>
+             <AlertDialogTitle>Delete Account</AlertDialogTitle>
+             <AlertDialogDescription>
+               This will permanently delete your builder account and all associated data. This action cannot be undone.
+             </AlertDialogDescription>
+           </AlertDialogHeader>
+           <div className="flex gap-3">
+             <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+             <AlertDialogAction
+               onClick={handleDeleteAccount}
+               disabled={deleting}
+               className="bg-red-600 hover:bg-red-700"
+             >
+               {deleting ? (
+                 <>
+                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                   Deleting...
+                 </>
+               ) : (
+                 'Delete Account'
+               )}
+             </AlertDialogAction>
+           </div>
+         </AlertDialogContent>
+       </AlertDialog>
+      </CardContent>
+      );
+      }

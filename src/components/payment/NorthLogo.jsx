@@ -1,0 +1,6 @@
+export default function NorthLogo({className='h-8',tone='auto'}){
+ if(tone==='white')return <img src="/brands/north/north-white.svg" alt="North" className={className+' w-auto object-contain shrink-0'}/>;
+ return <span className="inline-flex shrink-0 items-center rounded-md bg-[#0043ed] px-3 py-2"><img src="/brands/north/north-white.svg" alt="North" className={className+' w-auto object-contain'}/></span>;
+}
+export function NorthBrand({children,className='',logoClassName='h-7'}){return <span className={'inline-flex flex-wrap items-center gap-3 '+className}><NorthLogo className={logoClassName}/>{children&&<span>{children}</span>}</span>;}
+export function PaymentsHubLink(){return <a href="https://north.paymentshub.com" target="_blank" rel="noopener noreferrer" aria-label="Open Payments Hub in a new tab" className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-300 bg-white p-5 text-slate-900 hover:border-blue-600 hover:shadow-sm"><img src="/brands/north/payments-hub.png" alt="Payments Hub" className="h-auto w-56 max-w-full"/><span className="text-sm font-semibold text-blue-700">Open Payments Hub ↗<span className="block font-normal text-slate-600 mt-1">Deposits, statements and merchant account tools</span></span></a>;}

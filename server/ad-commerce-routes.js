@@ -1,0 +1,18 @@
+import {Router} from 'express';
+import pool from './db.js';
+import {route,throttle} from './workflow-store.js';
+import {adCatalog,adMine,saveAdDraft,quoteAdPurchase,submitAdPurchase,checkAdPurchase,adAdminOverview,saveAdRates,reviewAdCampaign} from './ad-commerce.js';
+import {getPublicAdvertisements} from './ad-public-feed.js';
+const router=Router();
+const privateResponse=(_req,res,next)=>{res.set('Cache-Control','no-store, private');res.set('Referrer-Policy','no-referrer');next();};
+router.get('/api/ads/catalog',throttle(60),route(()=>adCatalog()));
+router.get('/api/ads/feed',privateResponse,throttle(120),route(req=>getPublicAdvertisements(req,{db:pool})));
+router.post('/api/ads/mine',privateResponse,throttle(40),route(req=>adMine(req)));
+router.post('/api/ads/draft',privateResponse,throttle(20),route(req=>saveAdDraft(req)));
+router.post('/api/ads/:id/quote',privateResponse,throttle(10),route(req=>quoteAdPurchase(req)));
+router.post('/api/ads/:id/submit',privateResponse,throttle(15),route(req=>submitAdPurchase(req)));
+router.post('/api/ads/:id/check',privateResponse,throttle(40),route(req=>checkAdPurchase(req)));
+router.post('/api/ads/admin/overview',privateResponse,throttle(30),route(req=>adAdminOverview(req)));
+router.post('/api/ads/admin/rates',privateResponse,throttle(15),route(req=>saveAdRates(req)));
+router.post('/api/ads/admin/:id/review',privateResponse,throttle(30),route(req=>reviewAdCampaign(req)));
+export default router;

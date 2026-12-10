@@ -1,0 +1,11 @@
+import {Router} from 'express';
+import {requireAuth} from './auth.js';
+import {route,throttle} from './workflow-store.js';
+import {createAmbassadorNetwork,assertNetworkContext,buildNetworkBatch} from './ambassador-network.js';
+const router=Router(),service=createAmbassadorNetwork(),prefix='/api/ambassador-network';
+router.use(prefix,requireAuth,throttle(40));
+router.get(prefix+'/admin',route(req=>service.admin(req)));
+router.post(prefix+'/terms',route(req=>service.saveTerms(req)));
+router.get(prefix+'/status',route(req=>service.status(req)));
+router.post(prefix+'/batch',route(req=>{assertNetworkContext(req,true);return buildNetworkBatch({req,limit:req.body?.limit ?? 100});}));
+export default router;

@@ -1,0 +1,9 @@
+{
+  "platform_account_id": null,
+  "source": "stripe_connect_pricing",
+  "checked_at": null,
+  "enabled": false,
+  "default_fee_percent": null,
+  "fixed_fee": null,
+  "scope": "default"
+}

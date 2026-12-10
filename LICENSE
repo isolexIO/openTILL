@@ -1,0 +1,76 @@
+openTILL Proprietary Source Inspection License
+Version 1.0 — December 10, 2026
+
+Copyright (c) 2026 Isolex Corporation. All rights reserved, except as
+expressly provided below or under an applicable third-party license.
+
+1. Scope
+
+This license applies only to original openTILL source code, documentation
+and other material for which Isolex Corporation holds the necessary rights
+in this repository (the "Proprietary Material"). Publication makes this
+material visible for inspection; it does not make it open-source software.
+
+Third-party components, separately licensed components, third-party content
+and trademarks are excluded from the Proprietary Material to the extent
+they are governed by their own licenses or rights. See THIRD_PARTY_NOTICES.md
+and notices in the relevant files and directories. This license does not
+replace, restrict or revoke rights granted by those separate licenses.
+
+2. Permission to inspect
+
+You may view the Proprietary Material and make a private copy, including
+by downloading or cloning this repository, solely to read and inspect it.
+Keep this license and all copyright, attribution and proprietary notices
+with those copies.
+
+The rights granted by the applicable GitHub Terms of Service to view and
+fork a public repository through GitHub are expressly preserved. Those
+rights are not represented here as a general license to reuse, operate or
+redistribute the Proprietary Material outside their permitted scope.
+
+3. Reserved rights and restrictions
+
+Except for section 2, rights required by applicable law, or separate written
+permission from Isolex Corporation, you may not:
+
+- Run, deploy, host, sell, license or provide the Proprietary Material as a
+  product, service, managed installation or competing implementation.
+- Reuse, incorporate, modify, translate, adapt or create derivative works
+  of the Proprietary Material, including for commercial or noncommercial
+  projects.
+- Publish, distribute, sublicense or transfer the Proprietary Material or
+  substantial portions of it, except for the GitHub functionality expressly
+  preserved above.
+- Remove or misrepresent copyright, license, attribution or ownership
+  notices, or imply endorsement by Isolex Corporation.
+
+No patent, trademark, service-mark or other license is granted by implication.
+The openTILL name, branding and logos are not licensed for use as your own
+product identity. Rights in third-party names and marks remain with their
+respective owners.
+
+4. Separate agreements
+
+Existing written customer, developer, contributor, hosting or commercial
+agreements may grant additional rights. This repository license does not
+cancel rights granted by an applicable separate agreement. Setup commands
+and technical documentation describe the software; they do not independently
+grant permission to operate or redistribute it. Contact jason@opentill.io
+to request additional permission.
+
+5. Disclaimer
+
+THE PROPRIETARY MATERIAL IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. PUBLICATION DOES NOT PROMISE
+COMPLETE FUNCTIONALITY, SECURITY, PROVIDER APPROVAL OR FITNESS FOR LIVE
+PAYMENTS. TO THE EXTENT PERMITTED BY APPLICABLE LAW, ISOLEX CORPORATION
+SHALL NOT BE LIABLE FOR CLAIMS, DAMAGES OR OTHER LIABILITY ARISING FROM
+THE MATERIAL OR ITS USE.
+
+6. Contact
+
+Isolex Corporation / openTILL
+jason@opentill.io
+https://main.opentill.io

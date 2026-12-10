@@ -1,0 +1,22 @@
+import React from 'react';
+import { cn } from '@/lib/utils';
+
+const LOGO_URL =
+  '/opentill-payments-logo.png';
+
+export default function OpenTILLPaymentsLogo({ className, height = 'h-[150px]', width = 'w-[225px]', subtitle, scale = 1.8, cover = false }) {
+  return (
+    <div className={cn('inline-flex flex-col items-center', className)}>
+      <div className={cn('flex items-center justify-center overflow-hidden', height, width)}>
+        <img
+          src={LOGO_URL}
+          alt="openTILL Payments"
+          className={cn('max-h-full max-w-full', cover ? 'object-cover w-full h-full' : 'object-contain')}
+        />
+      </div>
+      {subtitle && (
+        <span className="text-xs text-slate-400 mt-1 leading-none">{subtitle}</span>
+      )}
+    </div>
+  );
+}

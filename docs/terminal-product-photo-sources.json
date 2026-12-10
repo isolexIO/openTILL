@@ -1,0 +1,497 @@
+{
+  "cardpointe-terminal-clover-compact": {
+    "image_url": "/devices/catalog/clover-compact-6ac3b8b908ec.png",
+    "image_page": "https://www.clover.com/compact",
+    "source_asset": "https://images.ctfassets.net/v6ivjcl8qjz2/rVSsjJALlsO5ut8TLTNym/17390c853ad61fe8541686117b6af283/clover_compact__1_.png",
+    "sha256": "6ac3b8b908ec89a7bac2a3aed3531a7fff4f83e4fe2a37ed59f467f4f40790ba",
+    "bytes": 280342,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-clover-flex-pocket": {
+    "image_url": "/devices/catalog/clover-flex-pocket-c4a79315a4de.png",
+    "image_page": "https://support.cardpointe.com/integrated/terminal/flex/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/cardpointe-integrated-payments/cardpointe-integrated-terminal/clover-flex/flex-pocket-top-right-sale-total-no-shadow-1800x1200.png",
+    "sha256": "c4a79315a4de95841066095babc4ad7300a27a94a09e631fc5abd0f24694a254",
+    "bytes": 353832,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-clover-flex4": {
+    "image_url": "/devices/catalog/clover-flex4-0f3a86b9117f.webp",
+    "image_page": "https://support.cardpointe.com/integrated/terminal/flex/",
+    "image_note": "Provider-published photo in the Flex 4 section; confirm the supplied model and configuration.",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/cardpointe-integrated-payments/cardpointe-integrated-terminal/clover-flex/flex-3-updated-face_0323_353fe568217a4ecd8f2727f818d6534e.webp",
+    "sha256": "0f3a86b9117ff1e62294591b9fc880e504e91a5d2258466133fe558adc9796ff",
+    "bytes": 16842,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-clover-go3": {
+    "image_url": "/devices/catalog/clover-go3-454e3cbca208.webp",
+    "image_page": "https://commercetech.com/clover-go-3/",
+    "source_asset": "https://cdn11.bigcommerce.com/s-1x33si/images/stencil/500x659/products/720/1640/Clover-Go-3-1080__70860.1690319655.jpg?c=2",
+    "sha256": "454e3cbca20871b88c82b455b7cd9d2f36523870ac4643e352af679ed904d536",
+    "bytes": 4252,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-clover-mini3": {
+    "image_url": "/devices/catalog/clover-mini3-8aaf67a5c123.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/1-Mini3_Upadted-face-0323.png",
+    "sha256": "8aaf67a5c123ceda00e58a97d887c785652f736d37fcd4b57514e3bb4ea5713a",
+    "bytes": 914966,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-idtech-sredkey2": {
+    "image_url": "/devices/catalog/idtech-sredkey2-37c6b9440dae.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/18-SREDKey2.png",
+    "sha256": "37c6b9440dae67ee826eb569d9a8e8425b10b65850930a585b7156f258167407",
+    "bytes": 268306,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-idtech-vp3300": {
+    "image_url": "/devices/catalog/idtech-vp3300-17fa104817b5.jpg",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/15-VP33002.jpg",
+    "sha256": "17fa104817b5e21e52fc283fe465047346b75ec47ed82d903e5e70f6eab6c4ef",
+    "bytes": 7438,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-idtech-vp3350": {
+    "image_url": "/devices/catalog/idtech-vp3350-5184fd76fe45.webp",
+    "image_page": "https://idtechproducts.com/products/vp3350/",
+    "image_note": "VP3350 BLE product photo; connection options depend on configuration.",
+    "source_asset": "https://d31mlfnd845o7g.cloudfront.net/image-assets/lg/vp3350-ble-front-left-4604c869.webp",
+    "sha256": "5184fd76fe45f2d482618489d477182d766af27dbc4e76cb92087d957d9e8941",
+    "bytes": 250416,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-idtech-vp5300": {
+    "image_url": "/devices/catalog/idtech-vp5300-6facc52cc4ca.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/VP5300.png",
+    "sha256": "6facc52cc4caaff66eb8e055df838446798e848ee7d27c4c97781077527b7391",
+    "bytes": 94412,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-ingenico-desk1600": {
+    "image_url": "/devices/catalog/ingenico-desk1600-ab76502a8751.webp",
+    "image_page": "https://ingenico.com/us-en/products-services/payment-terminals/tetra/desk1600",
+    "source_asset": "https://ingenico.com/sites/default/files/styles/max_w740/public/product/2022-10/DESK-1600-vue-de-3-quart-ret-1200px.png.webp?itok=X36XHqsG",
+    "sha256": "ab76502a8751a7452e5d8ffd58fbaed0617d310b1cded6d8af7516e14f4b7bef",
+    "bytes": 33834,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-ingenico-desk2600": {
+    "image_url": "/devices/catalog/ingenico-desk2600-3fff227e6c48.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "image_note": "Desk/2600 product photo; connectivity and provider provisioning depend on the ordered configuration.",
+    "source_asset": "https://developer.north.com/images/ingenico-desk2600-wifi.webp",
+    "sha256": "3fff227e6c48bb8995762014a3622d69b01d99a91aba25989970100d57c81e43",
+    "bytes": 19576,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-ingenico-lane3600": {
+    "image_url": "/devices/catalog/ingenico-lane3600-65efe1a4a764.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/CIT-Lane3600.png",
+    "sha256": "65efe1a4a764b21865f09d7d2577712c67b26aae96481753877499f569cc45c3",
+    "bytes": 878344,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-ingenico-lane7000-v2": {
+    "image_url": "/devices/catalog/ingenico-lane7000-b573d9fb17f4.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "image_note": "Provider photo of the Lane/7000 housing. Confirm the required v2 hardware generation before ordering.",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/8-Lane-7000.png",
+    "sha256": "b573d9fb17f446fbd6d115ba3be5e8fccc5ff40de4bf8df59cd44b70690496e0",
+    "bytes": 984590,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-ingenico-link2500": {
+    "image_url": "/devices/catalog/ingenico-link2500-5a28dcf02739.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/10-Link-2500.png",
+    "sha256": "5a28dcf02739a09ed0a26bb252c6bbd6bfeb5dcbe156dbe980c9454f06102035",
+    "bytes": 524611,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-ingenico-link2500-le": {
+    "image_url": "/devices/catalog/ingenico-link2500-le-2837febbd9b2.webp",
+    "image_page": "https://ingenico.com/en/products-services/payment-terminals/tetra/link2500-le-series",
+    "source_asset": "https://ingenico.com/sites/default/files/styles/600x600/public/product/2024-04/Ingenico-Link2500%20LE-Lft-view.png.webp?itok=U4P8YSRj",
+    "sha256": "2837febbd9b2dd97769899b7d6eda69ae87379b2a990bac2bfb4cac3fb59c6bf",
+    "bytes": 30540,
+    "retrieved": "2026-11-24"
+  },
+  "cardpointe-terminal-magtek-dynamag": {
+    "image_url": "/devices/catalog/magtek-dynamag-f53128b2e9ff.png",
+    "image_page": "https://support.cardpointe.com/additional-pages/cardpointe-products-and-services/",
+    "source_asset": "https://support.cardpointe.com/content/dam/firstdata/cardpointe/en/support-center/pages/cardpointe-products-and-services/19-dynamag3.png",
+    "sha256": "f53128b2e9ff13b550ad2d4204237a91dcb4671b0c69accdd6dc0c47feaa762e",
+    "bytes": 237570,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-dejavoo-p-line": {
+    "image_url": "/devices/catalog/dejavoo-p-line-d483808530a1.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "image_note": "North-published P-line product-family photo.",
+    "source_asset": "https://developer.north.com/images/dejavoo-p-line.webp",
+    "sha256": "d483808530a150ab5e73f3224497597da186a09835df5b54636f180efbaaae93",
+    "bytes": 65690,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-desk-2600-ethernet": {
+    "image_url": "/devices/catalog/ingenico-desk2600-wifi-3fff227e6c48.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "image_note": "Desk/2600 housing shown; Ethernet configuration varies.",
+    "source_asset": "https://developer.north.com/images/ingenico-desk2600-wifi.webp",
+    "sha256": "3fff227e6c48bb8995762014a3622d69b01d99a91aba25989970100d57c81e43",
+    "bytes": 19576,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-desk-2600-wifi": {
+    "image_url": "/devices/catalog/ingenico-desk2600-wifi-3fff227e6c48.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-desk2600-wifi.webp",
+    "sha256": "3fff227e6c48bb8995762014a3622d69b01d99a91aba25989970100d57c81e43",
+    "bytes": 19576,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-gateway-pax-a77": {
+    "image_url": "/devices/catalog/pax-a77-e6a0db377c02.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a77.webp",
+    "sha256": "e6a0db377c02942365fa2f2de8e084531d70c75635befbc867c8675726d70d7f",
+    "bytes": 5970,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-gateway-pax-a80": {
+    "image_url": "/devices/catalog/north-pax-a80-1c3b0b71ccfd.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/north-pax-a80.webp",
+    "sha256": "1c3b0b71ccfdeecdf6a07af6d84872dbee7ed3bbe29c1c58c70ef6917063e9d7",
+    "bytes": 11090,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-gateway-pax-a920-pro": {
+    "image_url": "/devices/catalog/north-pax-a920-pro-2d3e03cb834a.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/north-pax-a920-pro.webp",
+    "sha256": "2d3e03cb834ac4aad618ce6aed52cdf5bdca35b7a654ceca8351998ec0bd148b",
+    "bytes": 6538,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-ingenico-desk1600": {
+    "image_url": "/devices/catalog/ingenico-desk1600-ab76502a8751.webp",
+    "image_page": "https://ingenico.com/us-en/products-services/payment-terminals/tetra/desk1600",
+    "source_asset": "https://ingenico.com/sites/default/files/styles/max_w740/public/product/2022-10/DESK-1600-vue-de-3-quart-ret-1200px.png.webp?itok=X36XHqsG",
+    "sha256": "ab76502a8751a7452e5d8ffd58fbaed0617d310b1cded6d8af7516e14f4b7bef",
+    "bytes": 33834,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-lane-3000": {
+    "image_url": "/devices/catalog/ingenico-lane3000-3f889f1e4cdc.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-lane3000.webp",
+    "sha256": "3f889f1e4cdc5307a774b22ced5230ea583a3de21739e4a757aa9d05a696ce44",
+    "bytes": 6500,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-lane-5000": {
+    "image_url": "/devices/catalog/ingenico-lane5000-5faae7e7d516.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-lane5000.webp",
+    "sha256": "5faae7e7d5165aef44ec8a1a3af5dcf6bd5e6337aa35afd24232d87890ab6d62",
+    "bytes": 9772,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-lane-7000": {
+    "image_url": "/devices/catalog/ingenico-lane-7000-6f6dd64723c4.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-lane-7000.webp",
+    "sha256": "6f6dd64723c4441b05e4350410451358b127e02c0011612cfdae6022b8371d94",
+    "bytes": 7332,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-link-2500": {
+    "image_url": "/devices/catalog/ingenico-link2500-ac1018ecc9a2.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-link2500.webp",
+    "sha256": "ac1018ecc9a2b34c207e4301df1ecfe8c6bf1f9731c9b73d1c75985b6311edf0",
+    "bytes": 22272,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-magtek-edynamo": {
+    "image_url": "/devices/catalog/edynamo-6182f9dc28c3.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/edynamo.webp",
+    "sha256": "6182f9dc28c3d6c7fcf043bd265746f37b232a0b8c495f06fc389ebfe8177a44",
+    "bytes": 27338,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-magtek-idynamo6": {
+    "image_url": "/devices/catalog/magtek-idynamo6-334d48dc5310.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/magtek-idynamo6.webp",
+    "sha256": "334d48dc5310d243475ea0d2793e57c75ca0ebcd1ff4b4aca3eda7417c8731db",
+    "bytes": 9814,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-magtek-kdynamo": {
+    "image_url": "/devices/catalog/kdynamo-45445515f390.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/kdynamo.webp",
+    "sha256": "45445515f39074d26da78936091ccc29573a57101605aec1d8293a7f89a41977",
+    "bytes": 31318,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-move-5000": {
+    "image_url": "/devices/catalog/ingenicomove5000-5bc992e97e97.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/IngenicoMove5000.webp",
+    "sha256": "5bc992e97e973fe900ee34ae4b2c5318af53c7d69abb167d2fe5c9d922cdc6c7",
+    "bytes": 6762,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a30": {
+    "image_url": "/devices/catalog/pax-a30-802b52d12b59.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a30.webp",
+    "sha256": "802b52d12b59aa32388b501067db211fc6d070104a8f46deeba55307d67f2ae0",
+    "bytes": 67532,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a35": {
+    "image_url": "/devices/catalog/pax-a35-b57c1d5d9925.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a35.webp",
+    "sha256": "b57c1d5d9925ecb65c3efaebac3b26e3c43cfe5c7a7752edacd61dbb4b1195fc",
+    "bytes": 6308,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a3700": {
+    "image_url": "/devices/catalog/pax-a3700-1-c60ae41da2e3.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a3700-1.webp",
+    "sha256": "c60ae41da2e3cd88606908bde1c5bb19576289ff5bea960c890e23c06c4759aa",
+    "bytes": 14698,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a77": {
+    "image_url": "/devices/catalog/pax-a77-e6a0db377c02.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a77.webp",
+    "sha256": "e6a0db377c02942365fa2f2de8e084531d70c75635befbc867c8675726d70d7f",
+    "bytes": 5970,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a80": {
+    "image_url": "/devices/catalog/pax-a80-cc7741834f77.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a80.webp",
+    "sha256": "cc7741834f770a5976e1e7bb762940de8828e48dc2f1ae5e4b2a63376504c8f9",
+    "bytes": 6672,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a80-sp30": {
+    "image_url": "/devices/catalog/north-pax-a80-sp30-cb8718cd420d.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/north-pax-a80-sp30.webp",
+    "sha256": "cb8718cd420dddc8161793d4c6fad474ebd148f56d6f9dec074d87001aa070d0",
+    "bytes": 10300,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a920": {
+    "image_url": "/devices/catalog/pax-a920-927c4b4c2437.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a920.webp",
+    "sha256": "927c4b4c2437a59119cc4ec360bea8e29c392c6ad30e111c4c33875491c20c77",
+    "bytes": 32466,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a920-pro": {
+    "image_url": "/devices/catalog/pax-a920-pro-c75ed298841a.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a920-pro.webp",
+    "sha256": "c75ed298841a52b56323d5c0e490fed1b08dc005fdacf0d26c56c6677649e87f",
+    "bytes": 10666,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-a930": {
+    "image_url": "/devices/catalog/pax-a930-de990bc5ebb5.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a930.webp",
+    "sha256": "de990bc5ebb5249ded85d9ecc29b9ca0cb07f78c38c99943acf662e2f6edb772",
+    "bytes": 13134,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-ar8": {
+    "image_url": "/devices/catalog/pax-ar8-3ddc8d2d7353.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-ar8.webp",
+    "sha256": "3ddc8d2d735370f8983885c90d66d9539e2a6f9f0aa16fddf232c1c7e672346e",
+    "bytes": 306504,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-elys-workstation": {
+    "image_url": "/devices/catalog/pax-elys-workstation-066503ce7768.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-elys-workstation.webp",
+    "sha256": "066503ce7768aa1493ec56c827a3ab8398ea0962c362dcec790268fb4f0fc8d3",
+    "bytes": 33306,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-pax-sp30": {
+    "image_url": "/devices/catalog/sp30-7d873af29886.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/sp30.webp",
+    "sha256": "7d873af29886c7214c875298998f4da33da43745b451aa9342da30fc4e10025e",
+    "bytes": 14714,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-self-4000": {
+    "image_url": "/devices/catalog/ingenico-self4000-f6f4c53eb11e.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-self4000.webp",
+    "sha256": "f6f4c53eb11e9100043629b65b7551c44f2059b6b226aa42c8d91384a28c2ad7",
+    "bytes": 7308,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-self-5000": {
+    "image_url": "/devices/catalog/ingenico-self5000-59cc442bf347.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/ingenico-self5000.webp",
+    "sha256": "59cc442bf347528020d8d49e8a0630d329f0ed2100862c9bf948af4f6c3ab812",
+    "bytes": 6626,
+    "retrieved": "2026-11-24"
+  },
+  "north-terminal-sunmi-p-series": {
+    "image_url": "/devices/catalog/sunmi-p-series-69373aff53a4.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "image_note": "SUNMI P3 shown; available P-series models vary.",
+    "source_asset": "https://developer.north.com/images/sunmi-p-series.webp",
+    "sha256": "69373aff53a4c6d447fdd0fdbcf473a2fcaecc98557f3209ec2c21be2eb834fd",
+    "bytes": 12836,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-pax-a35": {
+    "image_url": "/devices/catalog/pax-a35-8a15f6ca8516.webp",
+    "image_page": "https://www.pax.us/products/pin-pads/a35/",
+    "source_asset": "https://www.pax.us/wp-content/uploads/2025/07/payment-device-pax-A35-1.webp",
+    "sha256": "8a15f6ca85164ac70325574b3e8e565d1f3d7f078de46748be80434ae81f82dd",
+    "bytes": 57588,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-pax-a3700": {
+    "image_url": "/devices/catalog/pax-a3700-1-c60ae41da2e3.webp",
+    "image_page": "https://developer.north.com/get-started/hardware",
+    "source_asset": "https://developer.north.com/images/pax-a3700-1.webp",
+    "sha256": "c60ae41da2e3cd88606908bde1c5bb19576289ff5bea960c890e23c06c4759aa",
+    "bytes": 14698,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-pax-a6630": {
+    "image_url": "/devices/catalog/pax-a6630-2c2bff42def9.webp",
+    "image_page": "https://www.pax.us/products/mobile/a6630/",
+    "source_asset": "https://www.pax.us/wp-content/uploads/2025/10/payment-device-pax-a6630-tilted-v4.webp",
+    "sha256": "2c2bff42def91007b05d59a800dd301f74ce46e757580aa614b6a7191a1b3ead",
+    "bytes": 26980,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-pax-a800": {
+    "image_url": "/devices/catalog/pax-a800-2d01d272dbb2.png",
+    "image_page": "https://www.pax.us/products/mobile/a800/",
+    "source_asset": "https://www.pax.us/wp-content/uploads/2023/02/A800-screenshot.png",
+    "sha256": "2d01d272dbb294dd871fe662bc6025093c7aee541a479cd329e8a0c85e0bbca1",
+    "bytes": 41316,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-pax-im30": {
+    "image_url": "/devices/catalog/pax-im30-1544ac44fbce.png",
+    "image_page": "https://www.pax.us/products/unattended-self-service/im30/",
+    "source_asset": "https://www.pax.us/wp-content/uploads/2025/01/pax-im30-hero-2.png",
+    "sha256": "1544ac44fbce1d99c2ca4abdfe97712cfb05c731e37f5142f599f1aace291587",
+    "bytes": 87158,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-verifone-p630-a": {
+    "image_url": "/devices/catalog/verifone-p630-6547984adbad.png",
+    "image_page": "https://www.verifone.com/hardware-product/verifone-p630",
+    "image_note": "P630 family photo; confirm the -A configuration.",
+    "image_scale": 1.65,
+    "source_asset": "https://cdn.prod.website-files.com/6877dbe2d81008ec40dd7770/68dbcc40f9d5f92bcf59a380_download.png",
+    "sha256": "6547984adbad34115ba60eae20eec7e9b2260dd55fe001549632851d965472dc",
+    "bytes": 87587,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-verifone-ux700": {
+    "image_url": "/devices/catalog/verifone-ux700-be9a9b54c498.png",
+    "image_page": "https://www.verifone.com/hardware-product/verifone-ux700",
+    "image_scale": 1.65,
+    "source_asset": "https://cdn.prod.website-files.com/69dff366f2242bfb12942dc4/69dff366f2242bfb129447bd_download.png",
+    "sha256": "be9a9b54c49852e55f0a157cc2d45259d68162a426567493f88c951ad54c8952",
+    "bytes": 122112,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-verifone-v660p": {
+    "image_url": "/devices/catalog/verifone-v660p-644028bed6ed.png",
+    "image_page": "https://www.verifone.com/hardware-product/verifone-v660p",
+    "image_scale": 1.65,
+    "source_asset": "https://cdn.prod.website-files.com/69dff366f2242bfb12942dc4/69dff366f2242bfb1294455d_download.png",
+    "sha256": "644028bed6eda13b1d7bd13675e07c425287277144a4f11547309413a61fa314",
+    "bytes": 70166,
+    "retrieved": "2026-11-24"
+  },
+  "shift4-terminal-verifone-v660p-a": {
+    "image_url": "/devices/catalog/verifone-v660p-644028bed6ed.png",
+    "image_page": "https://www.verifone.com/hardware-product/verifone-v660p",
+    "image_note": "V660P family photo; confirm the -A configuration.",
+    "image_scale": 1.65,
+    "source_asset": "https://cdn.prod.website-files.com/69dff366f2242bfb12942dc4/69dff366f2242bfb1294455d_download.png",
+    "sha256": "644028bed6eda13b1d7bd13675e07c425287277144a4f11547309413a61fa314",
+    "bytes": 70166,
+    "retrieved": "2026-11-24"
+  },
+  "stripe-terminal-wisepos-e": {
+    "image_url": "/devices/catalog/stripe-wisepos-e-4941acd218cd.png",
+    "image_page": "https://docs.stripe.com/terminal/payments/setup-reader/bbpos-wisepos-e",
+    "source_asset": "https://b.stripecdn.com/docs-statics-srv/assets/wisepos-floating-tall.e8478124cda0e088b2e19f503f574f53.png",
+    "sha256": "4941acd218cde9344d268757e86ce63b20ea4fb7dc184dd9296603d4d3143040",
+    "bytes": 50220,
+    "retrieved": "2026-12-07"
+  },
+  "stripe-terminal-s700": {
+    "image_url": "/devices/catalog/stripe-s700-s710-754049eec69e.png",
+    "image_page": "https://docs.stripe.com/terminal/payments/setup-reader/stripe-reader-s700-s710",
+    "image_note": "Official S700/S710 family photo; order the exact model shown in this listing.",
+    "source_asset": "https://b.stripecdn.com/docs-statics-srv/assets/S700-3D.041eca5dfd580cdc451a41020b4dd45a.png",
+    "sha256": "754049eec69e432f613696f2c7d407f9ad471381e71aac8d27ed9d5dc9d60afd",
+    "bytes": 715671,
+    "retrieved": "2026-12-07"
+  },
+  "stripe-terminal-s710": {
+    "image_url": "/devices/catalog/stripe-s700-s710-754049eec69e.png",
+    "image_page": "https://docs.stripe.com/terminal/payments/setup-reader/stripe-reader-s700-s710",
+    "image_note": "Official S700/S710 family photo; order the exact model shown in this listing.",
+    "source_asset": "https://b.stripecdn.com/docs-statics-srv/assets/S700-3D.041eca5dfd580cdc451a41020b4dd45a.png",
+    "sha256": "754049eec69e432f613696f2c7d407f9ad471381e71aac8d27ed9d5dc9d60afd",
+    "bytes": 715671,
+    "retrieved": "2026-12-07"
+  },
+  "stripe-terminal-t600": {
+    "image_url": "/devices/catalog/stripe-t600-107c1bdb8339.png",
+    "image_page": "https://docs.stripe.com/terminal/payments/setup-reader/stripe-reader-t600",
+    "source_asset": "https://b.stripecdn.com/docs-statics-srv/assets/t600-countertop.a9d30a7f21371ab3f1aab1082b7282fb.png",
+    "sha256": "107c1bdb8339f094d492fedc7609c2ebb622ae3d119ba14cb7eff29756bdcafb",
+    "bytes": 787668,
+    "retrieved": "2026-12-07"
+  },
+  "paypal-terminal-reader": {
+    "image_url": "/devices/catalog/paypal-reader-5c507f425fcc.png",
+    "image_page": "https://www.zettle.com/gb/payments/card-reader",
+    "source_asset": "https://a.storyblok.com/f/86596/843x728/1aadd12068/card-reader-only.png",
+    "sha256": "5c507f425fcc6f8b457e21af246b4c5cd71bab4c5ff4e4f8129e85e27e4b0275",
+    "bytes": 127659,
+    "retrieved": "2026-12-08"
+  }
+}

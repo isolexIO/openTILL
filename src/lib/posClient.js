@@ -1,0 +1,100 @@
+import { openTILL } from "@/api/openTILLClient";
+
+// posClient — wraps the openTILL API client so the POS page can operate under a
+// PIN-only / magic-link virtual session (which has no platform User record
+// and therefore no RLS context). When a `pinSessionToken` is present in
+// localStorage, entity calls are routed through the `posGateway` backend
+// function, which verifies the JWT and runs the operation with the service
+// role scoped to the token's merchant_id. When no token is present (a real
+// platform session exists, e.g. Google login), calls fall through to the
+// normal SDK unchanged.
+//
+// Usage in POS.jsx: `import { posOpenTILL as openTILL } from "@/lib/posClient";`
+// All existing `openTILL.entities.<Entity>.<method>(...)` call sites work
+// without modification.
+
+const GATEWAY_ENTITIES = [
+  'Merchant',
+  'Product',
+  'Customer',
+  'Department',
+  'Order',
+  'OnlineOrder',
+  'Station',
+];
+
+const INTERCEPTED_METHODS = new Set(['list', 'filter', 'get', 'create', 'update', 'delete']);
+
+function getToken() {
+  try {
+    // An authenticated platform session always wins over stale PIN state.
+    // The Node backend does not issue independent PIN session tokens.
+    if (localStorage.getItem('opentill_access_token')) return null;
+    return localStorage.getItem('pinSessionToken');
+  } catch {
+    return null;
+  }
+}
+
+async function gatewayInvoke(entity, method, args) {
+  const pin_session_token = getToken();
+  if (!pin_session_token) return null; // signal: fall through to real SDK
+  throw new Error('Legacy PIN-only POS sessions are not supported by this server. Sign in with your merchant account.');
+  /* const res = await openTILL.functions.invoke('posGateway', {
+    operation: 'entity',
+    pin_session_token,
+    entity,
+    method,
+    args,
+  });
+  if (!res.data || !res.data.success) {
+    throw new Error((res.data && res.data.error) || 'POS data operation failed');
+  }
+  return res.data.result; */
+}
+
+function makeEntityProxy(name) {
+  return new Proxy(
+    {},
+    {
+      get(_target, method) {
+        if (typeof method !== 'string') return undefined;
+        if (INTERCEPTED_METHODS.has(method)) {
+          return (...args) => {
+            const token = getToken();
+            if (token) {
+              return gatewayInvoke(name, method, args);
+            }
+            // No virtual session — use the real SDK (platform session path).
+            return openTILL.entities[name][method](...args);
+          };
+        }
+        // Non-intercepted property access (e.g. schema()) — delegate to real SDK.
+        return openTILL.entities[name][method];
+      },
+    }
+  );
+}
+
+const entitiesProxy = new Proxy(openTILL.entities, {
+  get(target, name) {
+    if (GATEWAY_ENTITIES.includes(name)) {
+      return makeEntityProxy(name);
+    }
+    return target[name];
+  },
+});
+
+// Use a Proxy (not a spread) so getters like `asServiceRole` are only accessed
+// when explicitly called — spreading openTILL would eagerly invoke them and
+// throw "Service token is required" because the client has no serviceToken.
+export const posOpenTILL = new Proxy(openTILL, {
+  get(target, prop) {
+    if (prop === 'entities') return entitiesProxy;
+    return target[prop];
+  },
+});
+// Backward-compatible alias for existing POS component imports.
+export const posopenTILL = posOpenTILL;
+
+

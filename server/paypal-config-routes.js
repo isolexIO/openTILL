@@ -1,0 +1,16 @@
+import {Router} from 'express';
+import {requireAuth} from './auth.js';
+import {route,throttle} from './workflow-store.js';
+import {getPayPalReadiness,getPayPalConfiguration,savePayPalConfiguration,testPayPalConfiguration} from './paypal-config.js';
+import {createPayPalMerchantTools} from './paypal-merchant-tools.js';
+const router=Router();
+const merchantTools=createPayPalMerchantTools();
+router.post('/api/functions/getPayPalStatus',throttle(120),route(req=>getPayPalReadiness(req.body?.merchant_id)));
+router.post('/api/functions/getPayPalConfiguration',requireAuth,route(req=>getPayPalConfiguration(req)));
+router.post('/api/functions/savePayPalConfiguration',requireAuth,throttle(12),route(req=>savePayPalConfiguration(req)));
+router.post('/api/functions/testPayPalConfiguration',requireAuth,throttle(6),route(req=>testPayPalConfiguration(req)));
+router.post('/api/functions/getPayPalPOSPINStatus',requireAuth,throttle(30),route(merchantTools.pinStatus));
+router.post('/api/functions/savePayPalPOSPIN',requireAuth,throttle(6),route(merchantTools.pinSetup));
+router.post('/api/functions/selectPayPalOnlineRouting',requireAuth,throttle(12),route(merchantTools.routing));
+router.post('/api/functions/getPayPalOnlineRouting',requireAuth,throttle(60),route(merchantTools.routingStatus));
+export default router;

@@ -1,0 +1,10 @@
+import WalletLogin from '@/components/auth/WalletLogin';
+
+export default function Login(){
+ return <main className="min-h-[70vh] bg-slate-950 px-4 py-10 sm:py-16">
+  <div className="mx-auto max-w-sm space-y-6">
+   <WalletLogin/>
+   <p className="text-center text-sm text-slate-300">New to openTILL? <a className="font-medium text-emerald-300 underline underline-offset-4" href="/Signup">Create an account</a></p>
+  </div>
+ </main>;
+}

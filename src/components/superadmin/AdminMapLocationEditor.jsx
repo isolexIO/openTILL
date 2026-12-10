@@ -1,0 +1,33 @@
+import {useEffect,useState} from 'react';
+import {adminMapRequest} from '@/lib/adminPlatformMap';
+const control='mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2.5 text-slate-900';
+export default function AdminMapLocationEditor({onSaved}) {
+  const [countries,setCountries]=useState([]),[query,setQuery]=useState(''),[accounts,setAccounts]=useState([]),[matchCount,setMatchCount]=useState(0);
+  const [selected,setSelected]=useState(null),[country,setCountry]=useState(''),[cityQuery,setCityQuery]=useState(''),[cities,setCities]=useState([]),[cityId,setCityId]=useState(null);
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[revision,setRevision]=useState(0);
+  useEffect(()=>{const c=new AbortController();adminMapRequest('places',{}, {signal:c.signal}).then(data=>setCountries(data.countries)).catch(e=>{if(e.name!=='AbortError')setError(e.message);});return()=>c.abort();},[]);
+  useEffect(()=>{const c=new AbortController(),timer=setTimeout(()=>adminMapRequest('accounts',{query},{signal:c.signal}).then(data=>{setAccounts(data.items);setMatchCount(data.total_matches);}).catch(e=>{if(e.name!=='AbortError')setError(e.message);}),250);return()=>{clearTimeout(timer);c.abort();};},[query,revision]);
+  useEffect(()=>{setCities([]);if(!country||cityQuery.trim().length<2)return;const c=new AbortController(),timer=setTimeout(()=>adminMapRequest('places',{country,query:cityQuery},{signal:c.signal}).then(data=>setCities(data.cities)).catch(e=>{if(e.name!=='AbortError')setError(e.message);}),250);return()=>{clearTimeout(timer);c.abort();};},[country,cityQuery]);
+  function choose(account){setSelected(account);setCountry(account.location?.country||'');setCityId(account.location?.city_id||null);setCityQuery('');setCities([]);setError('');setMessage('');}
+  async function save(unknown=false){
+    if(!selected)return;setBusy(true);setError('');setMessage('');
+    try{const result=await adminMapRequest('location',{subject:selected.key,country:unknown?null:country,city_id:unknown?null:cityId,expected_version:selected.version});setSelected(value=>({...value,version:result.version,location:unknown?null:{country,city_id:cityId},source:'admin_entry'}));if(unknown){setCountry('');setCityId(null);}setMessage(unknown?'Location marked unknown. No pin is shown.':'Coarse location saved. The map uses a public city center or country summary point.');setRevision(value=>value+1);onSaved();}catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  return <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-900">
+    <h5 className="font-semibold text-slate-950 dark:text-white">Record a known city or country</h5>
+    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Choose an account or profile. Enter a location you already know; this does not request GPS or look up an IP address. Country-only is valid. Account roles and permissions stay unchanged.</p>
+    {error&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{message&&<p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{message}</p>}
+    <div className="mt-4 grid gap-4 lg:grid-cols-2"><div>
+      <label className="block text-sm font-medium text-slate-800 dark:text-slate-200">Find account/profile<input value={query} onChange={event=>setQuery(event.target.value)} maxLength={100} placeholder="Search name" className={control}/></label><p className="mt-2 text-xs text-slate-500">Showing {accounts.length} of {matchCount} matches. Linked profiles appear once.</p>
+      <div className="mt-2 max-h-64 space-y-1 overflow-auto">{accounts.map(account=><button key={account.key} type="button" onClick={()=>choose(account)} disabled={busy} aria-pressed={selected?.key===account.key} className={`w-full rounded-lg border p-3 text-left text-sm ${selected?.key===account.key?'border-blue-500 bg-blue-50 text-blue-950':'border-slate-200 bg-white text-slate-800'}`}><strong className="block">{account.label}</strong><span className="block text-xs text-slate-600">{account.type} · {account.location?.label||'Location unknown'} · {account.key.slice(-6)}</span></button>)}</div>
+    </div><div className="space-y-3">{!selected?<p className="rounded-lg border border-dashed border-slate-300 p-5 text-sm text-slate-600 dark:text-slate-300">Select an account or profile to record its coarse location.</p>:<>
+      <p className="text-sm font-semibold text-slate-900 dark:text-white">Editing {selected.label}</p>
+      <label className="block text-sm font-medium text-slate-800 dark:text-slate-200">Country<select value={country} onChange={event=>{setCountry(event.target.value);setCityId(null);setCityQuery('');}} disabled={busy} className={control}><option value="">Choose known country</option>{countries.map(value=><option key={value.code} value={value.code}>{value.name}</option>)}</select></label>
+      <label className="block text-sm font-medium text-slate-800 dark:text-slate-200">City, optional<input value={cityQuery} onChange={event=>{setCityQuery(event.target.value);setCityId(null);}} disabled={!country||busy} placeholder="Search local city reference" className={control}/></label>
+      {cityId&&<p className="text-xs text-blue-700 dark:text-blue-300">City selected: {cities.find(city=>city.id===cityId)?.name||selected.location?.label||'saved city'} <button type="button" disabled={busy} className="ml-2 underline" onClick={()=>setCityId(null)}>Use country only</button></p>}
+      {cities.length>0&&<div className="max-h-40 overflow-auto rounded-lg border bg-white">{cities.map(city=><button key={city.id} type="button" disabled={busy} aria-pressed={cityId===city.id} onClick={()=>setCityId(city.id)} className={`block w-full p-2 text-left text-sm text-slate-900 hover:bg-blue-50 ${cityId===city.id?'bg-blue-100':''}`}>{city.name}{city.region?' · '+city.region:''}</button>)}</div>}
+      {country&&cityQuery.trim().length>=2&&!cities.length&&<p className="text-xs text-slate-500">No city match yet. Leave city unselected to record only the known country.</p>}
+      <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>save(false)} disabled={busy||!country} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy?'Saving…':'Save location'}</button><button type="button" onClick={()=>save(true)} disabled={busy} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-800 disabled:opacity-50">Mark location unknown</button></div>
+    </>}</div></div>
+  </div>;
+}

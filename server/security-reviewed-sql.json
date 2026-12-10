@@ -1,0 +1,955 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "rule": "constructed-sql",
+      "file": "server/ad-commerce.js",
+      "line": 20,
+      "file_sha256": "3f1f244e25c76ff31dd067806877cd117306996467c41ce5d806eb904ae29ff1",
+      "statement_sha256": "8fc08e8722c1447c62c859d6a18f9321ecefa1455b4b7327e7df3318f85d06f3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/ad-commerce.js",
+      "line": 21,
+      "file_sha256": "3f1f244e25c76ff31dd067806877cd117306996467c41ce5d806eb904ae29ff1",
+      "statement_sha256": "6af121801c010790ec4f9fe55d74d41b1d411b41a2704c0211eeb75f13abe63e",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/admin-platform-map.js",
+      "line": 150,
+      "file_sha256": "156764acd2ecd654d26d822092df144a267c7f188cab63a5d06564257c919a56",
+      "statement_sha256": "307eaa0dc6650031a26a0473c6b6875add4eb48c8cc8492961186aeca3155375",
+      "reason": "projection is an unexported helper called with literal profile or record_json identifiers and a fixed field list. Entity kind and record ID remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/admin-platform-map.js",
+      "line": 151,
+      "file_sha256": "156764acd2ecd654d26d822092df144a267c7f188cab63a5d06564257c919a56",
+      "statement_sha256": "87635f133e4061dc611ebc9723932792eda2a73b88fb2b3c5e29c09dcdee2a8d",
+      "reason": "projection is an unexported helper called with literal profile or record_json identifiers and a fixed field list. Entity kind and record ID remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/ambassador-branding.js",
+      "line": 72,
+      "file_sha256": "1f7a57e045b96b751699dda73a2f0c1347dfda5a050e0f4d118d9ba8fea31ea2",
+      "statement_sha256": "49e67306065465cea59e70bbd37937d381b3c85c84f495301834375360cee6ac",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/ambassador-branding.js",
+      "line": 76,
+      "file_sha256": "1f7a57e045b96b751699dda73a2f0c1347dfda5a050e0f4d118d9ba8fea31ea2",
+      "statement_sha256": "4d5a1c69408cc9fa637e7e8bf72a359283757bdceaacb409b8b8a712fd79da3b",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/ambassador-mining.js",
+      "line": 26,
+      "file_sha256": "2db240cd1fe14b1cf2ab34802099c20a36eef1ff80690015b73495c8d31370d9",
+      "statement_sha256": "f900ee490271cbc44343ceb097afd6246540ea91661ff59e738e07be1b2e6d25",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/ambassador-stripe-routes.js",
+      "line": 52,
+      "file_sha256": "af441868033fe62575335a0eb2915825184b53a0bcd23e317fc09e2d32fe393f",
+      "statement_sha256": "5f7addedcd2a55b08f3147502ec3927ef1b130b90567dfdb33c25ea6fa4d87d3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/card-processing.js",
+      "line": 30,
+      "file_sha256": "b0fdacb312eb6f0b8c51a1fa0ce43b0abcfc24007bec8f7bf314d0374337af98",
+      "statement_sha256": "c82e1079a891ba49fd2ce9345c192ac2b8390007d9cbde9b15d11ae54d79a8c5",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/card-processing.js",
+      "line": 83,
+      "file_sha256": "b0fdacb312eb6f0b8c51a1fa0ce43b0abcfc24007bec8f7bf314d0374337af98",
+      "statement_sha256": "f4a1f0899ffd15dd7273615eac40d9af21455e8d26470304e807e27bc8f1e67b",
+      "reason": "where contains fixed merchant/ambassador/provider/status predicates and data are bound. Page is a safe integer bounded to 1..10000 before offset arithmetic.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/cardpointe-store.js",
+      "line": 27,
+      "file_sha256": "587024cdec6af20141778c0315961e45972ac7b8230af2cf5bc6a3beafe3ddff",
+      "statement_sha256": "a88db193c075ca62cc7f10f83c8f87aee6426997580015bb2a8450e7d880fcd3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/cardpointe-store.js",
+      "line": 34,
+      "file_sha256": "587024cdec6af20141778c0315961e45972ac7b8230af2cf5bc6a3beafe3ddff",
+      "statement_sha256": "5eeb94b7ec28f9daf6949f1c73e4c88710e06b8c087526f0316d646a50c8ccf3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/cardpointe-store.js",
+      "line": 46,
+      "file_sha256": "587024cdec6af20141778c0315961e45972ac7b8230af2cf5bc6a3beafe3ddff",
+      "statement_sha256": "27ef27bb6973584fb9f9e779f5d6c8f30b1bf99ad52d651ec8bdd04314fc917d",
+      "reason": "Every update key is checked against the five-key allowed Set before interpolation; values, merchant ID and environment are parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-access.js",
+      "line": 93,
+      "file_sha256": "157bbee118cdc744f047c61d6d24c4c87749a4899c4627b897a1005397cffd15",
+      "statement_sha256": "81fafe0d3aa8ee4ef8ae1a515b0661278839e51d0625238fe1146a83f58da99b",
+      "reason": "Interpolation produces only question-mark placeholders, never data. IDs are separately bound; callers validate IDs and/or limit/batch the input.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 81,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "ab045cc461fa41a05cd0f47fb6ca02b82183c52643256eba1e5e65babacc8ee0",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 109,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "a4ad9408f72eaffedeb04dde098e29b7e85058f89eb6721e574fd83d1bb8d009",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 118,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "74f394cb7ed9960ab1dddbbdaaedf45c3747f94c4db71c3c17a277dd7e1143c2",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 124,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "699cf45f43757d3c9f11cde018896f355d356cddcf445b18c01cf902c6291e74",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 132,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "f8dd4173a0bcf1737787ddbe8a96cf5fe4758f92eefa075bd856e22c23a0df43",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 133,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "ded7abdb254fba0852a83a9570a63a7f1798b8a910040cc884bb8619599ac9d4",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 136,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "13b407b2e73e797397893815278c2aaaa0c1b9fb036722208abd08255876d9b6",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 138,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "78bfcc95ed931ac963f791e428c94a52009b233fb5fdcc86b8dac10695fd3be8",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 140,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "45bd860aa788d520d1ddec85ca4c866c5383277d4a3d425389098f84d352eaa4",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-deployment-service.js",
+      "line": 155,
+      "file_sha256": "bf9a88dd70e732daf3a5c5e2567edb53dc3947667db942e3154d7c614a5b4245",
+      "statement_sha256": "736cddd735ddd744a38de2a9a38f7e050481abc02f51c06c3366eb02b7a74973",
+      "reason": "The interpolated table identifier is the module constant chip_repository_deployments; all candidate/request/version/status data are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/chip-review-service.js",
+      "line": 40,
+      "file_sha256": "3983436d0bcc61485c0a98a4f1873e8e14d871ec6aeff1062de1ee01271748f0",
+      "statement_sha256": "93fdb462afe8aa7ced75181f832f365f49c9142be13c1708c4cf3b134ae929d8",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/forum-routes.js",
+      "line": 20,
+      "file_sha256": "034edce0b843cb57b7a8e9724993c659118e4a28025b30b3fa5895aab3e37c96",
+      "statement_sha256": "99ce10c3258cbf1113a276c00eb357add5f35e5b0cff6ef999f4d5e91a4bab80",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-ambassador-assignment.js",
+      "line": 53,
+      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "statement_sha256": "4e4153d3f41cbdcbaa58fbafd8c86f9c4efb9a743f7e35ec9ded3e39f78b17f2",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-ambassador-assignment.js",
+      "line": 105,
+      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "statement_sha256": "ea841cee193e6f2c4f562be18b4f4433a11eb02f2d1d797201bc4404f52ffd15",
+      "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-ambassador-assignment.js",
+      "line": 107,
+      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "statement_sha256": "08375f303f5b58e0a889134e0fd512b59317c3246ee54ca82ee704ac14b5dfa4",
+      "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-ambassador-assignment.js",
+      "line": 109,
+      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "statement_sha256": "6d49ec6f1dea6c0128cda39b06574b2fb8f5d56b2a0c0180871567bd7e8ff44c",
+      "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-ambassador-assignment.js",
+      "line": 111,
+      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "statement_sha256": "0f407bbd91d224a979d16fd037fcd2c37b1464db2c150d6023fcc0248ecb2b4f",
+      "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 92,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "4659ac25d33cdf1c8ecf1f40e94fe2fd4df16fb1e190155444ec351afe8dc24c",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 113,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "f9ac5efd85c3918c089749ec159badadd1153e8ae3fe334852719592348a8317",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 114,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "62e162f4948283010a4cda9d66854b0dbe4f2494fcf0c2295352e8e9298886ce",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 127,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "62e162f4948283010a4cda9d66854b0dbe4f2494fcf0c2295352e8e9298886ce",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 128,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "4a05fa1ca4b31389ac1846cf72db8cda2680e653a226f02cbe35f080a698da2c",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 148,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "79dd690b28aeef7b6766176d359b8cd3b1d616cacd1ee3059a425d7da47c3fa5",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 181,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "25d2a3379dc4e23d0ae50d6736833d3c599e781fc6aa718a117dcf9839cbc6f1",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 212,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "1d172d086c04ae1bf4e8da092e92b346b38df9b7f895c9c65b10d7f4769b1cf7",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 236,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "1495db30fc318c45a0d3841c3d86561fa20086a42735f202c22d6f4a0a3be614",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 267,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "f2bcd5aa634c21bb9bc754ad9eb1f62201933f9de842805a6af695e6a76241b3",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 288,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "ce322811ba19ae57bf4702411966cea88ee76e30838a493e5e2eb3cc17cc77ee",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-insights-routes.js",
+      "line": 327,
+      "file_sha256": "68f4d3c1ae38c211bd2c79579e23a420fd6345df313cc2f2a6746c87cc547a6f",
+      "statement_sha256": "a2f3ea2518581c91e2ecc966c1253b7fd60e6bedd63a375e3fc2c1233453b0f6",
+      "reason": "Interpolated JSON paths, anomaly/status expressions and filter clauses are server-defined literal fragments. Conditional filters append fixed clauses; merchant, order, state and pagination data are passed separately as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-report-routes.js",
+      "line": 40,
+      "file_sha256": "a1854a0f30ce90d87f6a7c3b4a7241d545514bff85c82e9c2a4708b4aec0e2ea",
+      "statement_sha256": "c53a66d9617b3c431c946248175c13b1da8cc429d63679a97a6542f55bda7342",
+      "reason": "filter and extra are server-defined literal predicates; the status switch chooses an empty or fixed bound predicate. Merchant ID, status, limit and offset are supplied as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/merchant-payment-report-routes.js",
+      "line": 41,
+      "file_sha256": "a1854a0f30ce90d87f6a7c3b4a7241d545514bff85c82e9c2a4708b4aec0e2ea",
+      "statement_sha256": "167533620b9b2041cf6e442a1a4ade8e2f6eb1509470a1faddc46b5112845d87",
+      "reason": "filter and extra are server-defined literal predicates; the status switch chooses an empty or fixed bound predicate. Merchant ID, status, limit and offset are supplied as parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/moonpay-commerce-config.js",
+      "line": 46,
+      "file_sha256": "351eb9478b9589e33210311280c92e46245d2c9a5e22c79d24797fb326204558",
+      "statement_sha256": "f860cf32f577e8d5613d1f7274f883ee2b4b6ed22fe175a3a18ea073c85da9d3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/moonpay-commerce-onboarding.js",
+      "line": 28,
+      "file_sha256": "fa114248bd78aebfb54bccd35557dc23bfba90b88dde8fb71dc4c3bfef1568c5",
+      "statement_sha256": "2c92bb756002ec9ba235ed4ec47cfa4fad83acd4acbab9cdc0b05acc1606e189",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/moonpay-commerce-payments.js",
+      "line": 36,
+      "file_sha256": "d99f1f9744873f4aa3c66bc2f44b5b58c46f9cf12a115549b362bfaedd54b3b3",
+      "statement_sha256": "e9e21be4f781b96ba9323b5ad8023aa96dfd54ad08769dd34316701ff8a0250a",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 36,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "057e96a653a821fdefacaa7e14272e1d2b271fa169fe185f62c2d219ba07c437",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 38,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "a88db193c075ca62cc7f10f83c8f87aee6426997580015bb2a8450e7d880fcd3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 41,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "4e098cb0306ec426bf252191030be572d0a71e824fecb8d0504b702109c1e229",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 48,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "c4a5938e41e6e4759bb237b9eb3ebd9fd547ad7940c259f40a5697b696e4421e",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 52,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "f80de4671b3894f810a1701e38a403584ab9ecf8d663e14572dfa4a25ebc9aca",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 53,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "fd90fe79a3f3f922d9c7d3be6be70a0b5d28f261185d64a0717f11da692fd9be",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 61,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "c47d3e139c26a05f05c6ff22446ab01fbd801345652921cfe053c5ebb5e90905",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 62,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "07eccfef2e4aa68b6cbee7d9d4c73c51daa1b7c732389f2a2a5c51a5324ea4cb",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 63,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "d95209aab088be7d5ce69e8c1618a02e443a9a1410a966fc6ca3341c6415ca82",
+      "reason": "poll chooses one of two complete literal suffixes; no variable data is inserted into SQL.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-boarding-store.js",
+      "line": 67,
+      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "statement_sha256": "6ab40069462b6bae6d3e442a0b1d27e96eb24f83de85edebef2d31cb99520084",
+      "reason": "Every update key must belong to the module fixed changes Set before interpolation. All updated values and application ID are parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-channel-store.js",
+      "line": 10,
+      "file_sha256": "2a64099a7d5332a499e73745cc24758a53c54b3acb1a6d1c50698166c5a35da6",
+      "statement_sha256": "998d24bdbc37fa57f09ac1fdb14993a14acf83ce33e0381a8ded0c73f5d64872",
+      "reason": "Migration table, column and definition identifiers come only from the fixed tuple list inside initializeNorthChannels; no request or stored data is used as SQL syntax.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-channel-store.js",
+      "line": 11,
+      "file_sha256": "2a64099a7d5332a499e73745cc24758a53c54b3acb1a6d1c50698166c5a35da6",
+      "statement_sha256": "9f6ab754bfb6d1854374517bb655544024dc082db6b3121f01900040f799307b",
+      "reason": "Migration table, column and definition identifiers come only from the fixed tuple list inside initializeNorthChannels; no request or stored data is used as SQL syntax.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-compensation.js",
+      "line": 43,
+      "file_sha256": "e7b17029d8853ef3b65e705a77342b6dfee918075e258a104dd238072ee9d33f",
+      "statement_sha256": "03341be5b29c252caece91d89f16e82149eb8b2c9fb575eea901aced7c3f2b47",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-management-routes.js",
+      "line": 65,
+      "file_sha256": "7b0673115692d4a5d537c0591fb3739c589e7c72f783f2c206d667713a45bd5e",
+      "statement_sha256": "473120ce1e1d1cceed4b8351e27790bf9047bf27179aa801d3063774b3e6e544",
+      "reason": "paid/reconcile/join and optional conditions are server-defined literal expressions. Data values are bound. The interpolated offset is arithmetic on a validated safe integer page bounded to 1..10000.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-management-routes.js",
+      "line": 66,
+      "file_sha256": "7b0673115692d4a5d537c0591fb3739c589e7c72f783f2c206d667713a45bd5e",
+      "statement_sha256": "7b9c109ce4c121dc4aa9931325f8dd4446a71436518a11b83961cb6b984d5edb",
+      "reason": "paid/reconcile/join and optional conditions are server-defined literal expressions. Data values are bound. The interpolated offset is arithmetic on a validated safe integer page bounded to 1..10000.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-reversals.js",
+      "line": 87,
+      "file_sha256": "923459928d0f1d0f40e970216e58e61aa722a56b163f4306f0a1a8cdfb5310f9",
+      "statement_sha256": "3bfa6629664917eed67552860533a45e361fb9d7f255258aaa0416b9b65e555a",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-reversals.js",
+      "line": 91,
+      "file_sha256": "923459928d0f1d0f40e970216e58e61aa722a56b163f4306f0a1a8cdfb5310f9",
+      "statement_sha256": "a172a88b8e2fee68e8d94a96c4fb0149e12c3082e523f6d7c0388947b3a1de31",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-reversals.js",
+      "line": 136,
+      "file_sha256": "923459928d0f1d0f40e970216e58e61aa722a56b163f4306f0a1a8cdfb5310f9",
+      "statement_sha256": "8020e6ef5a65ea2d5acc34a00d005069075dd86bc3bf4bed0282c2a24b5a700f",
+      "reason": "Column names come from Object.keys(row), where row is constructed locally using a fixed object literal without spreads. All row values are bound placeholders.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/north-subagent-routes.js",
+      "line": 36,
+      "file_sha256": "209ecad3d12f4c773f89ee222ad837ec128c4d0451994c998ad3101aa48cdb2d",
+      "statement_sha256": "60859d0f86af80c1cda1a2ea9c9b5c826a94c50ee330cf6561a11cd9f3bafaaf",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-config.js",
+      "line": 44,
+      "file_sha256": "e10574858b2386b9a34a57cd7aa45a57d5370faaa8e9fac887d6a04215b73795",
+      "statement_sha256": "c16f96c3c53bca80cf266b95a48a0d273bb3f4a5a735d0d44f64dda6dea480d8",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-payments.js",
+      "line": 37,
+      "file_sha256": "868a163dfdf19d057640c64c4cf1981cfebc58e6d4a7aad6f552047c34a105b0",
+      "statement_sha256": "ba4e2ae107c12bc3628cd698300519de3b621844f5c9626dc115b3bd9f4f57c2",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-payments.js",
+      "line": 42,
+      "file_sha256": "868a163dfdf19d057640c64c4cf1981cfebc58e6d4a7aad6f552047c34a105b0",
+      "statement_sha256": "55703cddcf7ef36a91827402846623b215ca826939131f3e59ec864e7a7a1623",
+      "reason": "Patch keys must belong to a fixed allowed Set before interpolation; updated_at_ms is then added as a fixed key. Patch values and attempt ID are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-payments.js",
+      "line": 182,
+      "file_sha256": "868a163dfdf19d057640c64c4cf1981cfebc58e6d4a7aad6f552047c34a105b0",
+      "statement_sha256": "c3828dd9d9706bc76659b9aa4ab06e33e171ead3ee10bbd01bff8f843de031f0",
+      "reason": "Column names come from Object.keys(attempt), where attempt is a local fixed object literal without spreads. All values are bound placeholders.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-reader-setup.js",
+      "line": 58,
+      "file_sha256": "03af014a97b6922d3b6023dd1c8fa30f4e35e790ab55dd2423d0d20349944db6",
+      "statement_sha256": "a88db193c075ca62cc7f10f83c8f87aee6426997580015bb2a8450e7d880fcd3",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-reader-setup.js",
+      "line": 60,
+      "file_sha256": "03af014a97b6922d3b6023dd1c8fa30f4e35e790ab55dd2423d0d20349944db6",
+      "statement_sha256": "1a639c76f422071905c4fcf7f7a714efe2a8e2020bafc58c6840214b80f76952",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/paypal-reader-setup.js",
+      "line": 63,
+      "file_sha256": "03af014a97b6922d3b6023dd1c8fa30f4e35e790ab55dd2423d0d20349944db6",
+      "statement_sha256": "0f5dadb347880655340846be54091a058962f255ad0343eb92f5f2a89ad3a09a",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/public-builder-profile.js",
+      "line": 40,
+      "file_sha256": "670bbd06e5f24965c2a9dc410cad9cff0d4637b92aac99f6cd8cb43730d1e695",
+      "statement_sha256": "e21fc6c7deac86c0e69c716e48274b3c328f0623cea0211dde86d8b62e208163",
+      "reason": "Interpolation produces only question-mark placeholders, never data. IDs are separately bound; callers validate IDs and/or limit/batch the input.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/referral-autopay.js",
+      "line": 17,
+      "file_sha256": "932ae83658b57b244987532636bc22a495b420e97d57fba2a097cc8a57eb446f",
+      "statement_sha256": "3ee63179af28d4050fd4f9f721b1844dc1748e2810d4640b3a0e00b9a46f064f",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/security-monitor.js",
+      "line": 18,
+      "file_sha256": "e16f4b5fd4b5ab6fc1e680400176319327177468cbc3d1fec5642824047bc6a7",
+      "statement_sha256": "fea7c233a040378a2f4e6f4d4961e457420d4ab26b51140a11460a6c10ac2f4c",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/security-monitor.js",
+      "line": 78,
+      "file_sha256": "e16f4b5fd4b5ab6fc1e680400176319327177468cbc3d1fec5642824047bc6a7",
+      "statement_sha256": "4d2da2c3a418e22f29972be14c13a40c54cdae56fb1f5a9601e8dbfa9d954fd9",
+      "reason": "Interpolation repeats only the fixed eight-placeholder tuple for a bounded event batch. All event data are passed in the separate values array.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/security-monitor.js",
+      "line": 91,
+      "file_sha256": "e16f4b5fd4b5ab6fc1e680400176319327177468cbc3d1fec5642824047bc6a7",
+      "statement_sha256": "9340b4fa305ffe7afe2cd19acfcf12ac857858abb45e66b598d58f452d61bdc6",
+      "reason": "where contains only fixed status/severity clauses; requested filter values and bounded result limit are bound.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/signup-bonus-routes.js",
+      "line": 20,
+      "file_sha256": "404289b0915e49d22c2d81f87e0429678fa42a90600bcc100daf0abe0fac2582",
+      "statement_sha256": "b5abe03e188767dc2cbcc80a43859b6d4eb38c81f0ea2a1cf4df6f5037063efd",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/signup-bonus-routes.js",
+      "line": 138,
+      "file_sha256": "404289b0915e49d22c2d81f87e0429678fa42a90600bcc100daf0abe0fac2582",
+      "statement_sha256": "dc298d0d4027a4c1680b4daded85156513e0cea1893772b92b660d4613f45dae",
+      "reason": "Migration column names and definitions come from the fixed tuple list in initializeSignupBonuses.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/sns-service.js",
+      "line": 46,
+      "file_sha256": "f71dd29d0c5a3fa42e7e500f82312d5edecb82fe2b6133ef2084369f4c421881",
+      "statement_sha256": "0a324fa1b11be3f9cbed6c78403032e6b3f3bb9a84375989f7986be22e3642ae",
+      "reason": "Migration identifiers and definitions come only from a fixed object or fixed two-table list. No caller-controlled identifier is inserted.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/sns-service.js",
+      "line": 51,
+      "file_sha256": "f71dd29d0c5a3fa42e7e500f82312d5edecb82fe2b6133ef2084369f4c421881",
+      "statement_sha256": "90fec64f3c2ff743772c3adbf9e7beb839e1897d2508d21d163080af96eebb6b",
+      "reason": "Migration identifiers and definitions come only from a fixed object or fixed two-table list. No caller-controlled identifier is inserted.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/sns-service.js",
+      "line": 52,
+      "file_sha256": "f71dd29d0c5a3fa42e7e500f82312d5edecb82fe2b6133ef2084369f4c421881",
+      "statement_sha256": "8d53e5f2a508300f91bfd3adc11b51712df79e555ae4ca52ae9c1d1a683337d8",
+      "reason": "Migration identifiers and definitions come only from a fixed object or fixed two-table list. No caller-controlled identifier is inserted.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/sns-service.js",
+      "line": 58,
+      "file_sha256": "f71dd29d0c5a3fa42e7e500f82312d5edecb82fe2b6133ef2084369f4c421881",
+      "statement_sha256": "398abb43a4d79db8c14cdf357c56b42e64d486bbec33299df3a8ce8179ece287",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/sns-service.js",
+      "line": 59,
+      "file_sha256": "f71dd29d0c5a3fa42e7e500f82312d5edecb82fe2b6133ef2084369f4c421881",
+      "statement_sha256": "c566ccb7dcb320d72a1660eabdd53f38131119136847c49091680b5f411853ca",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/staking-provider-routes.js",
+      "line": 44,
+      "file_sha256": "924a60d56d01fb3844d5962b6da16f800e0f4b35f79465e1489cffb24c9e8d2d",
+      "statement_sha256": "4e4153d3f41cbdcbaa58fbafd8c86f9c4efb9a743f7e35ec9ded3e39f78b17f2",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/stripe-merchant-payments.js",
+      "line": 40,
+      "file_sha256": "504c538a5a542e238a0a006edaf72f23ead64ea742b128ad40dc65cbcdb911a2",
+      "statement_sha256": "9f853461c13d852f05c3151fe497fbd10c0385a483d510d57b3e48feffccf439",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/stripe-pos-pin.js",
+      "line": 23,
+      "file_sha256": "8993069f836ff9b58011d098812f66fb2759dd3d8a660fbd9cd36e7fb475c54b",
+      "statement_sha256": "de3e969389f1b6857076d7d2a8d348074fd13b5a684a4d6583f52e3f1b8b28dc",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/stripe-reconciliation-worker-routes.js",
+      "line": 108,
+      "file_sha256": "0f5b8b1eb1e328ff9b08a3f7edf06d8c102f5b8201ef4ed6952c4112c165fc22",
+      "statement_sha256": "d7ed5c8b69652a2a4f21005e27d6c634d3dd94f783bb3091ef3a949f4ecb5099",
+      "reason": "filter is composed exclusively from the fixed merchant_id=? and requires_review=? clauses. Data, limit and offset are bound separately.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/stripe-reconciliation-worker-routes.js",
+      "line": 109,
+      "file_sha256": "0f5b8b1eb1e328ff9b08a3f7edf06d8c102f5b8201ef4ed6952c4112c165fc22",
+      "statement_sha256": "5d2ada62c1a809181aaf938ec94ec4dc0aab311894964dd4f87eb8250a0afbda",
+      "reason": "filter is composed exclusively from the fixed merchant_id=? and requires_review=? clauses. Data, limit and offset are bound separately.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/tax-routes.js",
+      "line": 9,
+      "file_sha256": "93c95c5bfc2931cce2a67c67a6a3393818974bd4cb50c01b9228f8e2aa9baf10",
+      "statement_sha256": "61b6ee8368df9f1d3550b8e0f01ca0eaa0e97bb49e311398e241ef674d725164",
+      "reason": "Admin selection switches between literal clauses. User ID is bound. The interpolated offset is Math.floor of a numeric value clamped to 0..100000 (invalid input falls back to zero).",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/vault-settings-routes.js",
+      "line": 66,
+      "file_sha256": "6886f5d4dd5d33bec97d701ed47a4d5ef883ed9b6fc18497d893bdd5c494f3b0",
+      "statement_sha256": "56df0efbdfa041b3cf220874fc8fe6375ad85d072f92a14232f461fec00a38b2",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/vertical-routes.js",
+      "line": 62,
+      "file_sha256": "f5e1db4fd30d8699746363a69c3e19e04c1e465690f6541e409443a2ed125393",
+      "statement_sha256": "e8bc8afac2d305b85f98e38bd3d7e547e36a82bba80c6ebcd286e17dd594e422",
+      "reason": "Interpolation produces only question-mark placeholders, never data. IDs are separately bound; callers validate IDs and/or limit/batch the input.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "rule": "constructed-sql",
+      "file": "server/workflow-store.js",
+      "line": 18,
+      "file_sha256": "294f0d227e015705deaf918e26f281b0f4600bbcc7e18c7e4d296fd907875dbd",
+      "statement_sha256": "e040bc43d6ea584290522b69b361f175049533bed1c48aa55cfed622a8489089",
+      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
+      "reviewed_at": "2026-12-08",
+      "dependencies": []
+    }
+  ]
+}

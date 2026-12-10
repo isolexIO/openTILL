@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "environments": {
+    "sandbox": {
+      "sales_code": "",
+      "allowed_sales_codes": [],
+      "copilot": {"username": "", "password": "", "clientSecret": ""},
+      "gateway": {"site": "", "username": "", "password": ""},
+      "terminal": {"site": "", "apiKey": ""},
+      "merchants": {}
+    },
+    "production": {
+      "sales_code": "",
+      "allowed_sales_codes": [],
+      "copilot": {"username": "", "password": "", "clientSecret": ""},
+      "gateway": {"site": "", "username": "", "password": ""},
+      "terminal": {"site": "", "apiKey": ""},
+      "merchants": {}
+    }
+  }
+}

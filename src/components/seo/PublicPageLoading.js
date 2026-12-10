@@ -1,0 +1,48 @@
+import {createElement as h} from 'react';
+import {PUBLIC_SITE_ORIGIN,resolvePublicSeo} from '../../../shared/public-seo-catalog.mjs';
+
+// Capture the public HTTP metadata before PublicSeo consumes its bootstrap tag.
+// No account state, storage, prices or transaction records enter this preview.
+let bootstrap = null;
+if (typeof document !== 'undefined') {
+  try { bootstrap = JSON.parse(document.getElementById('opentill-public-seo-state')?.textContent || 'null'); }
+  catch { /* Use the shared public catalog. */ }
+}
+
+const normalize = path => {
+  const clean = String(path).replace(/\/+$/, '') || '/';
+  const section = clean.match(/^\/brochure\/feature\/([^/]+)$/i);
+  return section ? `/brochure/feature/${section[1]}` : clean.toLowerCase();
+};
+const publicKinds = new Set(['feature','chip','brochure']);
+export function publicLoadingMetadata({pathname='/',search='',initial=bootstrap}={}) {
+  const meta = resolvePublicSeo({pathname,search});
+  if (meta.indexable) return meta;
+  if (!publicKinds.has(meta.kind)) return null;
+  try {
+    const canonical = new URL(initial?.canonical);
+    const samePath = normalize(initial.requestPath || canonical.pathname) === normalize(pathname);
+    const ids = new URLSearchParams(search).getAll('id');
+    const sameId = meta.kind !== 'chip' || ids.length === 1 && canonical.searchParams.get('id') === ids[0];
+    if (initial.indexable === true && initial.status === 200 && initial.kind === meta.kind && canonical.origin === PUBLIC_SITE_ORIGIN && samePath && sameId) return initial;
+  } catch { /* No valid public bootstrap for this route. */ }
+  return {
+    heading: 'Loading public information',
+    content: ['Explore openTILL features, public guides and the marketplace while this page loads.'],
+    links: [{href:'/',label:'openTILL home'},{href:'/marketplace',label:'Feature Chip marketplace'},{href:'/userguide',label:'User Guide'}],
+  };
+}
+
+export default function PublicPageLoading({message='Loading interactive page…',failed=false,input}={}) {
+  const location = input || (typeof window === 'undefined' ? {} : window.location);
+  const meta = publicLoadingMetadata(location);
+  if (!meta) return h('div',{role:failed?'alert':'status',className:'min-h-[16rem] grid place-items-center bg-slate-950 p-6 text-white'},message);
+  const links = (meta.links || []).filter(link=>typeof link?.href === 'string' && /^\/(?!\/)/.test(link.href) && !/[\\\u0000-\u0020]/.test(link.href));
+  return h('main',{'data-public-loading':'true',className:'mx-auto max-w-6xl space-y-5 p-8 leading-relaxed'},
+    h('a',{href:'/',className:'font-semibold underline'},'openTILL'),
+    h('h1',{className:'text-3xl font-bold'},meta.heading || meta.title),
+    ...(meta.content?.length ? meta.content : [meta.description]).filter(value=>typeof value==='string').map((text,index)=>h('p',{key:index},text)),
+    links.length ? h('nav',{'aria-label':'Explore openTILL'},h('ul',{className:'space-y-2'},...links.map((link,index)=>h('li',{key:index},h('a',{href:link.href,className:'underline'},link.label))))) : null,
+    h('p',{role:failed?'alert':'status',className:'text-sm'},message),
+  );
+}

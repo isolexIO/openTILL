@@ -1,0 +1,33 @@
+import test from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import bcrypt from 'bcryptjs';import express from 'express';
+import pool from '../db.js';import { awardOnce } from '../signup-bonus-core.js';import { reserveVaultBudget } from '../signup-bonus-vault.js';import { createCustomerAuthRouter,initializeCustomerAuth } from '../customer-auth-routes.js';
+test('bonus ledger uniqueness, budget reservation and customer PIN bonus session using connection-local temporary tables',{skip:process.env.SIGNUP_BONUS_DB_TEST!=='1'},async t=>{
+ const conn=await pool.getConnection();t.after(async()=>{conn.release();await pool.end();});
+ await conn.query(`CREATE TEMPORARY TABLE signup_bonus_awards(id CHAR(36) PRIMARY KEY,subject_key CHAR(64) UNIQUE,subject_type VARCHAR(12),subject_id VARCHAR(100),group_name VARCHAR(20),wallet_address VARCHAR(44) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,amount DECIMAL(30,9),status VARCHAR(20),award_day DATE,signature VARCHAR(100) NULL)`);
+ await conn.query('CREATE TEMPORARY TABLE signup_bonus_challenges(nonce_hash CHAR(64) PRIMARY KEY,used_at TIMESTAMP NULL)');
+ await conn.query('INSERT INTO signup_bonus_challenges(nonce_hash) VALUES(?)',['a'.repeat(64)]);
+ const value={subject:'s'.repeat(64),subjectType:'customer',subjectId:'customer',group:'customers',address:'wallet-1',amount:'500',budget:'500',day:'2026-11-08',nonceHash:'a'.repeat(64)};
+ await conn.beginTransaction();const first=await awardOnce(conn,value);await conn.commit();
+ await conn.beginTransaction();const repeated=await awardOnce(conn,{...value,address:'wallet-2',group:'builders'});await conn.commit();assert.equal(repeated.id,first.id);
+ await conn.beginTransaction();await assert.rejects(awardOnce(conn,{...value,subject:'t'.repeat(64),subjectId:'other-customer',address:'wallet-3'}),e=>e.status===409);await conn.rollback();
+ const [[count]]=await conn.query('SELECT COUNT(*) AS count FROM signup_bonus_awards');assert.equal(count.count,1);
+ const [[challenge]]=await conn.query('SELECT used_at FROM signup_bonus_challenges');assert.ok(challenge.used_at);
+ await conn.query('CREATE TEMPORARY TABLE signup_bonus_config(id TINYINT PRIMARY KEY,enabled TINYINT,authorized_remaining DECIMAL(30,9))');
+ await conn.query("INSERT INTO signup_bonus_config VALUES(1,1,1000)");
+ await conn.beginTransaction();const [[budget]]=await conn.query('SELECT * FROM signup_bonus_config WHERE id=1 FOR UPDATE');await reserveVaultBudget(conn,budget,555555556n,6);await conn.commit();
+ const [[remaining]]=await conn.query('SELECT authorized_remaining FROM signup_bonus_config');assert.equal(remaining.authorized_remaining,'444.444444000');
+ await conn.beginTransaction();await assert.rejects(reserveVaultBudget(conn,{enabled:1,authorized_remaining:remaining.authorized_remaining},500000000n,6),e=>e.status===409);await conn.rollback();
+
+ await conn.query('CREATE TEMPORARY TABLE entity_records(entity_name VARCHAR(80),id VARCHAR(100),record_json JSON,PRIMARY KEY(entity_name,id))');
+ await initializeCustomerAuth({query:(sql,args)=>conn.query(sql.replace('CREATE TABLE','CREATE TEMPORARY TABLE'),args)});
+ await conn.query('CREATE TEMPORARY TABLE signup_bonus_sessions(token_hash CHAR(64) PRIMARY KEY,customer_id VARCHAR(100),expires_at BIGINT)');
+ await conn.query('INSERT INTO entity_records(entity_name,id,record_json) VALUES(?,?,?)',['Customer','customer',JSON.stringify({id:'customer',email:'example@example.com'})]);
+ await conn.query('INSERT INTO customer_portal_auth(identifier_hash,customer_id,pin_hash) VALUES(?,?,?)',[crypto.createHash('sha256').update('example@example.com').digest('hex'),'customer',await bcrypt.hash('123456',4)]);
+ const db={getConnection:async()=>({query:(...a)=>conn.query(...a),beginTransaction:()=>conn.beginTransaction(),commit:()=>conn.commit(),rollback:()=>conn.rollback(),release(){}})};
+ const app=express();app.use(express.json());app.use(createCustomerAuthRouter({pool:db}));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));});
+ const endpoint='http://127.0.0.1:'+server.address().port+'/api/functions/manageCustomerPortal';
+ const call=pin=>fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'wallet_bonus_session',customer_id:'customer',pin})});
+ assert.equal((await call('000000')).status,401);
+ const [[bad]]=await conn.query('SELECT failures FROM customer_portal_auth');assert.equal(bad.failures,1);
+ const response=await call('123456');assert.equal(response.status,200);const body=await response.json();assert.match(body.bonus_token,/^[a-f0-9]{64}$/);assert.equal(body.expires_in,300);assert.equal('token' in body,false);
+ const [[session]]=await conn.query('SELECT customer_id,token_hash FROM signup_bonus_sessions');assert.equal(session.customer_id,'customer');assert.notEqual(session.token_hash,body.bonus_token);
+});

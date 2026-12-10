@@ -1,0 +1,355 @@
+{
+  "name": "MerchantSettings",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "Optional description for search visibility and SEO (up to 1000 characters)",
+      "maxLength": 1000
+    },
+    "merchant_id": {
+      "type": "string",
+      "description": "Unique merchant identifier"
+    },
+    "business_name": {
+      "type": "string",
+      "description": "Business name"
+    },
+    "payment_gateways": {
+      "type": "object",
+      "properties": {
+        "stripe": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "test_mode": {
+              "type": "boolean",
+              "default": true
+            },
+            "last_tested": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "crypto": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "btc_address": {
+              "type": "string"
+            },
+            "eth_address": {
+              "type": "string"
+            },
+            "sol_address": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "marketplace_integrations": {
+      "type": "object",
+      "properties": {
+        "doordash": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "store_id": {
+              "type": "string"
+            },
+            "auto_accept": {
+              "type": "boolean",
+              "default": false
+            },
+            "last_synced": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "grubhub": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "store_id": {
+              "type": "string"
+            },
+            "auto_accept": {
+              "type": "boolean",
+              "default": false
+            },
+            "last_synced": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "uber_eats": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "store_id": {
+              "type": "string"
+            },
+            "auto_accept": {
+              "type": "boolean",
+              "default": false
+            },
+            "last_synced": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "takeout7": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "store_id": {
+              "type": "string"
+            },
+            "auto_accept": {
+              "type": "boolean",
+              "default": false
+            },
+            "last_synced": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    "hardware_devices": {
+      "type": "object",
+      "properties": {
+        "card_readers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "verifone",
+                  "clover",
+                  "pax",
+                  "ellipal",
+                  "square"
+                ]
+              },
+              "connection_type": {
+                "type": "string",
+                "enum": [
+                  "usb",
+                  "bluetooth",
+                  "ethernet",
+                  "wifi"
+                ]
+              },
+              "ip_address": {
+                "type": "string"
+              },
+              "port": {
+                "type": "number"
+              },
+              "is_connected": {
+                "type": "boolean",
+                "default": false
+              },
+              "last_tested": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        },
+        "printers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "receipt",
+                  "kitchen",
+                  "bar"
+                ]
+              },
+              "connection_type": {
+                "type": "string",
+                "enum": [
+                  "usb",
+                  "ethernet",
+                  "wifi"
+                ]
+              },
+              "ip_address": {
+                "type": "string"
+              },
+              "port": {
+                "type": "number"
+              },
+              "is_connected": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "barcode_scanners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "usb",
+                  "bluetooth",
+                  "camera"
+                ]
+              },
+              "is_connected": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "scales": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "usb",
+                  "bluetooth",
+                  "ethernet",
+                  "serial"
+                ]
+              },
+              "connection_type": {
+                "type": "string",
+                "enum": [
+                  "usb",
+                  "bluetooth",
+                  "ethernet",
+                  "serial"
+                ]
+              },
+              "ip_address": {
+                "type": "string"
+              },
+              "port": {
+                "type": "number"
+              },
+              "is_connected": {
+                "type": "boolean",
+                "default": false
+              },
+              "last_tested": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "merchant_id",
+    "business_name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.merchant_id": "{{user.data.merchant_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.merchant_id": "{{user.data.merchant_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.merchant_id": "{{user.data.merchant_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

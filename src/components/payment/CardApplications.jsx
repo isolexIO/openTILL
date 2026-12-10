@@ -1,0 +1,18 @@
+import {useQuery} from '@tanstack/react-query';
+import {useState} from 'react';
+import {openTILL} from '@/api/openTILLClient';
+import CardApplicationForm,{cardPanel,paymentError} from './CardApplicationForm';
+export function useCardApplications(merchantId,admin=false,page=1,status=''){
+ return useQuery({queryKey:['card-applications',merchantId||'own',admin,page,status],queryFn:async()=>{const {data}=await openTILL.functions.invoke('listCardApplications',{...(merchantId?{merchant_id:merchantId}:{}),page,...(status?{status}:{})});if(!data.success)throw Error('Applications could not be loaded.');return data;},staleTime:15000,refetchInterval:30000,retry:1});
+}
+export const statusLabel=s=>({submitted:'Submitted to openTILL',in_review:'Super Admin reviewing',needs_information:'Information needed',handed_off:'Handed to provider',closed:'Closed'})[s]||s;
+export default function CardApplications({merchantId}){
+ const [editing,setEditing]=useState(null),[page,setPage]=useState(1);
+ const q=useCardApplications(merchantId,false,page);
+ return <section className={cardPanel}><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-bold">Your setup requests</h3><button type="button" className="text-sm font-semibold text-indigo-700 underline dark:text-indigo-300" onClick={()=>q.refetch()} disabled={q.isFetching}>Refresh</button></div>
+ {q.isLoading?<p className="mt-3 text-sm">Loading requests...</p>:q.isError?<p role="alert" className="mt-3 text-red-700 dark:text-red-300">{paymentError(q.error)}</p>:!q.data?.applications.length?<p className="mt-3 text-sm text-slate-600 dark:text-slate-300">No requests yet. A new request appears here after you send it.</p>:<ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">{q.data.applications.map(a=><li key={a.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">{a.provider==='shift4'?'Shift4':'CardPointe'} · {a.kind==='ambassador_dealer'?'Dealer signup':a.details.dba||a.details.legal_name}</strong><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold dark:bg-slate-800">{statusLabel(a.status)}</span></div>{a.review_note&&<p className="mt-2 whitespace-pre-wrap text-sm">{a.review_note}</p>}{a.ambassador_id&&<p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Ambassador referral recorded</p>}</li>)}</ul>}
+ {q.data?.applications.filter(a=>a.can_edit&&['submitted','needs_information'].includes(a.status)).map(a=><div className="mt-3" key={a.id}><button type="button" className="text-sm font-semibold text-indigo-700 underline dark:text-indigo-300" onClick={()=>setEditing(editing===a.id?null:a.id)}>{editing===a.id?'Close editor':'Update request: '+(a.details.dba||a.details.legal_name)}</button>{editing===a.id&&<div className="mt-4 border-t pt-4"><CardApplicationForm key={a.id+':'+a.version} provider={a.provider} kind={a.kind} merchantId={a.merchant_id} application={a} onSubmitted={()=>{setEditing(null);q.refetch();}}/></div>}</div>)}
+ <div className="mt-4 flex items-center gap-3 text-sm"><button type="button" disabled={page===1||q.isFetching} onClick={()=>{setEditing(null);setPage(p=>p-1);}} className="rounded border px-3 py-2 disabled:opacity-40">Previous</button><span>Page {page}</span><button type="button" disabled={!q.data?.has_more||q.isFetching} onClick={()=>{setEditing(null);setPage(p=>p+1);}} className="rounded border px-3 py-2 disabled:opacity-40">Next</button></div>
+ <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Request status does not certify a terminal or activate payments. Follow Super Admin’s instructions to complete provider onboarding.</p>
+ </section>;
+}

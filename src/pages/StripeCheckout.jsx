@@ -1,0 +1,10 @@
+import {useEffect,useState} from 'react';
+import {stripeMerchantRequest,openStripeURL} from '@/lib/stripeMerchantClient';
+export default function StripeCheckout(){
+  const params=new URLSearchParams(window.location.hash.slice(1)),type=params.get('type'),id=params.get('id'),access=params.get('access');
+  const [status,setStatus]=useState('Checking payment…'),[paid,setPaid]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const body={target_type:type,...(type==='invoice'?{invoice_id:id,token:access}:{order_id:id,checkout_key:access})};
+  useEffect(()=>{if(!['invoice','online_order'].includes(type)||!id||!access){setError('This payment return link is incomplete. Reopen the merchant invoice or order.');return;}let active=true;const check=async()=>{try{const result=await stripeMerchantRequest('payment/status',body);if(active){setPaid(result.paid);setStatus(result.paid?'Payment verified':'Payment has not been confirmed');}}catch(e){if(active)setError(e.message);}};check();const timer=setInterval(check,4000);return()=>{active=false;clearInterval(timer);};},[type,id,access]);
+  async function resume(){setBusy(true);setError('');try{const result=await stripeMerchantRequest('checkout',body);if(result.paid){setPaid(true);setStatus('Payment verified');}else openStripeURL(result.url);}catch(e){setError(e.message);}finally{setBusy(false);}}
+  return <main className="min-h-screen bg-slate-950 p-6 text-white grid place-items-center"><section className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-7 space-y-4"><a href="/" className="font-semibold text-cyan-300">openTILL Payments</a><h1 className="text-2xl font-bold">{status}</h1>{error&&<p role="alert" className="text-red-300">{error}</p>}<p>{paid?'Your merchant has received a verified Stripe payment confirmation.':'Returning from checkout does not by itself confirm payment. This page checks Stripe securely.'}</p>{!paid&&!error&&<button disabled={busy} onClick={resume} className="rounded-lg bg-violet-600 px-4 py-3 disabled:opacity-50">{busy?'Opening Stripe…':'Return to checkout'}</button>}</section></main>;
+}

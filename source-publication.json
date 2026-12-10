@@ -1,0 +1,72 @@
+{
+  "formatVersion": 1,
+  "kind": "public-source-snapshot",
+  "generatedOn": "2026-12-10",
+  "productionDeployment": false,
+  "omissions": [
+    {
+      "path": "public/devices/catalog/",
+      "reason": "Third-party product photographs are not redistributed without verified permission. Catalog metadata and source provenance remain available."
+    },
+    {
+      "path": "public/devices/north/",
+      "reason": "Legacy third-party product photographs are not redistributed without verified permission."
+    },
+    {
+      "path": "server/services/social-scheduler/",
+      "reason": "Separately licensed Builder Chip payload is not licensed for public redistribution. Core adapters remain unavailable until an authorized payload is installed."
+    },
+    {
+      "path": "public/downloads/",
+      "reason": "Signed mobile release artifacts are distributed separately; signing materials and native build outputs are not part of this source snapshot."
+    },
+    {
+      "path": "public/.well-known/",
+      "reason": "Production domain and application association files are deployment-specific."
+    },
+    {
+      "path": "private-templates/",
+      "reason": "Deployment-provided templates are not included. Features requiring them remain unavailable until the authorized template is installed."
+    }
+  ],
+  "privateDocumentation": {
+    "included": false,
+    "placeholder": "src/components/support/userManualSections.js",
+    "removed": [
+      "docs/admin-advertisements.md",
+      "docs/cardpointe-api-contracts.md",
+      "docs/demo-integration-lab.md",
+      "docs/merchant-ambassador-assignment.md",
+      "docs/moonpay-commerce-operations.md",
+      "docs/moonpay-ramps-operations.md",
+      "docs/north-boarding-automation.md",
+      "docs/north-storage-and-launch.md",
+      "docs/payment-gateway-controls.md",
+      "docs/sns-automation.md",
+      "docs/sub-ambassador-networks.md",
+      "docs/superadmin-dashboard.md",
+      "docs/WALLET_ONLY_AUTH.md"
+    ]
+  },
+  "runtimeDependencies": [
+    {
+      "name": "Chip NFT mint runtime",
+      "manifests": [
+        "runtime/chip-mint/package.json",
+        "runtime/chip-mint/package-lock.json"
+      ],
+      "installCommand": "npm ci --prefix runtime/chip-mint --ignore-scripts",
+      "installedDependenciesPublished": false,
+      "notes": "Required in addition to root dependencies for Chip mint workflow modules; installation does not authorize or submit a mint."
+    }
+  ],
+  "externalServices": [
+    {
+      "name": "Optional CRM lead mining",
+      "configuration": "OPENTILL_CRM_ROOT",
+      "requiredRelativeFile": "mobile-app/Mining.php",
+      "implementationIncluded": false,
+      "notes": "Requires a separately authorized local CRM installation and PHP CLI; worker reports unavailable if the configured directory or required file is missing."
+    }
+  ]
+}

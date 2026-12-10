@@ -1,0 +1,212 @@
+{
+  "name": "LandingPageSettings",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "Optional description for search visibility and SEO (up to 1000 characters)",
+      "maxLength": 1000
+    },
+    "hero": {
+      "type": "object",
+      "properties": {
+        "badge_text": {
+          "type": "string",
+          "default": "Now Available"
+        },
+        "badge_status": {
+          "type": "string",
+          "enum": [
+            "now_available",
+            "coming_soon"
+          ],
+          "default": "now_available"
+        },
+        "headline": {
+          "type": "string",
+          "default": "The Future of Point of Sale"
+        },
+        "subheadline": {
+          "type": "string",
+          "default": "Accept cash, card, crypto, and EBT with openTILL SMPF's dual-pricing compliant POS system"
+        },
+        "cta_primary_text": {
+          "type": "string",
+          "default": "Start Free Trial"
+        },
+        "cta_secondary_text": {
+          "type": "string",
+          "default": "Watch Demo"
+        },
+        "background_gradient_start": {
+          "type": "string",
+          "default": "#7B2FD6"
+        },
+        "background_gradient_end": {
+          "type": "string",
+          "default": "#0FD17A"
+        }
+      }
+    },
+    "stats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [
+        {
+          "value": "10,000+",
+          "label": "Active Merchants"
+        },
+        {
+          "value": "99.9%",
+          "label": "Uptime"
+        },
+        {
+          "value": "$500M+",
+          "label": "Processed Annually"
+        },
+        {
+          "value": "24/7",
+          "label": "Support"
+        }
+      ]
+    },
+    "features_section": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "default": "Everything You Need to Run Your Business"
+        },
+        "subheadline": {
+          "type": "string",
+          "default": "Powerful features built for modern commerce"
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "description": "Feature tiles shown on the landing page. When empty, built-in default features are shown.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": "string",
+            "description": "Lucide icon name (e.g. DollarSign, Cpu, ChefHat)"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "green",
+              "purple",
+              "blue",
+              "indigo",
+              "orange",
+              "emerald",
+              "pink",
+              "teal",
+              "cyan",
+              "amber"
+            ],
+            "default": "blue"
+          }
+        }
+      },
+      "default": []
+    },
+    "testimonials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "business": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number",
+            "default": 5
+          }
+        }
+      },
+      "default": []
+    },
+    "cta_section": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "default": "Ready to Transform Your Business?"
+        },
+        "subheadline": {
+          "type": "string",
+          "default": "Join thousands of merchants already using openTILL SMPF"
+        },
+        "cta_text": {
+          "type": "string",
+          "default": "Get Started Today"
+        }
+      }
+    },
+    "company_info": {
+      "type": "object",
+      "properties": {
+        "copyright_text": {
+          "type": "string",
+          "default": "\u00a9 2026 Isolex Corporation. All rights reserved."
+        },
+        "tagline": {
+          "type": "string",
+          "default": "The next-generation point of sale system for modern businesses."
+        }
+      }
+    },
+    "subscription_plans_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "When false, hides the subscription plans (Support Tiers) section and its header/footer menu links on the public landing page"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

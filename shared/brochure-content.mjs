@@ -1,0 +1,123 @@
+// Public fallback brochure sections shared by the page and HTTP metadata.
+export const DEFAULT_SECTIONS = [
+  {
+    icon: 'ShoppingCart',
+    title: 'POS & Checkout',
+    description: 'A fast, touch-first register built for speed during any rush.',
+    bullets: ['Product grid with departments', 'Cart, split payments & open items', 'Barcode scanning and quick keys'],
+  },
+  {
+    icon: 'DollarSign',
+    title: 'Dual Pricing & Surcharge',
+    description: 'Compliant cash-vs-card pricing that recovers your fees.',
+    bullets: ['Cash discount or surcharge modes', 'Auto-sync to your processing rate', 'Region-aware compliance (US/CA)'],
+  },
+  {
+    icon: 'CreditCard',
+    title: 'openTILL Payments',
+    description: 'North merchant card payments and DUC platform payout wallets.',
+    bullets: ['In-person & online card payments', 'North merchant onboarding', 'Terminals and reader management'],
+  },
+  {
+    icon: 'Coins',
+    title: 'Solana Pay & Crypto',
+    description: 'Accept SOL, USDC, and $DUC straight from a QR code.',
+    bullets: ['On-chain transaction detection', 'Custom token mint support', 'Zero chargebacks, instant settlement'],
+  },
+  {
+    icon: 'ReceiptText',
+    title: 'EBT / SNAP',
+    description: 'Route eligible items and process EBT with confidence.',
+    bullets: ['Item-level EBT eligibility', 'Split EBT + card transactions', 'Audit-ready receipts'],
+  },
+  {
+    icon: 'Monitor',
+    title: 'Customer & Kitchen Displays',
+    description: 'Dual-screen experiences that keep service moving.',
+    bullets: ['Tip selection and approvals', 'Kitchen display routing', 'Ad rotation on idle screens'],
+  },
+  {
+    icon: 'Smartphone',
+    title: 'Mobile Stations',
+    description: 'Turn any phone into a POS or customer display.',
+    bullets: ['Secure token-based mobile links', 'PIN-protected cashier controls', 'Works offline-friendly in browser'],
+  },
+  {
+    icon: 'SlidersHorizontal',
+    title: 'Menu & Modifiers',
+    description: 'Flexible modifier groups for any menu or catalog.',
+    bullets: ['Single/multi selection groups', 'Per-product or department scope', 'Price adjustments and defaults'],
+  },
+  {
+    icon: 'Package',
+    title: 'Inventory & Products',
+    description: 'Track stock, departments, and product metadata.',
+    bullets: ['Stock alerts and reorder hints', 'EBT and age-restricted tags', 'Departments and categories'],
+  },
+  {
+    icon: 'Heart',
+    title: 'Customers & Loyalty',
+    description: 'Build repeat visits with points and $DUC rewards.',
+    bullets: ['Customer portal with PIN login', 'Loyalty points & $DUC earning', 'Purchase history and profiles'],
+  },
+  {
+    icon: 'Vault',
+    title: '$DUC Vault',
+    description: 'Track eligible $DUC rewards and completed claims.',
+    bullets: ['Configured reward programs', 'Reward and claim history', 'Eligible referral bonuses'],
+  },
+  {
+    icon: 'Wallet',
+    title: 'SMPF Wallet',
+    description: 'A non-custodial Solana wallet with vanity addresses.',
+    bullets: ['$DUC, SOL & token balances', 'Custom DUC / SMPF / TILL addresses', 'NFT transfers and backups'],
+  },
+  {
+    icon: 'Cpu',
+    title: 'Marketplace & Chips',
+    description: 'Installable feature modules from the openTILL marketplace.',
+    bullets: ['Browse and install chips', 'Builder-submitted modules', 'Per-merchant feature toggles'],
+  },
+  {
+    icon: 'Building2',
+    title: 'Ambassador Network',
+    description: 'A co-branded partner program that grows your merchant network alongside openTILL.',
+    bullets: ['Your logo and contact details alongside openTILL', 'Commission and payout tracking', 'Referral-linked merchant signup'],
+  },
+  {
+    icon: 'Code2',
+    title: 'Builder Platform',
+    description: 'Developers submit chips and earn from installs.',
+    bullets: ['Chip submissions & review', 'Ownership-verified DUC payout wallets', 'Analytics and install tracking'],
+  },
+  {
+    icon: 'CreditCard',
+    title: 'Subscriptions',
+    description: 'Tiered support and platform plans with invoicing.',
+    bullets: ['Subscription plans & billing', 'Public plan visibility controls', 'Invoice checkout & payments'],
+  },
+  {
+    icon: 'ShieldCheck',
+    title: 'Age Verification',
+    description: 'ID checks for restricted items, logged for audit.',
+    bullets: ['Scan or manual entry', 'Per-item minimum age', 'Verification audit trail'],
+  },
+  {
+    icon: 'BarChart3',
+    title: 'Reporting & Analytics',
+    description: 'Sales, staff performance, and time tracking in one place.',
+    bullets: ['Sales and preset reports', 'Employee performance & time clock', 'AI merchant insights'],
+  },
+  {
+    icon: 'Globe',
+    title: 'Online Ordering',
+    description: 'A hosted menu site with pickup and delivery.',
+    bullets: ['Online menu & cart', 'Pickup and delivery options', 'Delivery fee and radius controls'],
+  },
+  {
+    icon: 'HardDrive',
+    title: 'Device Shop',
+    description: 'Buy card readers, printers, and hardware from the platform.',
+    bullets: ['Curated device catalog', 'Order tracking', 'Hardware pairing guides'],
+  },
+];

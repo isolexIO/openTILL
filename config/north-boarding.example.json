@@ -1,0 +1,47 @@
+{
+  "product": "merchant_boarding",
+  "environment": "sandbox",
+  "agent_id": "YOUR_NORTH_AGENT_ID",
+  "client_id": "",
+  "client_secret": "",
+  "origin": "",
+  "enabled": false,
+  "sandbox_authorized": false,
+  "production_approved": false,
+  "approval_reference": "",
+  "allowed_agent_ids": [],
+  "response_contract": {
+    "verified": false,
+    "reference": "",
+    "fields": {
+      "externalKey": null,
+      "agent": null,
+      "applicationStatus": null,
+      "underwritingStatus": null,
+      "mid": null,
+      "merchantSigned": null,
+      "readyForMerchant": null,
+      "readyForUnderwriting": null,
+      "enrollmentUrl": null
+    },
+    "validationReadyPath": null,
+    "approvedUnderwritingStatuses": []
+  },
+  "submission_contract": {
+    "verified": false,
+    "reference": "",
+    "businessPath": null,
+    "pricingFields": {
+      "isFlatRatePricing": null,
+      "edgeProgramFee": null
+    },
+    "equipmentItemsPath": null,
+    "equipmentTypePath": null,
+    "terminalEquipmentTypes": [],
+    "nonTerminalEquipmentTypes": [],
+    "equipmentFields": {
+      "isEdgeProgramEnabled": null,
+      "isCashDiscountProgramEnabled": null
+    }
+  }
+}

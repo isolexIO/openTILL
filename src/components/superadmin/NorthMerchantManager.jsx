@@ -1,0 +1,58 @@
+import NorthBoardingPanel from '@/components/payment/NorthBoardingPanel';
+import {Tabs,TabsList,TabsContent,TabsTrigger} from '@/components/ui/tabs';
+import NorthSubagentPanel from '@/components/payment/NorthSubagentPanel';
+
+import NorthLogo,{NorthBrand,PaymentsHubLink} from '@/components/payment/NorthLogo';
+
+import NorthChannelSettings from '@/components/payment/NorthChannelSettings';
+
+import {useEffect,useRef,useState} from 'react';
+import NorthAttributionConfirmation,{attributionMatches} from '@/components/payment/NorthAttributionConfirmation';
+
+import {openTILL} from '@/api/openTILLClient';
+
+import {Button} from '@/components/ui/button';
+
+import {Input} from '@/components/ui/input';
+
+import NorthPaymentReport from '@/components/payment/NorthPaymentReport';
+
+const empty={mid:'',checkoutId:'',profileId:'',privateKey:'',environment:'sandbox',onboardingStatus:'not_started',onboardingUrl:'',approvalReference:'',enabled:false,certified:false,version:0};
+
+export default function NorthMerchantManager(){
+
+ const [data,setData]=useState(null),[selected,setSelected]=useState(''),[form,setForm]=useState(empty),[formMerchantId,setFormMerchantId]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[reportScope,setReportScope]=useState('all');
+ const active=useRef(true),requestVersion=useRef(0),saving=useRef(false);
+ async function load(){
+  const version=++requestVersion.current;setLoading(true);
+  try{
+   const {data:r}=await openTILL.functions.invoke('getNorthAdminOverview',{});
+   if(r?.success!==true||!Array.isArray(r.merchants))throw new Error('North management could not be loaded');
+   if(active.current&&version===requestVersion.current){setData(r);setError('');}
+   return r;
+  }finally{if(active.current&&version===requestVersion.current)setLoading(false);}
+ }
+ async function reload(){try{await load();}catch(e){if(active.current)setError(e.response?.data?.error||e.message||'North management could not be loaded');}}
+ useEffect(()=>{active.current=true;reload();return()=>{active.current=false;requestVersion.current++;};},[]);
+ useEffect(()=>{const c=data?.merchants.find(m=>m.id===selected)?.config;setForm({...empty,...c,privateKey:''});setFormMerchantId(selected);},[selected,data]);
+ useEffect(()=>{setNotice('');},[selected]);
+ async function save(){
+  if(saving.current||!selected||formMerchantId!==selected||!active.current)return;
+  saving.current=true;setBusy(true);setError('');setNotice('');
+  try{
+   const {data:result}=await openTILL.functions.invoke('saveNorthMerchantConfig',{...form,merchant_id:selected});
+   if(!active.current)return;
+   if(result?.success!==true)throw new Error('North settings could not be saved');
+   // Clear a just-saved key even when refreshing the overview fails.
+   setForm(f=>({...f,privateKey:''}));
+   try{await load();if(active.current)setNotice('North merchant settings saved. The private key is encrypted and is never returned to the browser.');}
+   catch(e){if(active.current){setNotice('North merchant settings were saved, but the latest status could not be reloaded. Reload before making another change.');setError(e.response?.data?.error||e.message||'North management could not be loaded');}}
+  }catch(e){if(active.current)setError(e.response?.data?.error||e.message||'North settings could not be saved');}
+  finally{saving.current=false;if(active.current)setBusy(false);}
+ }
+ const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+ const selectedMerchant=data?.merchants.find(m=>m.id===selected);
+ return <section className="space-y-6 text-gray-900 dark:text-gray-100"><Tabs defaultValue="merchants"><div className="max-w-full overflow-x-auto"><TabsList aria-label="Payment sections"><TabsTrigger value="merchants">Merchants</TabsTrigger><TabsTrigger value="boarding">Merchant onboarding</TabsTrigger><TabsTrigger value="subagents">Ambassadors & commissions</TabsTrigger><TabsTrigger value="reports">Reports</TabsTrigger><TabsTrigger value="coverage">API coverage</TabsTrigger></TabsList></div><TabsContent value="boarding"><NorthBoardingPanel admin/></TabsContent><TabsContent value="subagents"><NorthSubagentPanel admin/></TabsContent><TabsContent value="coverage"><div className="border rounded-xl p-4 space-y-2"><h3 className="font-semibold">North API coverage and activation</h3><p className="text-sm">Embedded Checkout: connector implemented for online checkout, email invoice checkout, consented recurring charges and Cloud Ingenico. Each merchant requires issued credentials and North production certification.</p><p className="text-sm">Merchant Boarding API: configure hosted application automation in Merchant onboarding. API access, verified response fields and approved application templates are required before activation. Existing assigned AppSubmit links remain available. The MID is linked to the merchant and referring ambassador; North source and residual attribution still require provider confirmation.</p><p className="text-sm">Merchant Reporting and Management APIs: provider connection pending. The report below shows openTILL payment attempts, not North settlement statements. Gateway Business Reporting is required if North assigns that product for settlement reporting. Gateway SI Cloud is only needed for supported PAX terminals; it is separate from Cloud Ingenico.</p></div></TabsContent><TabsContent value="merchants"><div><h2 className="text-xl font-bold"><NorthBrand>Merchant management</NorthBrand></h2><p className="text-sm mt-2">Manage North onboarding and customer card payments for merchants only. Platform subscriptions are paid in DUC. Ambassador USD platform earnings and agency-paid North residual shares settle in native USDC on Solana. For ambassador payouts, Stripe is used only for identity verification. Eligible merchants in the US and other supported countries can separately use Stripe payments through openTILL PAY. Builder payouts and DUC bonuses remain separate.</p></div>{error&&<p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}{notice&&<p role="status" className="text-green-800 dark:text-green-300">{notice}</p>}{!data?<div><p>{loading?'Loading North merchants...':'North management is unavailable.'}</p>{!loading&&<Button variant="outline" onClick={reload}>Try again</Button>}</div>:<><div className="border rounded-xl p-4 space-y-4"><div className="flex flex-wrap gap-3 items-center"><label className="font-medium">Account <select className="border rounded bg-white text-gray-900 p-2 ml-2 max-w-full" disabled={busy||loading} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a merchant</option>{data.merchants.map(m=><option value={m.id} key={m.id}>{m.business_name} · {m.config?.onboardingStatus||'not_started'}</option>)}</select></label><Button variant="outline" disabled={busy||loading} onClick={reload}>Reload</Button></div>{selected&&formMerchantId===selected&&<fieldset disabled={busy||loading} className="space-y-4"><div className="grid sm:grid-cols-2 gap-4">{[['mid','North merchant ID (MID)'],['checkoutId','Embedded checkout ID'],['profileId','North merchant profile ID'],['approvalReference','Production approval reference']].map(([k,label])=><label key={k} className="text-sm font-medium">{label}<Input value={form[k]||''} onChange={e=>set(k,e.target.value)} autoComplete="off"/></label>)}<label className="text-sm font-medium">Private API key {form.has_private_key?'(saved; leave blank to retain)':''}<Input type="password" autoComplete="new-password" value={form.privateKey} onChange={e=>set('privateKey',e.target.value)}/></label><label className="text-sm font-medium">North onboarding link<Input type="url" value={form.onboardingUrl||''} placeholder="https://...north.com/..." onChange={e=>set('onboardingUrl',e.target.value)}/></label><label className="text-sm font-medium">Environment<select className="block w-full border rounded bg-white text-gray-900 p-2" value={form.environment} onChange={e=>set('environment',e.target.value)}><option value="sandbox">Sandbox (cannot mark live orders paid)</option><option value="production">Production</option></select></label><label className="text-sm font-medium">Onboarding status<select className="block w-full border rounded bg-white text-gray-900 p-2" value={form.onboardingStatus} onChange={e=>set('onboardingStatus',e.target.value)}>{['not_started','requested','in_review','approved','blocked'].map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select></label></div><label className="flex gap-2 items-start text-sm"><input type="checkbox" checked={form.certified} onChange={e=>set('certified',e.target.checked)} className="mt-1"/>North has certified and published this checkout for production; the approval reference above records that approval.</label><label className="flex gap-2 items-start text-sm"><input type="checkbox" checked={form.enabled} onChange={e=>set('enabled',e.target.checked)} className="mt-1"/>Enable live North card checkout for this account (requires production credentials and approval).</label><p className="text-xs text-gray-600 dark:text-gray-300">MID/profile assignments cannot be changed after payment attempts exist without reconciliation. The same North MID or checkout/profile cannot be assigned to two openTILL accounts. Saving does not create a North financial account or certify it.</p><Button disabled={busy} onClick={save}>{busy?'Saving…':'Save North settings'}</Button></fieldset>}</div>{selectedMerchant&&<NorthAttributionConfirmation key={`${selected}:${selectedMerchant.config?.version||0}`} merchant={selectedMerchant} onConfirmed={load}/>} {selected&&<NorthChannelSettings merchantId={selected} admin/>}<div className="border rounded-xl p-4 space-y-4"><h3 className="font-semibold">Merchant onboarding queue</h3><div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr><th className="p-2">Merchant</th><th className="p-2">Onboarding</th><th className="p-2">Live checkout</th><th className="p-2">Manage</th></tr></thead><tbody>{data.merchants.map(m=><tr key={m.id} className="border-t"><td className="p-2">{m.business_name}<span className="block text-xs text-gray-500">{m.status}</span><span className="block text-xs">Referral: {m.ambassador_id||'Independent'} · North agent: {m.north_referral_assignment?.north_agent_id||'Not reserved'} · {m.attribution_status?.required===false?'No referral confirmation required':attributionMatches(m)?'North confirmation recorded by administrator':'Provider confirmation pending'}</span></td><td className="p-2">{m.config?.onboardingStatus?.replaceAll('_',' ')||'Not started'}</td><td className="p-2">{m.config?.enabled&&m.config?.certified&&m.config?.environment==='production'&&m.config?.has_private_key?'Configured':'Not active'}</td><td className="p-2"><Button variant="outline" size="sm" disabled={busy||loading} onClick={()=>{setSelected(m.id);setReportScope(m.id);}}>Manage</Button></td></tr>)}</tbody></table>{!data.merchants.length&&<p className="py-3">No live merchant accounts yet.</p>}</div></div></>}</TabsContent><TabsContent value="reports">{data&&<div className="border rounded-xl p-4 space-y-4"><label className="text-sm font-medium">Report account <select className="border rounded bg-white text-gray-900 p-2 ml-2" value={reportScope} onChange={e=>setReportScope(e.target.value)}><option value="all">All merchant North payments</option>{data.merchants.map(m=><option key={m.id} value={m.id}>{m.business_name}</option>)}</select></label><NorthPaymentReport merchantId={reportScope}/></div>}</TabsContent></Tabs></section>;
+
+}
+

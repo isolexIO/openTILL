@@ -1,0 +1,12 @@
+{
+  "name": "@opentill/bigint-buffer-safe",
+  "version": "1.0.0",
+  "description": "Bounded native-free unsigned BigInt/Buffer compatibility implementation for openTILL Solana layouts",
+  "private": true,
+  "main": "index.cjs",
+  "types": "index.d.ts",
+  "files": ["index.cjs", "index.d.ts", "README.md", "LICENSE"],
+  "license": "MIT",
+  "dependencies": {"buffer": "6.0.3"},
+  "engines": {"node": ">=20"}
+}

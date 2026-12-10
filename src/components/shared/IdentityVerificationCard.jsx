@@ -1,0 +1,1 @@
+export default function IdentityVerificationCard(){return <p className="text-sm text-gray-700 dark:text-gray-200">North identity and agreement steps are completed only through North’s official enrollment when required. Platform DUC payouts require separate earnings review and funding authorization. A linked wallet proves wallet ownership, not identity or payout eligibility.</p>;}
