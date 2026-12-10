@@ -7,7 +7,7 @@ const markdown=fs.readFileSync(new URL('../../public/opentill-user-guide.md',imp
 const guide=parsePublicGuide(markdown),sections=guide.sections;
 
 test('public guide and download share the current complete source',()=>{
-  assert.equal(guide.updated,'2026-12-09');
+  assert.equal(guide.updated,'2026-12-10');
   assert.equal(markdown,fs.readFileSync(new URL('../../docs/opentill-user-guide.md',import.meta.url),'utf8'));
   assert.ok(sections.length>=25);
   for(const id of ['advertising-with-duc','smpf-wallet-recovery','duc-dispenser','tokens-duc-prices','buy-sell-crypto-with-moonpay','customer-guide','builders-chip-submissions','ambassador-program-tools','delivery-driver-workflows'])assert.ok(sections.some(section=>section.id===id),id);

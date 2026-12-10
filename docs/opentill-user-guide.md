@@ -1,6 +1,6 @@
 # openTILL User Guide
 
-Updated 2026-12-09
+Updated 2026-12-10
 
 ## Welcome & Current Availability
 
@@ -27,6 +27,10 @@ Automatic translation applies to predefined interface text. Merchant-entered pro
 ### Public pages and shared links
 
 Public feature descriptions, the marketplace, Device Shop, User Guide and DUC Dispenser information can be read before signing in. News & Insights shows articles that meet the current editorial policy; an imported or previously visible article may be excluded from public listings. A short page preview keeps its heading and navigation links available while interactive tools load. Search engines and social networks may take time to refresh their saved previews. Wallet access, checkout approvals and private account tools still require their normal authorization.
+
+### Official source repository
+
+Use **GitHub** in the shared community links or **View platform source** in the builder guide to visit [the official openTILL repository](https://github.com/isolexIO/openTILL). The public source is available for inspection under its [proprietary license](https://github.com/isolexIO/openTILL/blob/main/LICENSE); it is not an open-source license or permission to reuse or redistribute the application. A builder's own profile and Chip repository links still belong to that builder.
 
 ### Recent updates
 

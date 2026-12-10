@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "scanned_files": 649,
+  "scanned_files": 650,
   "excluded_files": 57,
-  "translated_components": 488,
-  "static_text_occurrences": 8530,
-  "static_attribute_occurrences": 608,
+  "translated_components": 489,
+  "static_text_occurrences": 8532,
+  "static_attribute_occurrences": 609,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8098,
+  "unique_sources": 8101,
   "skipped": {
     "brand_only": 92,
     "code_or_input_content": 20,
@@ -218,6 +218,14 @@
       "components": 1,
       "sources": 10,
       "text_occurrences": 9,
+      "attribute_occurrences": 1,
+      "skipped": {}
+    },
+    {
+      "file": "src/components/builders/ChipSubmissionDocs.jsx",
+      "components": 1,
+      "sources": 3,
+      "text_occurrences": 2,
       "attribute_occurrences": 1,
       "skipped": {}
     },

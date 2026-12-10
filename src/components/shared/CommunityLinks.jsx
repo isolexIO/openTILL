@@ -1,6 +1,14 @@
 import React from 'react';
+import { Github } from 'lucide-react';
+import { OPENTILL_GITHUB_URL } from '@/config/projectLinks';
 
 const links = [
+  {
+    label: 'GitHub',
+    href: OPENTILL_GITHUB_URL,
+    title: 'View the openTILL source repository',
+    icon: <Github className="w-4 h-4" aria-hidden="true" />,
+  },
   {
     label: 'SMPF Community',
     href: 'https://chat.cherry.fun/g/e5fz6f7rWvIDL3oQ7hUu',
