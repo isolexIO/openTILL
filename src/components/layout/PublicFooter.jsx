@@ -121,7 +121,7 @@ export default function PublicFooter() {
               <p className="text-sm font-semibold text-white">Take openTILL with you</p>
               <div className="flex flex-wrap items-stretch justify-center gap-3">
                 <a
-                  href={mobileAppRelease.apkUrl}
+                  href={isNativeWebShell ? mobileAppRelease.externalApkUrl : mobileAppRelease.apkUrl}
                   className="inline-flex min-h-12 items-center gap-3 rounded-xl border border-sky-300/30 bg-sky-400/15 px-5 py-3 text-sm font-semibold text-sky-100 transition-colors hover:bg-sky-400/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-300"
                 >
                   <Download className="h-5 w-5 shrink-0" aria-hidden="true" />
