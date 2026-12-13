@@ -550,7 +550,7 @@ Check actual wallet balances and completed on-chain transfers separately from pe
 
 ### Check a signup offer
 
-Current group offers may appear beside customer, merchant, ambassador and builder artwork on the homepage and in the wallet. Initiate and prove ownership of an eligible SMPF wallet, then check the offer and payout status. Eligibility checks and available funding apply. A new address or changed group does not create an additional entitlement.
+The homepage may show live counts for customers, merchants, ambassadors and builders, with signup offers beside them. If the counts and badges are hidden, check your wallet for current offers. Homepage visibility does not affect eligibility. Initiate and prove ownership of an eligible SMPF wallet, then check the offer and payout status. Eligibility checks and available funding apply. A new address or changed group does not create an additional entitlement.
 
 Homepage counters and advertised offers are not wallet deposits. A pending award becomes spendable only after its on-chain transfer succeeds. For a missing award, confirm the linked address, account eligibility and current status before contacting support.
 

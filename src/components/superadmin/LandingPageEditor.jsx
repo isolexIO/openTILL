@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Home, TrendingUp, MessageSquare, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { Home, MessageSquare, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 
 const FEATURE_ICON_OPTIONS = ['DollarSign', 'Wallet', 'CreditCard', 'Package', 'BarChart3', 'Cpu', 'Shield', 'ChefHat', 'Monitor', 'FileText', 'Truck', 'Terminal', 'Lock', 'Store', 'Users', 'Activity', 'Star'];
@@ -50,7 +50,8 @@ export default function LandingPageEditor() {
         // Create default settings
         const defaultSettings = {
           hero: {
-            badge_status: 'now_available', // New field
+            show_user_counts: true,
+            badge_status: 'now_available',
             badge_text: '', // New field
             headline: 'The Future of Point of Sale',
             subheadline: 'Accept cash, card, crypto, and EBT with openTILL SMPF\'s dual-pricing compliant POS system',
@@ -59,12 +60,6 @@ export default function LandingPageEditor() {
             background_gradient_start: '#7B2FD6',
             background_gradient_end: '#0FD17A'
           },
-          stats: [
-            { value: '10,000+', label: 'Active Merchants' },
-            { value: '99.9%', label: 'Uptime' },
-            { value: '$500M+', label: 'Processed Annually' },
-            { value: '24/7', label: 'Support' }
-          ],
           features_section: {
             headline: 'Everything You Need to Run Your Business',
             subheadline: 'Powerful features built for modern commerce'
@@ -122,36 +117,6 @@ export default function LandingPageEditor() {
         [field]: value
       }
     }));
-  };
-
-  const updateStat = (index, field, value) => {
-    const newStats = [...settings.stats];
-    newStats[index] = {
-      ...newStats[index],
-      [field]: value
-    };
-    setSettings({
-      ...settings,
-      stats: newStats
-    });
-  };
-
-  const addStat = () => {
-    setSettings({
-      ...settings,
-      stats: [
-        ...settings.stats,
-        { value: '0', label: 'New Stat' }
-      ]
-    });
-  };
-
-  const removeStat = (index) => {
-    const newStats = settings.stats.filter((_, i) => i !== index);
-    setSettings({
-      ...settings,
-      stats: newStats
-    });
   };
 
   const updateFeaturesSection = (field, value) => {
@@ -267,7 +232,7 @@ export default function LandingPageEditor() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-3xl font-bold">Landing Page Editor</h2>
           <p className="text-gray-500 mt-1">Customize the content of your public landing page</p>
@@ -284,14 +249,10 @@ export default function LandingPageEditor() {
       </div>
 
       <Tabs defaultValue="hero" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="hero">
             <Home className="w-4 h-4 mr-2" />
             Hero Section
-          </TabsTrigger>
-          <TabsTrigger value="stats">
-            <TrendingUp className="w-4 h-4 mr-2" />
-            Stats
           </TabsTrigger>
           <TabsTrigger value="features">
             Features
@@ -312,6 +273,26 @@ export default function LandingPageEditor() {
               <CardDescription>The main banner at the top of the landing page</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                <div className="space-y-1">
+                  <Label htmlFor="hero-user-counts" className="cursor-pointer text-base font-medium">Show user counts</Label>
+                  <p id="hero-user-counts-help" className="text-sm text-muted-foreground">
+                    Show live totals for builders, ambassadors, customers and merchants on the homepage.
+                    Turning this off hides the counts and their signup bonus badges on all screen sizes.
+                    The artwork stays visible and bonus eligibility stays the same.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-sm font-medium" aria-hidden="true">{settings.hero.show_user_counts !== false ? 'On' : 'Off'}</span>
+                  <Switch
+                    id="hero-user-counts"
+                    aria-describedby="hero-user-counts-help"
+                    checked={settings.hero.show_user_counts !== false}
+                    onCheckedChange={checked => updateHero('show_user_counts', checked)}
+                    disabled={isSaving}
+                  />
+                </div>
+              </div>
               <div>
                 <Label>Badge Status</Label>
                 <div className="flex items-center space-x-4 mt-2 p-4 border rounded-lg">
@@ -424,53 +405,6 @@ export default function LandingPageEditor() {
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="stats">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Statistics</CardTitle>
-                  <CardDescription>Key numbers displayed below the hero section</CardDescription>
-                </div>
-                <Button onClick={addStat} size="sm">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Stat
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {settings.stats.map((stat, index) => (
-                <div key={index} className="flex gap-4 items-end p-4 border rounded-lg">
-                  <div className="flex-1">
-                    <Label>Value</Label>
-                    <Input
-                      value={stat.value}
-                      onChange={(e) => updateStat(index, 'value', e.target.value)}
-                      placeholder="10,000+"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <Label>Label</Label>
-                    <Input
-                      value={stat.label}
-                      onChange={(e) => updateStat(index, 'label', e.target.value)}
-                      placeholder="Active Merchants"
-                    />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeStat(index)}
-                    className="text-red-600"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              ))}
             </CardContent>
           </Card>
         </TabsContent>

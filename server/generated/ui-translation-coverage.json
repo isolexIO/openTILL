@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "scanned_files": 651,
+  "scanned_files": 652,
   "excluded_files": 57,
-  "translated_components": 492,
-  "static_text_occurrences": 8578,
-  "static_attribute_occurrences": 610,
+  "translated_components": 493,
+  "static_text_occurrences": 8576,
+  "static_attribute_occurrences": 609,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8144,
+  "unique_sources": 8142,
   "skipped": {
     "brand_only": 92,
     "code_or_input_content": 20,
     "currency_or_token": 110,
-    "empty_or_nonlinguistic": 638,
+    "empty_or_nonlinguistic": 637,
     "identifier": 5,
     "implicit_option_value": 2,
     "outside_react_function": 6,
@@ -853,6 +853,16 @@
       "text_occurrences": 13,
       "attribute_occurrences": 1,
       "skipped": {}
+    },
+    {
+      "file": "src/components/home/HeroCommunity.jsx",
+      "components": 1,
+      "sources": 2,
+      "text_occurrences": 2,
+      "attribute_occurrences": 1,
+      "skipped": {
+        "empty_or_nonlinguistic": 4
+      }
     },
     {
       "file": "src/components/home/NorthTerminalsSection.jsx",
@@ -2998,11 +3008,10 @@
     {
       "file": "src/components/superadmin/LandingPageEditor.jsx",
       "components": 1,
-      "sources": 69,
-      "text_occurrences": 72,
-      "attribute_occurrences": 4,
+      "sources": 66,
+      "text_occurrences": 70,
+      "attribute_occurrences": 3,
       "skipped": {
-        "empty_or_nonlinguistic": 1,
         "url_or_email": 1
       }
     },
@@ -3729,12 +3738,11 @@
     {
       "file": "src/pages/Home.jsx",
       "components": 1,
-      "sources": 9,
-      "text_occurrences": 22,
-      "attribute_occurrences": 1,
+      "sources": 7,
+      "text_occurrences": 20,
+      "attribute_occurrences": 0,
       "skipped": {
-        "brand_only": 1,
-        "empty_or_nonlinguistic": 4
+        "brand_only": 1
       }
     },
     {

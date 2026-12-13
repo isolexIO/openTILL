@@ -6,7 +6,8 @@ import {useAuth} from '@/lib/AuthContext';
 import {signupReferral} from '@/lib/referralEntry';
 import {merchantEntryUrl} from '@/lib/merchantEntry';
 import SignupReferralBanner from '@/components/onboarding/SignupReferralBanner';
-import {FEATURE_PAGES,customFeatureSlug} from '../../shared/feature-content.js';
+import {customFeatureSlug} from '../../shared/feature-content.js';
+import HeroCommunity from '@/components/home/HeroCommunity';
 import NorthTerminalsSection from '@/components/home/NorthTerminalsSection';
 import SupportSubscriptionsSection from '@/components/home/SupportSubscriptionsSection';
 import { useState, useEffect } from 'react';
@@ -25,7 +26,6 @@ import {
   DollarSign,
   Wallet,
   BarChart3,
-  Loader2,
   Package,
   Cpu,
   Shield,
@@ -36,8 +36,7 @@ import {
   Monitor,
   FileText,
   Truck,
-  Terminal,
-  Code
+  Terminal
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import OpenTILLPaymentsSection from '@/components/home/OpenTILLPaymentsSection';
@@ -153,27 +152,8 @@ export default function HomePage() {
   const availability=usePaymentAvailability();
   const {user: entryUser} = useAuth();
   const { t } = useLanguage();
-  const [isScrolled, setIsScrolled] = useState(false);
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    activeMerchants: 0,
-    activeAmbassadors: 0,
-    builderCount: 0,
-    customerCount: 0,
-    loading: true,
-    updatedAt: null,
-    error: false,
-    signupBonuses: {}
-  });
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   // Jump to the section named in the URL hash once the page has rendered
   useEffect(() => {
@@ -196,9 +176,8 @@ export default function HomePage() {
       setLoading(true);
       const settingsList = await openTILL.entities.LandingPageSettings.list();
 
-      if (settingsList && settingsList.length > 0) {
-        setSettings(settingsList[0]);
-      }
+      // An empty result uses the original defaults. If the read fails, keep counts hidden.
+      if (Array.isArray(settingsList)) setSettings(settingsList[0] || {});
     } catch (error) {
       console.error('Error loading landing page settings:', error);
     } finally {
@@ -206,66 +185,8 @@ export default function HomePage() {
     }
   };
 
-  useEffect(() => {
-    let stopped = false;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight || document.hidden) return;
-      inFlight = true;
-      try {
-        const response = await openTILL.functions.invoke('getPublicStats');
-        const data = response.data;
-        const counts = data?.stats;
-        if (!data?.success || !counts ||
-            !['activeMerchants', 'activeDealers', 'verifiedBuilders', 'customerCount'].every(
-              key => Number.isSafeInteger(counts[key]) && counts[key] >= 0)) {
-          throw new Error('Invalid public counts');
-        }
-        if (!stopped) setStats({
-          activeMerchants: counts.activeMerchants,
-          activeAmbassadors: counts.activeDealers,
-          builderCount: counts.verifiedBuilders,
-          customerCount: counts.customerCount,
-          loading: false, error: false, signupBonuses: data.signupBonuses || {}, updatedAt: data.generatedAt || new Date().toISOString()
-        });
-      } catch {
-        if (!stopped) setStats(previous => ({ ...previous, loading: false, error: true }));
-      } finally { inFlight = false; }
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    window.addEventListener('focus', refresh);
-    window.addEventListener('online', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      stopped = true;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-      window.removeEventListener('online', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, []);
-
-  const formatCurrency = (amount) => {
-    if (amount >= 1000000) {
-      return `$${(amount / 1000000).toFixed(1)}M`;
-    } else if (amount >= 1000) {
-      return `$${(amount / 1000).toFixed(1)}K`;
-    }
-    return `$${amount.toFixed(0)}`;
-  };
-
-
-
   const heroSettings = settings?.hero || {};
   const heroGradient = `linear-gradient(135deg, ${heroSettings.background_gradient_start || '#42A5F5'} 0%, ${heroSettings.background_gradient_end || '#C6EF50'} 100%)`;
-
-  const displayStats = [
-    { key: 'builderCount', bonusGroup: 'builders', label: t('home.statBuilders'), left: '3.58%', top: '31.74%' },
-    { key: 'activeAmbassadors', bonusGroup: 'ambassadors', label: t('home.statAmbassadors'), left: '71.29%', top: '31.74%' },
-    { key: 'customerCount', bonusGroup: 'customers', label: t('home.statCustomers'), left: '3.58%', top: '87.40%' },
-    { key: 'activeMerchants', bonusGroup: 'merchants', label: t('home.statMerchants'), left: '71.29%', top: '87.40%' }
-  ];
 
   const getBadgeText = () => {
     if (settings?.hero?.badge_text) {
@@ -371,45 +292,7 @@ export default function HomePage() {
             transition={{ duration: 0.9, delay: 0.25 }}
             className="relative mx-auto mt-8 sm:mt-10 w-full max-w-4xl"
           >
-            <div className="relative">
-            <picture>
-            <source media="(max-width: 639px)" srcSet="/opentill-ecosystem-mobile-v3.svg" />
-            <img
-              src="/opentill-ecosystem-token-centered-v10.svg"
-              alt="The openTILL ecosystem revolves around the DUC token, connecting builders, ambassadors, customers, and merchants, with an original Seeker phone photo showing the actual Driver app with three sample orders and an actual POS screenshot."
-              width="1536"
-              height="1024"
-              loading="eager"
-              className="block h-auto w-full"
-            />
-            </picture>
-            <div className="hidden sm:block" aria-label={t('home.communityCounts')} aria-live="polite" aria-atomic="true">
-              {displayStats.map(stat => (
-                <div key={stat.key}
-                  className="absolute flex items-center justify-center gap-1 px-1 text-center font-bold leading-tight text-white"
-                  style={{ left: stat.left, top: stat.top, width: '25.39%', height: '5.08%', fontSize: 'clamp(12px, 1.5vw, 16px)' }}
-                  title={stat.key === 'customerCount' ? t('home.customerCountHelp') : stat.label}>
-                  <span>{stats.updatedAt ? stats[stat.key].toLocaleString() : '—'} {stat.label}</span>
-                  {stats.signupBonuses?.[stat.bonusGroup] && <span className="absolute top-full mt-1 rounded-full border border-lime-300/70 bg-slate-950 px-3 py-1 text-[11px] sm:text-xs font-bold leading-tight text-lime-300 whitespace-nowrap" style={{ left: '50%', transform: 'translateX(-50%)' }}>+{Number(stats.signupBonuses[stat.bonusGroup]).toLocaleString(undefined, { maximumFractionDigits: 9 })} DUC signup bonus</span>}
-                </div>
-              ))}
-            </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:hidden" aria-label={t('home.communityCounts')} aria-live="polite" aria-atomic="true">
-              {displayStats.map(stat => (
-                <div key={stat.key} className="rounded-xl border border-cyan-300/70 bg-slate-950 px-3 py-3 text-center text-white"
-                  title={stat.key === 'customerCount' ? t('home.customerCountHelp') : stat.label}>
-                  <div className="text-2xl font-bold leading-tight">{stats.updatedAt ? stats[stat.key].toLocaleString() : '—'}</div>
-                  <div className="mt-1 text-sm font-semibold leading-snug">{stat.label}</div>
-                  {stats.signupBonuses?.[stat.bonusGroup] && <div className="mt-2 rounded-md bg-lime-300 px-2 py-1 text-xs font-bold text-slate-950">+{Number(stats.signupBonuses[stat.bonusGroup]).toLocaleString(undefined, { maximumFractionDigits: 9 })} DUC signup bonus</div>}
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-center text-xs text-white/90" role="status">
-              {stats.loading ? t('home.countsLoading') : stats.error
-                ? (stats.updatedAt ? t('home.countsStale') : t('home.countsUnavailable'))
-                : t('home.countsRefresh')}
-            </p>
+            <HeroCommunity showCounts={settings !== null && heroSettings.show_user_counts !== false} />
           </motion.div>
         </div>
       </section>
