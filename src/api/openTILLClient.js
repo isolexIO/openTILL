@@ -144,7 +144,8 @@ export const openTILL = {
     },
     me: async () => {
       try {
-        const user = await request('/api/auth/me');
+        const user = await request('/api/auth/me', { cache: 'no-store' });
+        if (typeof user?.role !== 'string' || !user.role) throw new Error('Unable to verify account');
         if (!user.is_impersonating) clearPreviewState();
         window.localStorage.setItem('pinLoggedInUser', JSON.stringify(user));
         return user;

@@ -6,11 +6,12 @@ import FeedbackButton from '@/components/feedback/FeedbackButton';
 import { useLanguage } from '@/lib/i18n/useLanguage';
 import { Download, Smartphone } from 'lucide-react';
 import { mobileAppRelease } from '@/config/mobileAppRelease';
+import { isNativeWebShell as inAndroidApp } from '@/lib/mobileLaunch';
 
 export default function PublicFooter() {
   const { t } = useLanguage();
   const [settings, setSettings] = useState(null);
-  const isNativeWebShell = typeof navigator !== 'undefined' && /SolanaMobileWebShell/i.test(navigator.userAgent);
+  const isNativeWebShell = inAndroidApp();
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -19,7 +20,7 @@ export default function PublicFooter() {
         if (settingsList && settingsList.length > 0) {
           setSettings(settingsList[0]);
         }
-      } catch (e) {
+      } catch {
         // keep defaults
       }
     };

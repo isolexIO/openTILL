@@ -1,5 +1,6 @@
 import {createElement as h} from 'react';
 import SignInLink from '../layout/SignInLink.js';
+import {isMobileLaunch} from '../../lib/mobileLaunch.js';
 import {PUBLIC_SITE_ORIGIN,resolvePublicSeo} from '../../../shared/public-seo-catalog.mjs';
 
 // Capture the public HTTP metadata before PublicSeo consumes its bootstrap tag.
@@ -37,6 +38,13 @@ export function publicLoadingMetadata({pathname='/',search='',initial=bootstrap}
 export default function PublicPageLoading({message='Loading interactive page…',failed=false,input,startup=false}={}) {
   const location = input || (typeof window === 'undefined' ? {} : window.location);
   const home = /^\/(?:home\/?)?$/i.test(location.pathname || '/');
+  if (startup && !failed && isMobileLaunch(location)) {
+    return h('main',{className:'grid min-h-screen place-items-center bg-slate-950 text-white'},
+      h('div',{className:'space-y-5 text-center'},
+        h('img',{src:'/duc-token.png',alt:'openTILL',className:'mx-auto h-20 w-20 object-contain'}),
+        h('p',{role:'status'},'Opening openTILL…'),
+        home ? h(SignInLink) : null));
+  }
   if (!failed && /^\/(?:login|emaillogin)\/?$/i.test(location.pathname)) message = 'Opening wallet sign-in…';
   const meta = publicLoadingMetadata(location);
   if (!meta) return h('div',{role:failed?'alert':'status',className:'min-h-[16rem] grid place-items-center bg-slate-950 p-6 text-white'},message);

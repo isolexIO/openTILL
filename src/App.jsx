@@ -4,6 +4,7 @@ import PublicPageLoading from './components/seo/PublicPageLoading.js';
 import {captureReferral} from './lib/referralEntry';
 
 import { loginRedirect } from './lib/authDestination';
+import { isMobileLaunch, mobileLaunchAction } from './lib/mobileLaunch';
 import './App.css'
 import { openTILL } from '@/api/openTILLClient'
 import { Toaster } from "@/components/ui/toaster"
@@ -70,7 +71,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
 const AuthenticatedApp = () => {
   const location = useLocation();
   captureReferral();
-  const { user, isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const { user, isLoadingAuth, isLoadingPublicSettings, authError, checkAppState, navigateToLogin } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -88,7 +89,28 @@ const AuthenticatedApp = () => {
     }
   }
 
-  const destination = loginRedirect(user, location.pathname, location.search, location.hash);
+  const launch = isMobileLaunch(location) ? mobileLaunchAction(user, authError) : null;
+  if (launch?.action === 'retry' || launch?.action === 'preview') {
+    const preview = launch.action === 'preview';
+    const endPreview = async () => {
+      const result = await openTILL.auth.stopMerchantPreview();
+      if (!result?.restored) openTILL.auth.logout('/Login');
+      else window.location.replace('/Login');
+    };
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-950 px-5 text-white">
+        <div className="max-w-sm space-y-5 text-center">
+          <img src="/duc-token.png" alt="openTILL" className="mx-auto h-16 w-16" />
+          <h1 className="text-xl font-semibold">{preview ? 'Merchant preview paused' : 'Unable to check your session'}</h1>
+          <p role="status" className="text-slate-300">{preview ? 'End the temporary preview to return to your own account.' : 'Check your connection and try again. You don’t need to sign out.'}</p>
+          <button type="button" className="min-h-12 w-full touch-manipulation rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950" onClick={preview ? endPreview : checkAppState}>
+            {preview ? 'End preview' : 'Retry'}
+          </button>
+        </div>
+      </main>
+    );
+  }
+  const destination = launch?.destination || loginRedirect(user, location.pathname, location.search, location.hash);
   if (destination) return <Navigate to={destination} replace />;
 
   // Render the main app

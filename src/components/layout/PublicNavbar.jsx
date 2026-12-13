@@ -5,6 +5,7 @@ import PriceTicker from '@/components/vault/PriceTicker';
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import SignInLink from './SignInLink';
+import { authDestination } from '@/lib/authDestination';
 import { Button } from '@/components/ui/button';
 import { createPageUrl } from '@/utils';
 import { openTILL } from '@/api/openTILLClient';
@@ -15,6 +16,8 @@ import { useLanguage } from '@/lib/i18n/useLanguage';
 export default function PublicNavbar() {
   const {user: entryUser, isAuthenticated} = useAuth();
   const { pathname } = useLocation();
+  const destination = authDestination(entryUser);
+  const showDashboard = isAuthenticated && destination !== '/Home' && !entryUser?.is_impersonating && !entryUser?.demo_session;
   const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [subscriptionPlansEnabled, setSubscriptionPlansEnabled] = useState(true);
@@ -29,7 +32,7 @@ export default function PublicNavbar() {
         if (settingsList && settingsList.length > 0) {
           setSubscriptionPlansEnabled(settingsList[0].subscription_plans_enabled !== false);
         }
-      } catch (e) {
+      } catch {
         // keep default
       }
     };
@@ -54,8 +57,8 @@ export default function PublicNavbar() {
               <span className="text-xl sm:text-2xl font-bold text-white">openTILL</span>
             </a>
             <div className="hidden min-[1440px]:flex items-center gap-3 text-sm whitespace-nowrap">
-              <a href={createPageUrl('Home')} className="text-green-300 font-semibold">
-                {t('nav.home')}
+              <a href={showDashboard ? destination : createPageUrl('Home')} className="text-green-300 font-semibold">
+                {showDashboard ? 'Dashboard' : t('nav.home')}
               </a>
               <a href="/posdemo" className="text-green-300 font-semibold hover:text-white transition-colors">POS demo</a>
               <a href={createPageUrl('Marketplace')} className="text-white hover:text-green-300 transition-colors">
@@ -92,7 +95,11 @@ export default function PublicNavbar() {
               ) : signIn}
             </div>
             <div className="min-[1440px]:hidden flex items-center gap-2">
-              {isAuthenticated ? (
+              {showDashboard ? (
+                <a href={destination} className="inline-flex min-h-12 touch-manipulation items-center justify-center rounded-lg bg-emerald-400 px-2 text-sm font-semibold text-slate-950 hover:bg-emerald-300">
+                  Dashboard
+                </a>
+              ) : isAuthenticated ? (
                 <Button onClick={handleSignOut} size="sm" className="bg-red-500 hover:bg-red-600 text-white border-0 text-xs px-3">
                   {t('nav.signOut')}
                 </Button>

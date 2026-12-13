@@ -46,7 +46,7 @@ export function SystemMenuTile({item, onNavigate:handleNavigate}) {
 export default function SystemMenuView({t, user, stats, CATEGORIES, visibleItems, renderTile, handleNavigate, community=null, communityFooter=null, advertising=null, walletAttendance=null, sessionActions=null, setupBanner=true, showStats=Boolean(user?.merchant_id), paymentGateways={isError:false}}) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4 md:p-8">
-      {setupBanner && user?.role==='merchant_owner'&&<a href="/MerchantSetup" className="block rounded-lg border border-cyan-200 bg-cyan-50 px-5 py-3 font-semibold text-cyan-900">Business setup Â· wallet, features and payments â†’</a>}
+      {setupBanner && user?.role==='merchant_owner'&&<a href="/MerchantSetup" className="block rounded-lg border border-cyan-200 bg-cyan-50 px-5 py-3 font-semibold text-cyan-900">Business setup · wallet, features and payments →</a>}
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
