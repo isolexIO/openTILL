@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { authDestination } from '@/lib/authDestination';
 import { clearSession } from '@/lib/smpfWalletStore';
 import WalletLogin from '@/components/auth/WalletLogin';
+import SignupLocation from '@/components/onboarding/SignupLocation';
 import {signupReferral,removeSignupReferral} from '@/lib/referralEntry';
 import { createPageUrl } from '@/utils';
 import { Input } from '@/components/ui/input';
@@ -54,6 +55,7 @@ function CustomerPortalSession({ platformUser, logout }) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [registerName, setRegisterName] = useState('');
+  const [signupLocation, setSignupLocation] = useState(null);
   const [linkedMerchants, setLinkedMerchants] = useState([]);
   const sessionPinRef = useRef();
   const [activeTab, setActiveTab] = useState('overview');
@@ -128,6 +130,7 @@ function CustomerPortalSession({ platformUser, logout }) {
     setShowPin(false);
     setVerificationCode('');
     setRegisterName('');
+    setSignupLocation(null);
     setLinking(false);
     loadPortalData(data.customer.id, sessionPin);
   }, [loadPortalData]);
@@ -202,6 +205,7 @@ function CustomerPortalSession({ platformUser, logout }) {
       };
       if (step === 'set_pin') {
         payload.verification_code = verificationCode;
+        if (!linking && registerName && signupLocation) payload.signup_location = signupLocation;
       }
       const request = generation.current;
       let { data } = await openTILL.functions.invoke('customerAuth', payload);
@@ -297,7 +301,7 @@ function CustomerPortalSession({ platformUser, logout }) {
   const goBack = () => {
     if (linking) return handleSignOut();
     setStep(step === 'lookup' || step === 'wallet_login' ? 'welcome' : 'lookup');
-    setPin(''); setShowPin(false); setRegisterName(''); setVerificationCode(''); setFormError('');
+    setPin(''); setShowPin(false); setRegisterName(''); setSignupLocation(null); setVerificationCode(''); setFormError('');
   };
   const navItems = [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }, { id: 'merchants', label: 'My merchants', icon: Store }, { id: 'wallet', label: 'My wallet', icon: Wallet }, { id: 'advertising', label: 'Advertising', icon: Sparkles }, { id: 'activity', label: 'Activity', icon: Receipt }];
   const brand = <a href={createPageUrl('Home')} className="customer-brand" aria-label="openTILL home"><img src="/duc-token.png" alt="" /><span>open<span>TILL</span><small>CUSTOMER CLUB</small></span></a>;
@@ -401,6 +405,9 @@ function CustomerPortalSession({ platformUser, logout }) {
               {!linking && step === 'lookup' && <div className="customer-field"><Label htmlFor="customer-identifier">Email or phone number</Label><div className="customer-input-wrap"><Mail size={18} /><Input id="customer-identifier" type="text" autoComplete="username" placeholder="you@example.com or (555) 123-4567" value={identifier} onChange={e => { setIdentifier(e.target.value); setFormError(''); }} required maxLength={254} autoFocus /></div><small>New here? Use your email to create an account.</small></div>}
               {step === 'register' && <div className="customer-field"><Label htmlFor="customer-name">Your name</Label><div className="customer-input-wrap"><UserRound size={18} /><Input id="customer-name" value={registerName} onChange={e => setRegisterName(e.target.value)} placeholder="How should we call you?" autoComplete="name" maxLength={160} autoFocus required /></div></div>}
               {step === 'set_pin' && <div className="customer-field"><Label htmlFor="customer-code">Verification code</Label><Input id="customer-code" className="customer-code-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" placeholder="000000" value={verificationCode} onChange={e => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))} maxLength={6} required autoFocus /><small>Your code is valid for 10 minutes.</small></div>}
+              {step === 'set_pin' && !linking && registerName && (
+                <SignupLocation value={signupLocation} onChange={setSignupLocation} disabled={authLoading || lookupLoading} />
+              )}
               {step !== 'lookup' && <div className="customer-field"><Label htmlFor="customer-pin">{step === 'pin' ? 'Your PIN' : 'Your customer PIN'}</Label><div className="customer-input-wrap"><Lock size={18} /><Input id="customer-pin" type={showPin ? 'text' : 'password'} inputMode="numeric" autoComplete={step === 'pin' ? 'current-password' : 'new-password'} pattern="[0-9]{4,12}" minLength={4} maxLength={12} placeholder="Enter 4–12 digits" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))} required autoFocus={step === 'pin'} /><button type="button" className="customer-pin-toggle" onClick={() => setShowPin(!showPin)} aria-label={showPin ? 'Hide PIN' : 'Show PIN'} aria-pressed={showPin}>{showPin ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>{step !== 'pin' && <small>Choose 4–12 digits for email or phone sign-in.</small>}</div>}
               <button type="submit" className="customer-button customer-button-lime customer-submit" disabled={lookupLoading || authLoading || (step === 'lookup' ? !identifier.trim() : pin.length < 4 || (step === 'register' && !registerName.trim()) || (step === 'set_pin' && verificationCode.length !== 6))}>{lookupLoading || authLoading ? <><Loader2 size={18} className="animate-spin" />{lookupLoading ? 'Finding your account…' : 'Please wait…'}</> : <>{step === 'lookup' ? 'Continue' : linking ? 'Link wallet and sign in' : step === 'register' ? 'Create account' : step === 'pin' ? 'Sign in to my rewards' : 'Verify & open my rewards'}<ArrowRight size={18} /></>}</button>
             </form>

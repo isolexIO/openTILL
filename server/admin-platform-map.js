@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import {locationId} from './signup-location.js';
 import {assertInsightsAdmin} from './admin-insights.js';
 import {parse, fail, transaction, audit} from './workflow-store.js';
 import {mapCountries, mapPlace, recordedMapPlace, searchMapCities, normalizedPlace} from './admin-map-geography.js';
@@ -15,7 +15,6 @@ const entityRole = {Merchant:'merchants',Ambassador:'ambassadors',Builder:'build
 const truthy = value => value !== undefined && value !== null && value !== false && value !== 0 && value !== '' && value !== 'false' && value !== '0';
 const usable = record => record && !['is_demo','demo_session','demo_session_id','is_deleted','deleted_at','deleted_date'].some(key => truthy(record[key])) && !['inactive','disabled','deleted','archived','suspended'].includes(String(record.status || '').toLowerCase());
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
-const locationId = subject => 'map-' + crypto.createHash('sha256').update(subject).digest('hex');
 const body = (req, keys) => {if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).some(key => !keys.includes(key))) throw fail(400,'Unsupported map request');return req.body;};
 export function assertMapAdmin(req) {
   assertInsightsAdmin(req);
@@ -33,7 +32,14 @@ const projection = column => `JSON_OBJECT(${[
   `'profile_ambassador',JSON_EXTRACT(${column},'$.ambassador_id')`, `'profile_dealer',JSON_EXTRACT(${column},'$.dealer_id')`, `'profile_builder',JSON_EXTRACT(${column},'$.builder_id')`, `'profile_customer',JSON_EXTRACT(${column},'$.customer_id')`,
 ].join(',')})`;
 export const MAP_USERS_SQL = `SELECT id,name,role,status,${projection('profile')} AS data FROM users WHERE id>? ORDER BY id LIMIT 1000`;
-export const MAP_ENTITIES_SQL = `SELECT entity_name,id,${projection('record_json')} AS data FROM entity_records WHERE entity_name IN ('Merchant','Ambassador','Builder','Customer') AND (entity_name>? OR (entity_name=? AND id>?)) ORDER BY entity_name,id LIMIT 1000`;
+// An authenticated portal binding can join a PIN-created customer to a later
+// wallet signup. Compare exact IDs across the two legacy database collations.
+export const MAP_ENTITIES_SQL = `SELECT e.entity_name,e.id,${projection('e.record_json')} AS data,
+  link.user_id AS portal_user,link.merchant_id AS portal_merchant
+  FROM entity_records e LEFT JOIN customer_portal_wallet_links link
+  ON e.entity_name='Customer' AND link.customer_id=BINARY e.id
+  WHERE e.entity_name IN ('Merchant','Ambassador','Builder','Customer')
+  AND (e.entity_name>? OR (e.entity_name=? AND e.id>?)) ORDER BY e.entity_name,e.id LIMIT 1000`;
 export const MAP_LOCATIONS_SQL = "SELECT id,record_json FROM entity_records WHERE entity_name='AdminMapLocation' AND id>? ORDER BY id LIMIT 1000";
 async function pages(db, sql, entityCursor = false) {
   const output = []; let id = '', entity = '';
@@ -65,7 +71,10 @@ export function buildMapSubjects(users, records) {
     if (!ENTITIES.includes(row.entity_name) || !validId(row.id)) continue;
     const record = parse(row.data);
     if (!usable(record) || demoMerchants.has(record.merchant_id)) continue;
-    const linkedUser = record.user_id && allUsers.get(record.user_id);
+    const portalUser = row.entity_name === 'Customer' && row.portal_user && allUsers.get(row.portal_user);
+    const verifiedLink = portalUser?.role === 'customer' &&
+      (record.merchant_id || null) === (row.portal_merchant || null);
+    const linkedUser = verifiedLink ? portalUser : record.user_id && allUsers.get(record.user_id);
     // A profile attached to an inactive/demo account cannot become an orphan pin.
     if (linkedUser && !subjects.has('user:'+linkedUser.id)) continue;
     const relations = relationOwners.get(row.entity_name+':'+row.id) || [];
@@ -75,12 +84,21 @@ export function buildMapSubjects(users, records) {
       subject = {key,type:entityRole[row.entity_name],label:String(record.business_name || record.display_name || record.full_name || record.name || row.entity_name+' profile'),locations:[],linked:false};
       subjects.set(key,subject);
     }
+    if (verifiedLink) subject.portalKey = 'Customer:' + row.id;
     subject.locations.push(record);
   }
   return [...subjects.values()];
 }
+function mapEntry(subject, overrides) {
+  const primary = overrides.get(subject.key);
+  const prior = subject.portalKey && overrides.get(subject.portalKey);
+  // Keep a manual correction (including "unknown") ahead of a signup choice.
+  if (primary && primary.source !== 'signup') return primary;
+  if (prior && prior.source !== 'signup') return prior;
+  return primary || prior;
+}
 function selectedLocation(subject, overrides) {
-  const override = overrides.get(subject.key);
+  const override = mapEntry(subject, overrides);
   if (override) return override.country ? mapPlace(override.country, override.city_id) : null;
   const places = subject.locations.map(recordedMapPlace).filter(Boolean);
   const countries = new Set(places.map(place => place.country_code));
@@ -127,7 +145,17 @@ export function createAdminPlatformMapService({db,now=Date.now}={}) {
     if(typeof input.query!=='string'||input.query.length>100)throw fail(400,'Enter a short account name');
     const {subjects,overrides}=await load(),query=normalizedPlace(input.query);
     const matches=subjects.filter(subject=>!query||normalizedPlace(subject.label).includes(query)).sort((a,b)=>a.label.localeCompare(b.label));
-    return {success:true,total_matches:matches.length,items:matches.slice(0,30).map(subject=>{const override=overrides.get(subject.key),location=selectedLocation(subject,overrides);return {key:subject.key,label:subject.label.slice(0,160),type:subject.type,version:Number(override?.version||0),location:location?{country:location.country_code,city_id:location.precision==='city'?location.key:null,label:[location.city,location.region,location.country].filter(Boolean).join(', ')}:null,source:override?'admin_entry':location?'existing_profile':'unknown'};})};
+    return {success:true,total_matches:matches.length,items:matches.slice(0,30).map(subject=>{
+      const entry=mapEntry(subject,overrides),location=selectedLocation(subject,overrides);
+      return {
+        key:subject.key,label:subject.label.slice(0,160),type:subject.type,
+        // The editor writes to the current account even when displaying a
+        // customer's pre-link location. Check the revision of that target.
+        version:Number(overrides.get(subject.key)?.version||0),
+        location:location?{country:location.country_code,city_id:location.precision==='city'?location.key:null,label:[location.city,location.region,location.country].filter(Boolean).join(', ')}:null,
+        source:entry?.source==='signup'?'signup':entry?'admin_entry':location?'existing_profile':'unknown'
+      };
+    })};
   }
   async function places(req) {
     assertMapAdmin(req);const input=body(req,['country','query']);

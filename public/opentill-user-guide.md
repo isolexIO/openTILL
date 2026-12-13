@@ -64,6 +64,14 @@ Complete the displayed account details, wallet proof and agreement steps. Existi
 
 Read the full agreement for your role, the Terms of Service and the Privacy Policy on the signup page. You can download the terms before signing. Check the consent box and review the short confirmation in your wallet. It says “I have read and agree with the terms, conditions and privacy policy.” The site, account role and unique reference tie your signature to this request and the version you reviewed. Signing does not move funds. You can download your signed acceptance from **Terms of Service** while signed in.
 
+### Share an approximate location at signup
+
+When creating an account or accepting an invitation, you can share a city or country for the private openTILL map. For a new email and PIN rewards account, this choice appears with the verification code.
+
+Select **Use my location** to let your device suggest a nearby city once. Review the result before continuing. If permission is denied or the city is missing, select **Choose manually** or use the country and city fields already shown. Choose a city from the results or share only a country. You can clear the selection or skip this step and still sign up.
+
+Only the place identifiers are sent for this feature. The device coordinates stay on your device. Your choice can appear in your private signup record and is mapped after successful verification. The map can also use existing city or country details from your profile. This choice does not set your legal business country or affect payments.
+
 ### Sign in with a wallet
 
 Connect the wallet already linked to your account, then approve the separate sign-in message. Desktop sign-in offers Solflare and Jupiter. Jupiter Mobile is the suggested mobile wallet for everyday access; Android devices can also use the offered Solana Mobile Wallet Adapter flow. Phantom is not offered for openTILL login.

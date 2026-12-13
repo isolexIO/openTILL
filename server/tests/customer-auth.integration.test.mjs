@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { createCustomerAuthRouter, initializeCustomerAuth } from '../customer-auth-routes.js';
+import { mapCities } from '../admin-map-geography.js';
 
 test('customer PIN lifecycle and portal isolation using connection-local temporary tables', { skip: process.env.CUSTOMER_AUTH_DB_TEST !== '1' }, async t => {
   const { default: pool } = await import('../db.js');
@@ -33,6 +35,13 @@ test('customer PIN lifecycle and portal isolation using connection-local tempora
     return { status: response.status, data: await response.json(), cache: response.headers.get('cache-control') };
   };
   const insert = (entity, record) => conn.query('INSERT INTO entity_records (entity_name,id,record_json) VALUES (?,?,?)', [entity, record.id, JSON.stringify(record)]);
+  const mapRows = async () => {
+    const [rows] = await conn.query("SELECT record_json FROM entity_records WHERE entity_name='AdminMapLocation'");
+    return rows.map(row => typeof row.record_json === 'string' ? JSON.parse(row.record_json) : row.record_json);
+  };
+  const city = mapCities.find(place => place.country === 'US' && place.name === 'Toledo' && place.region === 'Ohio');
+  assert.ok(city);
+  const place = { country: 'US', city_id: city.id };
   const identifier = 'alice@example.com';
   await t.test('lookup and new registration send a code without creating a customer or leaking secrets', async () => {
     let r = await call({ action: 'lookup', identifier });
@@ -47,17 +56,33 @@ test('customer PIN lifecycle and portal isolation using connection-local tempora
   });
   let customer;
   await t.test('expired and wrong codes fail; setup is one-use and stores a bcrypt PIN', async () => {
-    let r = await call({ action: 'set_pin', identifier, pin: '1234', verification_code: '000000' }); assert.equal(r.status, 401);
+    const setup = { action: 'set_pin', identifier, pin: '1234', signup_location: place };
+    let r = await call({ ...setup, verification_code: sent[0].code === '000000' ? '111111' : '000000' }); assert.equal(r.status, 401);
     time += 11 * 60000;
-    r = await call({ action: 'set_pin', identifier, pin: '1234', verification_code: sent[0].code }); assert.equal(r.status, 401);
+    r = await call({ ...setup, verification_code: sent[0].code }); assert.equal(r.status, 401);
+    assert.deepEqual(await mapRows(), []);
     await call({ action: 'lookup', identifier }); assert.equal(sent.length, 2);
-    r = await call({ action: 'set_pin', identifier, pin: '1234', verification_code: sent[1].code });
+    r = await call({ ...setup, verification_code: sent[1].code });
     assert.equal(r.status, 200); customer = r.data.customer;
     assert.equal(customer.name, 'Alice'); assert.equal(customer.duc_balance, 0); assert.equal(r.data.token, undefined);
     const [auth] = await conn.query('SELECT * FROM customer_portal_auth');
     assert.equal(await bcrypt.compare('1234', auth[0].pin_hash), true); assert.equal(auth[0].verification_hash, null);
-    r = await call({ action: 'set_pin', identifier, pin: '9999', verification_code: sent[1].code }); assert.equal(r.status, 409);
+    r = await call({ action: 'set_pin', identifier, pin: '9999', verification_code: sent[1].code, signup_location: { country: 'CA', city_id: null } }); assert.equal(r.status, 409);
     r = await call({ action: 'register', identifier, name: 'Other', pin: '9999' }); assert.equal(r.status, 409);
+  });
+  await t.test('only the verified customer is tagged, independently of the public customer profile', async () => {
+    const subject = 'Customer:' + customer.id;
+    const id = 'map-' + createHash('sha256').update(subject).digest('hex');
+    const rows = await mapRows();
+    assert.equal(rows.length, 1);
+    const { updated_at, ...stored } = rows[0];
+    assert.ok(Number.isFinite(Date.parse(updated_at)));
+    assert.deepEqual(stored, { id, subject, ...place, source: 'signup', version: 1 });
+    const [[record]] = await conn.query('SELECT record_json FROM entity_records WHERE entity_name=? AND id=?', ['Customer', customer.id]);
+    const profile = typeof record.record_json === 'string' ? JSON.parse(record.record_json) : record.record_json;
+    for (const obj of [customer, profile]) {
+      assert.doesNotMatch(JSON.stringify(obj), /"signup_location"|"city_id"|"latitude"|"longitude"/);
+    }
   });
   await t.test('wrong PIN attempts persist across router restarts and lock the account', async () => {
     for (let i = 0; i < 5; i++) assert.equal((await call({ action: 'login', identifier, pin: '9999' })).status, 401);

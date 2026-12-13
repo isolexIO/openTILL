@@ -1,5 +1,6 @@
 import { signupRoles, termsForChallenge, acceptanceStatement, saveTermsAcceptance, walletSigningMessage } from './signup-terms.js';
 import { signupDetails, createWalletAccount } from './wallet-signup.js';
+import { signupLocation, saveSignupLocation } from './signup-location.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { normalizeWalletAddress, validWalletAddress, validWalletSignature, verifyWalletSignature } from './wallet-signature.js';
@@ -45,6 +46,8 @@ router.post('/challenge',throttle,async(req,res,next)=>{
    const [tokens]=await pool.query('SELECT user_id FROM account_activation_tokens WHERE token_hash=? AND used_at IS NULL AND expires_at>?',[tokenHash(token),Date.now()]);
    if(!tokens[0])return fail(res,401,'Invitation expired or already used');
    userId=tokens[0].user_id;context.activation_hash=tokenHash(token);
+   const place=signupLocation(req.body.registration?.signup_location);
+   if(place)context.signup_location=place;
    const [users]=await pool.query('SELECT role FROM users WHERE id=?',[userId]);
    if(users[0] && Object.hasOwn(signupRoles,users[0].role)){context.terms=await termsForChallenge(pool,users[0].role,req.body.terms_acceptance);context.agreement=acceptanceStatement;}
   }else if(purpose!=='login'){
@@ -98,6 +101,7 @@ router.post('/verify',throttle,async(req,res,next)=>{
     if(existing.length)return await reject(409,'Account already activated with a wallet');
     await conn.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES (?,?)',[address,user.id]);
     await conn.query("UPDATE users SET status='active' WHERE id=?",[user.id]);user.status='active';
+    await saveSignupLocation(conn,'user',user.id,context.signup_location);
     await conn.query('UPDATE account_activation_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL',[user.id]);
     for(const[entity,id]of [['Employee',profile.employee_record_id],['Merchant',user.role==='merchant_owner'?profile.merchant_id:null],['Ambassador',profile.ambassador_id]]){
      if(!id)continue;

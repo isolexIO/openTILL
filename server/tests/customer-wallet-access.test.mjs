@@ -11,6 +11,7 @@ import { optionalAuth, signToken } from '../auth.js';
 import walletRouter from '../wallet-auth.js';
 import { getSignupTerms, initializeSignupTerms } from '../signup-terms.js';
 import { createCustomerAuthRouter, initializeCustomerAuth } from '../customer-auth-routes.js';
+import { tokenHash } from '../wallet-invitations.js';
 
 // Exercise the HTTP routes, real Ed25519 signatures, JWT middleware, SQL
 // constraints and rollback offline. The opt-in MySQL suite covers row locking.
@@ -21,6 +22,7 @@ async function fixture(t) {
     CREATE TABLE users (id TEXT PRIMARY KEY,name TEXT,email TEXT UNIQUE,role TEXT,status TEXT,password_hash TEXT,profile TEXT,created_at TEXT);
     CREATE TABLE user_wallets (wallet_address TEXT PRIMARY KEY,user_id TEXT);
     CREATE TABLE wallet_challenges (nonce_hash TEXT PRIMARY KEY,wallet_address TEXT,purpose TEXT,user_id TEXT,message TEXT,expires_at INTEGER,used_at TEXT);
+    CREATE TABLE account_activation_tokens (token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER,used_at TEXT);
     CREATE TABLE entity_records (entity_name TEXT,id TEXT,record_json TEXT,PRIMARY KEY(entity_name,id));
     CREATE TABLE audit_logs (user_id TEXT,action TEXT,entity_name TEXT,record_id TEXT,details TEXT);
     CREATE TABLE signup_bonus_sessions (token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER);
@@ -79,8 +81,32 @@ async function fixture(t) {
   };
   const portal = (body, token) => post(body, token, '/api/functions/manageCustomerPortal');
   const insert = (type, id, record) => db.prepare('INSERT INTO entity_records VALUES(?,?,?)').run(type, id, JSON.stringify(record));
-  return { db, post, proof, verify, signup, portal, insert, email, address, sent };
+  return { db, post, proof, verify, signup, portal, insert, email, address, sent, wallet };
 }
+
+test('invitation uses its signed location once and a later login cannot change it',async t=>{
+  const {db,post,verify,email,address,wallet}=await fixture(t);
+  const invitation=crypto.randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO users(id,name,email,role,status,profile) VALUES(?,?,?,?,?,?)')
+    .run('invited','Example',email,'customer','pending','{}');
+  db.prepare('INSERT INTO account_activation_tokens(token_hash,user_id,expires_at) VALUES(?,?,?)')
+    .run(tokenHash(invitation),'invited',Date.now()+60000);
+  const terms=await getSignupTerms(pool,'customer');
+  const location=()=>db.prepare("SELECT record_json FROM entity_records WHERE entity_name='AdminMapLocation'").all();
+  for(const purpose of ['activate','login']){
+    const challenge=await post({address,purpose,invitation,registration:{signup_location:{country:purpose==='activate'?'GB':'CA'}},
+      terms_acceptance:{accepted:true,version:terms.version,sha256:terms.sha256}},null,'/wallet/challenge');
+    assert.equal(challenge.status,200,challenge.data.error);
+    if(purpose==='activate')assert.deepEqual(location(),[]);
+    const signature=Array.from(nacl.sign.detached(new TextEncoder().encode(challenge.data.message),wallet.secretKey));
+    const response=await verify({address,signature,nonce:challenge.data.nonce,signup_location:{country:'US'}});
+    assert.equal(response.status,200,response.data.error);
+    assert.equal(location().length,1);
+    const stored=JSON.parse(location()[0].record_json);
+    assert.equal(stored.subject,'user:invited');
+    assert.equal(stored.country,'GB');
+  }
+});
 
 test('wallet signup, reload and signed return open one portal without a second PIN or a reusable signature', async t => {
   const { db, post, proof, verify, signup, portal, email, sent } = await fixture(t);

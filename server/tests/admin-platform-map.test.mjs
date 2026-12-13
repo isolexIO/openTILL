@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildMapSubjects,mapSnapshot,createAdminPlatformMapService,MAP_USERS_SQL,MAP_ENTITIES_SQL,MAP_LOCATIONS_SQL} from '../admin-platform-map.js';
 import {mapCities,mapPlace,recordedMapPlace,searchMapCities} from '../admin-map-geography.js';
+import {signupLocation,saveSignupLocation} from '../signup-location.js';
 
 const admin={id:'admin-1',role:'super_admin',status:'active',profile:{}};
 const req=body=>({user:admin,body,ip:'127.0.0.1'});
@@ -47,12 +48,65 @@ test('only explicit city/country reference data can create pins; raw coordinates
   assert.equal(mapPlace('CA',toledo.id),null);
 });
 
+test('only coarse supported signup places are accepted, never coordinates or an account target',async()=>{
+  assert.equal(signupLocation(undefined), null);
+  assert.deepEqual(signupLocation({country:'GB'}),{country:'GB',city_id:null});
+  for (const bad of ['US', {}, [], {country:'ZZ'}, {country:'CA',city_id:toledo.id},
+    {country:'US',city_id:false}, {country:'US',city_id:1}, {country:'US',city_id:''},
+    {country:'US',latitude:1}, {country:'US',longitude:2}, {country:'US',subject:'user:someone'}]) {
+    assert.throws(()=>signupLocation(bad), {status:400});
+  }
+  const db=database();
+  assert.equal(await saveSignupLocation(db,'user','skip',undefined),false);
+  assert.equal(db.calls.length,0);
+  const conflict={query:async()=>{throw Object.assign(Error(),{code:'ER_DUP_ENTRY'});}};
+  assert.equal(await saveSignupLocation(conflict,'user','invited',{country:'US'}),false);
+  await assert.rejects(saveSignupLocation({query:async()=>{throw Error('offline');}},'user','test',{country:'US'}),/offline/);
+});
+
+test('verified signup and PIN locations group by role, without disclosing the account in the snapshot',async()=>{
+  const db=database({users:[user('a','ambassador'),user('b','builder'),user('c','merchant_owner')],
+    records:[record('Customer','counter',{}),record('Merchant','shop',{user_id:'c',country:'US'})]});
+  const service=createAdminPlatformMapService({db});
+  for (const id of ['a','b']) await saveSignupLocation(db,'user',id,{country:'US',city_id:toledo.id});
+  await saveSignupLocation(db,'Customer','counter',{country:'US',city_id:toledo.id});
+  await saveSignupLocation(db,'user','c',{country:'CA'});
+  const result=await service.snapshot(req({}));
+  assert.equal(result.total,4);
+  assert.equal(result.mapped,4);
+  assert.deepEqual(result.markers.find(m=>m.key===toledo.id).roles,{ambassadors:1,builders:1,customers:1});
+  assert.deepEqual(result.markers.find(m=>m.key==='country-CA').roles,{merchants:1});
+  assert.doesNotMatch(JSON.stringify(result),/Private account|user:|Customer:|signup/);
+  const account=(await service.accounts(req({query:'Private account a'}))).items[0];
+  assert.equal(account.source,'signup');
+  assert.equal(account.version,1);
+  await service.saveLocation(req({subject:account.key,expected_version:1,country:null,city_id:null}));
+  assert.equal((await service.snapshot(req({}))).unknown,1);
+});
+
+test('a verified portal link deduplicates the customer and retains the pre-link location and subsequent admin decisions',async()=>{
+  const users=[user('wallet')],customer={...record('Customer','pin',{merchant_id:'m1'}),portal_user:'wallet',portal_merchant:'m1'};
+  const db=database({users,records:[customer]}),service=createAdminPlatformMapService({db});
+  await saveSignupLocation(db,'Customer','pin',{country:'US',city_id:toledo.id});
+  const map=await service.snapshot(req({}));
+  assert.equal(map.total,1);assert.equal(map.linked_accounts,1);
+  assert.equal(map.markers[0].city,'Toledo');
+  const [entry]=(await service.accounts(req({query:''}))).items;
+  assert.equal(entry.key,'user:wallet');assert.equal(entry.source,'signup');assert.equal(entry.version,0);
+  await service.saveLocation(req({subject:entry.key,country:'CA',city_id:null,expected_version:entry.version}));
+  assert.equal((await service.snapshot(req({}))).markers[0].country_code,'CA');
+  const mismatch=buildMapSubjects(users,[{...customer,portal_merchant:'m2'}]);
+  assert.equal(mismatch.length,2);assert.ok(!mismatch[0].portalKey);
+  assert.equal(buildMapSubjects([{...users[0],status:'disabled'}],[customer]).length,0);
+});
+
 test('unknown locations remain exact totals with no invented pins',async()=>{
   const db=database({users:Array.from({length:6},(_,i)=>user('u'+i))});
   const result=await createAdminPlatformMapService({db}).snapshot(req({}));
   assert.equal(result.total,6);assert.equal(result.mapped,0);assert.equal(result.unknown,6);assert.deepEqual(result.markers,[]);
   assert.equal(db.calls.length,3);assert.ok(db.calls.every(call=>call.sql.startsWith('SELECT ')));
-  for(const sql of [MAP_USERS_SQL,MAP_ENTITIES_SQL])assert.doesNotMatch(sql,/SELECT \*|email|latitude|longitude|ip_address|wallet|password|pin_hash|profile AS|record_json AS/);
+  for(const sql of [MAP_USERS_SQL,MAP_ENTITIES_SQL])assert.doesNotMatch(sql.replace('customer_portal_wallet_links',''),/SELECT \*|email|latitude|longitude|ip_address|wallet|password|pin_hash|profile AS|record_json AS/);
+  assert.match(MAP_ENTITIES_SQL,/link\.customer_id=BINARY e\.id/);
 });
 
 test('an unavailable data source never becomes a zero or partial map snapshot',async()=>{

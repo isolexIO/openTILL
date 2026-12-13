@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "scanned_files": 652,
+  "scanned_files": 654,
   "excluded_files": 57,
-  "translated_components": 493,
-  "static_text_occurrences": 8576,
-  "static_attribute_occurrences": 609,
+  "translated_components": 494,
+  "static_text_occurrences": 8598,
+  "static_attribute_occurrences": 610,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8142,
+  "unique_sources": 8159,
   "skipped": {
     "brand_only": 92,
     "code_or_input_content": 20,
@@ -1290,6 +1290,14 @@
       "skipped": {
         "brand_only": 1
       }
+    },
+    {
+      "file": "src/components/onboarding/SignupLocation.jsx",
+      "components": 1,
+      "sources": 19,
+      "text_occurrences": 18,
+      "attribute_occurrences": 1,
+      "skipped": {}
     },
     {
       "file": "src/components/onboarding/SignupReferralBanner.jsx",
@@ -2771,8 +2779,8 @@
     {
       "file": "src/components/superadmin/AdminMapLocationEditor.jsx",
       "components": 1,
-      "sources": 21,
-      "text_occurrences": 19,
+      "sources": 23,
+      "text_occurrences": 21,
       "attribute_occurrences": 2,
       "skipped": {
         "empty_or_nonlinguistic": 2
@@ -3997,8 +4005,8 @@
     {
       "file": "src/pages/PrivacyPolicy.jsx",
       "components": 1,
-      "sources": 141,
-      "text_occurrences": 141,
+      "sources": 143,
+      "text_occurrences": 143,
       "attribute_occurrences": 0,
       "skipped": {
         "brand_only": 1,

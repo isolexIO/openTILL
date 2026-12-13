@@ -1,6 +1,5 @@
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Shield, Lock, Eye, UserCheck, Database, Globe, Link2 } from 'lucide-react';
+import { Shield, Lock, Eye, UserCheck, Database, Globe } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 
 export default function PrivacyPolicyPage() {
@@ -13,7 +12,7 @@ export default function PrivacyPolicyPage() {
             <Shield className="w-12 h-12 text-purple-600" />
           </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Privacy Policy</h1>
-          <p className="text-gray-600">Last Updated: December 9, 2026</p>
+          <p className="text-gray-600">Last Updated: December 13, 2026</p>
         </div>
 
         <Card className="mb-8">
@@ -60,6 +59,19 @@ export default function PrivacyPolicyPage() {
                 <li>Tax identification number (EIN/TIN)</li>
                 <li>Payment information for subscription billing</li>
               </ul>
+
+              <h3 className="text-xl font-semibold text-gray-900 mb-3 mt-6">Optional signup location</h3>
+              <p className="text-gray-700 leading-relaxed">
+                You can share a country or city when you register or activate an invitation.
+                If you select “Use my location,” your browser asks for permission when needed and
+                matches a nearby city on your device. openTILL receives only the place identifiers for
+                this feature. You can also select a place manually or skip this step.
+                The selection may be included in your private wallet signup request and acceptance record.
+                After verification, we associate the place with your account so authorized platform
+                administrators can review coverage and correct approximate locations on a private map.
+                The map can also use city or country details already on your profile.
+                This feature does not track your movement or use your location for payment eligibility.
+              </p>
 
               <h3 className="text-xl font-semibold text-gray-900 mb-3 mt-6">Transaction Data</h3>
               <p className="text-gray-700 leading-relaxed mb-3">

@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import {Button} from '@/components/ui/button';
 import {Card,CardHeader,CardTitle,CardDescription,CardContent} from '@/components/ui/card';
 import RoleTermsConsent from './RoleTermsConsent';
+import SignupLocation from '@/components/onboarding/SignupLocation';
 import {useSignupTerms} from '@/lib/useSignupTerms';
 import {openTILL} from '@/api/openTILLClient';
 import {authDestination} from '@/lib/authDestination';
@@ -14,11 +15,17 @@ import {authenticateMobileWallet} from '@/lib/mobileWalletLogin';
 export default function WalletLogin({onSuccess}){
  const invitation=new URLSearchParams(location.hash.slice(1)).get('invite')||new URLSearchParams(location.search).get('token');
  const terms=useSignupTerms(undefined,invitation);
+ const [place,setPlace]=useState(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[prepared,setPrepared]=useState(null),[uri,setUri]=useState(''),[qr,setQr]=useState(''),[stage,setStage]=useState('');
  const current=useRef(0),inFlight=useRef(false),phone=useRef(null);
  const ua=navigator.userAgent,android=/Android/i.test(ua),mobile=/Android|iPhone|iPad|iPod/i.test(ua);
  const allowed=!invitation||terms.ready;
  const context={purpose:invitation?'activate':'login',invitation,termsAcceptance:terms.acceptance};
+ const createChallenge = options => openTILL.auth.createWalletChallenge(
+  invitation && place && options.purpose === 'activate'
+    ? {...options, registration:{signup_location:place}}
+    : options
+ );
  useEffect(()=>()=>{current.current++;phone.current?.disconnect().catch(()=>{});},[]);
  useEffect(()=>{let active=true;setQr('');if(uri)QRCode.toDataURL(uri,{width:300,margin:3,errorCorrectionLevel:'M'}).then(v=>{if(active)setQr(v);}).catch(()=>{if(active)setError('Could not create the QR code. Try again.');});return()=>{active=false;};},[uri]);
  const finish=user=>{history.replaceState({},'',location.pathname);if(onSuccess)onSuccess(user);else location.replace(authDestination(user));};
@@ -34,12 +41,12 @@ export default function WalletLogin({onSuccess}){
   setPrepared(null);setStage(name==='Phone'?'Preparing secure phone connection…':'Connect '+name+'…');
   const provider=name==='Phone'?qrLoginProvider({projectId:import.meta.env.VITE_WALLETCONNECT_PROJECT_ID,onStage:value=>{if(current.current===attempt)setStage(value);},onUri:value=>{if(current.current===attempt)setUri(value);}}):desktopLoginProvider(name);
   if(name==='Phone')phone.current=provider;
-  const result=await prepareBrowserLogin({provider,createChallenge:openTILL.auth.createWalletChallenge,...context});
+  const result=await prepareBrowserLogin({provider,createChallenge,...context});
   if(current.current===attempt)setPrepared({...result,name:name==='Phone'?'your phone wallet':name});
  });
  const mobileConnect=()=>run(async attempt=>{
   const adapter=new OpenTillMobileWalletAdapter();
-  const result=await authenticateMobileWallet({signIn:getChallenge=>adapter.signInWithChallenge(getChallenge),createChallenge:openTILL.auth.createWalletChallenge,verifyChallenge:openTILL.auth.verifyWalletChallenge,...context,onStage:setStage});
+  const result=await authenticateMobileWallet({signIn:getChallenge=>adapter.signInWithChallenge(getChallenge),createChallenge,verifyChallenge:openTILL.auth.verifyWalletChallenge,...context,onStage:setStage});
   if(current.current===attempt)finish(result.user);
  });
  const approve=()=>run(async attempt=>{
@@ -49,7 +56,8 @@ export default function WalletLogin({onSuccess}){
  });
  return <Card><CardHeader><CardTitle>{invitation?'Activate your account':'Sign in to openTILL'}</CardTitle><CardDescription>Connect your wallet and approve a sign-in message. No payment is required.</CardDescription></CardHeader><CardContent className="space-y-4">
   <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950"><strong>Recommended: Jupiter Mobile.</strong> Use its wallet browser on your phone, or scan the Jupiter sign-in QR to log in on a computer. Keep Solflare or Android MWA if you prefer. <a className="underline" href="https://jup.ag/mobile" target="_blank" rel="noopener noreferrer">Get Jupiter Mobile</a></div>
-{invitation&&<RoleTermsConsent state={terms} disabled={busy}/>}
+  {invitation && <SignupLocation light value={place} onChange={setPlace} disabled={busy || !!prepared}/>}
+  {invitation&&<RoleTermsConsent state={terms} disabled={busy}/>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {prepared?<div className="space-y-3"><p className="text-sm">Connected: {prepared.address.slice(0,6)}…{prepared.address.slice(-6)}</p><Button disabled={busy} className="w-full" onClick={approve}>Approve sign-in in {prepared.name}</Button><Button variant="outline" disabled={busy} className="w-full" onClick={cancel}>Choose another wallet</Button></div>:<>
    {android?<Button className="w-full min-h-12" disabled={busy||!allowed} onClick={mobileConnect}>Connect Solana mobile wallet (MWA)</Button>:<>

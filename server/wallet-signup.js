@@ -1,5 +1,6 @@
 import {signupReferrer,recordAttribution,referralInputs} from './signup-attribution.js';
 import {provisionWalletCustomer} from './customer-wallet-access.js';
+import {signupLocation,saveSignupLocation} from './signup-location.js';
 import crypto from 'node:crypto';
 export function signupDetails(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Object.assign(Error('Signup details required'),{status:400});
@@ -8,7 +9,8 @@ export function signupDetails(raw){
  if(!['builder','ambassador','merchant_owner','customer'].includes(role))throw Object.assign(Error('This account type requires an invitation'),{status:400});
  if(!name||name.length>160||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||company.length>160||(role!=='customer'&&!company))throw Object.assign(Error('Name, valid contact email, and business or project name are required'),{status:400});
  const referral=referralInputs(raw);
- return {role,name,email,company,...referral};
+ const place=signupLocation(raw.signup_location);
+ return {role,name,email,company,...referral,...(place?{signup_location:place}:{})};
 }
 export async function createWalletAccount(conn,raw,address){
  const walletOnly=raw?.role==='merchant_owner'&&raw?.wallet_first===true;
@@ -46,5 +48,6 @@ export async function createWalletAccount(conn,raw,address){
   const fresh=await provisionWalletCustomer(conn,user);
   if(fresh)await recordAttribution(conn,ref,id,data.role,fresh.id,data.name);
  }
+ await saveSignupLocation(conn,'user',id,data.signup_location);
  return user;
 }

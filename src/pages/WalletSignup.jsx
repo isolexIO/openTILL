@@ -10,6 +10,7 @@ import { authDestination } from '@/lib/authDestination';
 import { authenticatePhantomPopup } from '@/lib/browserWalletLogin';
 import { signupWithSelectedWallet } from '@/lib/walletSignupFlow';
 import SignupReferralBanner from '@/components/onboarding/SignupReferralBanner';
+import SignupLocation from '@/components/onboarding/SignupLocation';
 import SignupWelcome, { SignupCommunity } from '@/components/onboarding/SignupWelcome';
 import { ArrowLeft, ArrowUpRight, Code2, ShoppingBag, Store, Users, Wallet } from 'lucide-react';
 const labels = { builder: 'Builder', ambassador: 'Ambassador', merchant_owner: 'Merchant', customer: 'Customer' };
@@ -100,6 +101,11 @@ function Form({ defaultRole }) {
 
             {form.role === 'merchant_owner' ? <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-4 text-sm leading-relaxed text-slate-200"><p className="font-semibold text-cyan-200">Connect first. Set up at your pace.</p><p className="mt-1">Accept the merchant agreement and connect your wallet. Your setup wizard will guide you through business details and payments after you sign in.</p></div> : <div className="space-y-4">{field('name', 'Your name')}{field('email', 'Contact email', 'email')}{form.role !== 'customer' && field('company', form.role === 'builder' ? 'Company or project name' : 'Business name')}<p className="text-xs leading-relaxed text-slate-300">Email is for notifications and invitations. Your wallet is your login.</p></div>}
 
+            <SignupLocation
+              value={form.signup_location}
+              onChange={place => setForm(current => ({ ...current, signup_location: place || undefined }))}
+              disabled={busy}
+            />
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-slate-100">Review your agreement</h2>
               <RoleTermsConsent state={terms} disabled={busy}/>

@@ -3,6 +3,7 @@ import {createCustomerRampProofs} from './moonpay-customer-proof.js';
 import {prepareRampForVerifiedWallet} from './moonpay-ramps.js';
 import {signupReferrer,recordAttribution} from './signup-attribution.js';
 import { bindWalletCustomer, customerWalletIdentity, initializeCustomerWalletLinks, linkedCustomer, provisionWalletCustomer, walletOnlyCredential } from './customer-wallet-access.js';
+import { saveSignupLocation } from './signup-location.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -243,6 +244,7 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
           customer = { id: crypto.randomUUID(), name: pending.name, email: pending.email, created_date: new Date(now()).toISOString(), loyalty_points: 0, duc_balance: 0, total_spent: 0, visit_count: 0 };
           if(referrer)await recordAttribution(conn,referrer,customer.id,'customer',customer.id,customer.name);
           await conn.query('INSERT INTO entity_records (entity_name,id,record_json) VALUES (?,?,?)', ['Customer', customer.id, JSON.stringify(customer)]);
+          await saveSignupLocation(conn, 'Customer', customer.id, req.body.signup_location);
         }
         const hash = await bcrypt.hash(pin, 12);
         await conn.query('UPDATE customer_portal_auth SET customer_id=?,pin_hash=?,pending_json=NULL,verification_hash=NULL,verification_expires=0,failures=0,locked_until=0 WHERE identifier_hash=?', [customer.id, hash, auth.identifier_hash]);
