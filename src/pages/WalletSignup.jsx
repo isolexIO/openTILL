@@ -103,7 +103,7 @@ function Form({ defaultRole }) {
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-slate-100">Review your agreement</h2>
               <RoleTermsConsent state={terms} disabled={busy}/>
-              <p className="text-xs leading-relaxed text-slate-300">Your sign-in message includes the full terms you are accepting.</p>
+              <p className="text-xs leading-relaxed text-slate-300">Your wallet will show a short confirmation with a unique reference to this agreement. Signing is free.</p>
             </div>
 
             <div className="space-y-4 border-t border-white/10 pt-6">

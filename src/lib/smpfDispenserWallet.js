@@ -45,8 +45,10 @@ export function createSMPFDispenserWallet({
     const {data} = await (await api()).functions.invoke('getDUCOnrampWallet', {});
     return data;
   },
-  verifyCustomer = async ({customerKey, sessionPin}) => {
-    const {data} = await (await api()).functions.invoke('customerAuth', {action:'login',identifier:customerKey,pin:sessionPin});
+  verifyCustomer = async ({customerId, customerKey, sessionPin}) => {
+    const {data} = await (await api()).functions.invoke('customerAuth', sessionPin === undefined
+      ? {action:'wallet_login',customer_id:customerId}
+      : {action:'login',identifier:customerKey,pin:sessionPin});
     return data;
   },
   listWallets = async ownerId => (await store()).listWallets(ownerId),
@@ -62,7 +64,11 @@ export function createSMPFDispenserWallet({
     if (customerContext) {
       const {customerId,customerKey,sessionPin,walletAddress} = customerContext;
       const boundAddress = publicAddress(walletAddress), normalized = identifier(customerKey);
-      if (typeof customerId !== 'string' || !customerId || !normalized || !boundAddress || typeof sessionPin !== 'string' || !/^\d{4,12}$/.test(sessionPin)) {
+      // The role is an early UI guard only. Re-authenticate with the portal and
+      // check the exact customer every time, including after local decryption.
+      const walletSession = sessionPin === undefined && user?.role === 'customer' && !!user.id;
+      const pinSession = typeof sessionPin === 'string' && /^\d{4,12}$/.test(sessionPin);
+      if (typeof customerId !== 'string' || !customerId || !normalized || !boundAddress || (!walletSession && !pinSession)) {
         throw new Error('Sign in to your customer portal again before using its SMPF wallet.');
       }
       const verified = await verifyCustomer(customerContext);

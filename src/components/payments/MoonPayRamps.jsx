@@ -53,7 +53,8 @@ export default function MoonPayRamps({walletAddress = '', customerId, sessionPin
     try {
       let data;
       if (input.customerId) {
-        if (!input.sessionPin) throw new Error('Sign in to your customer account again to continue.');
+        // The portal authenticates the customer by signed wallet session or PIN.
+        // The selected SMPF wallet must independently sign its ownership proof.
         const unlocked = getSession();
         if (unlocked?.address !== input.selectedWallet || !unlocked.secretKeyB64) throw new Error('Unlock or restore this SMPF wallet first so it can prove ownership. Your recovery phrase and private key stay on this device.');
         const challenge = await openTILL.functions.invoke('manageCustomerPortal', {action: 'wallet_ramp_challenge', customer_id: input.customerId, pin: input.sessionPin, wallet_address: input.selectedWallet, direction: input.direction, asset: input.asset});

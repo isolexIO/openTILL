@@ -13,10 +13,13 @@ export function signMerchantPreviewToken(admin, merchantId, mode = 'read_only') 
   if (!impersonationRoles.has(admin.role)) throw new Error('Super Admin required');
   return jwt.sign({ sub: admin.id, typ: 'merchant_preview', merchant_id: String(merchantId), mode, jti: crypto.randomUUID() }, secret(), { expiresIn: '15m', issuer: 'opentill-smpf', audience: 'merchant-preview' });
 }
-export function signToken(user) {
-  return jwt.sign({ sub: user.id, role: user.role, email: user.email }, secret(), { expiresIn: process.env.JWT_EXPIRES_IN || '12h', issuer: 'opentill-smpf' });
+export function signToken(user, verifiedWallet = null) {
+  const claims = { sub: user.id, role: user.role, email: user.email };
+  if (user.role === 'customer' && verifiedWallet) claims.wallet_auth = verifiedWallet;
+  return jwt.sign(claims, secret(), { expiresIn: process.env.JWT_EXPIRES_IN || '12h', issuer: 'opentill-smpf' });
 }
 export async function optionalAuth(req, _res, next) {
+  req.walletAuth = null;
   try {
     const header = req.headers.authorization || '';
     if (header.startsWith('Bearer ')) {
@@ -32,7 +35,12 @@ export async function optionalAuth(req, _res, next) {
       }
       const [rows] = await pool.query('SELECT id,name,email,role,status,profile,created_at FROM users WHERE id=? LIMIT 1', [payload.sub]);
       if (rows[0] && rows[0].status === 'active') {
-        if (!preview) req.user = rows[0];
+        if (!preview) {
+          req.user = rows[0];
+          if (payload.role === 'customer' && req.user.role === 'customer' && typeof payload.wallet_auth === 'string') {
+            req.walletAuth = payload.wallet_auth;
+          }
+        }
         else if (impersonationRoles.has(rows[0].role) && typeof payload.merchant_id === 'string' && payload.merchant_id.length <= 100) {
           const [merchants] = await pool.query('SELECT record_json FROM entity_records WHERE entity_name=? AND id=? LIMIT 1', ['Merchant', payload.merchant_id]);
           if (merchants.length) {

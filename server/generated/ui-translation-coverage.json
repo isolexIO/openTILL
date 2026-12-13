@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "scanned_files": 650,
+  "scanned_files": 651,
   "excluded_files": 57,
-  "translated_components": 489,
-  "static_text_occurrences": 8532,
-  "static_attribute_occurrences": 609,
+  "translated_components": 492,
+  "static_text_occurrences": 8578,
+  "static_attribute_occurrences": 610,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8101,
+  "unique_sources": 8144,
   "skipped": {
     "brand_only": 92,
     "code_or_input_content": 20,
     "currency_or_token": 110,
-    "empty_or_nonlinguistic": 636,
+    "empty_or_nonlinguistic": 638,
     "identifier": 5,
     "implicit_option_value": 2,
     "outside_react_function": 6,
@@ -877,6 +877,16 @@
       "text_occurrences": 23,
       "attribute_occurrences": 0,
       "skipped": {}
+    },
+    {
+      "file": "src/components/home/ShopOverview.jsx",
+      "components": 2,
+      "sources": 20,
+      "text_occurrences": 19,
+      "attribute_occurrences": 1,
+      "skipped": {
+        "empty_or_nonlinguistic": 1
+      }
     },
     {
       "file": "src/components/home/SupportSubscriptionsSection.jsx",
@@ -3569,14 +3579,14 @@
     },
     {
       "file": "src/pages/CustomerPortal.jsx",
-      "components": 1,
-      "sources": 98,
-      "text_occurrences": 86,
+      "components": 2,
+      "sources": 123,
+      "text_occurrences": 113,
       "attribute_occurrences": 13,
       "skipped": {
         "brand_only": 1,
         "currency_or_token": 3,
-        "empty_or_nonlinguistic": 5,
+        "empty_or_nonlinguistic": 6,
         "url_or_email": 1
       }
     },

@@ -5,7 +5,7 @@ const secret=()=>{if(String(process.env.JWT_SECRET||'').length<32)throw fail(503
 export function rejectAdPreview(req){
  if(req?.merchantPreview||req?.merchantContext||req?.actor||req?.demoSession||req?.is_impersonating||req?.demo_session||req?.user?.is_impersonating||req?.user?.demo_session||req?.user?.is_demo||req?.user?.demo_session_id)throw fail(403,'Exit merchant preview or demo mode before advertising');
 }
-// Called only after the existing customer portal verifies the PIN and commits its lockout state.
+// The portal verifies the linked wallet session or customer PIN before issuance.
 export function issueAdCustomerSession(customer,{now=Date.now()}={}){
  if(!validId(customer?.id)||customer.status&&customer.status!=='active')throw fail(403,'An active customer account is required');
  const expires=Math.floor(now/1000)+600;

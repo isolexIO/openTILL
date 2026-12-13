@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 export const signupRoles = { builder: 'Builder', merchant_owner: 'Merchant', customer: 'Customer', ambassador: 'Ambassador' };
 const common = `These role terms apply to your openTILL account with Isolex Corporation, together with the general Terms of Service at /TermsOfService and Privacy Policy at /PrivacyPolicy. Review those documents before signing. Any separate written agreement for a specific service continues to apply.
 
-Wallet access and electronic acceptance. You control the wallet used to sign up and are responsible for safeguarding it, verifying every signature request, and keeping your contact information accurate. Signing the signup message expresses your agreement to the exact role terms, version and account role shown in that message. It is a message signature, not a payment or token transfer. An EVM address and a Solana address are separate login identities. Contact support promptly if access is compromised.
+Wallet access and electronic acceptance. You control the wallet used to sign up and are responsible for safeguarding it, verifying every signature request, and keeping your contact information accurate. Signing the short acceptance message records your agreement to the terms and version shown on the signup page for your account role. The unique reference in the message binds your signature to this request. Signing does not authorize a payment or token transfer. An EVM address and a Solana address are separate login identities. Contact support promptly if access is compromised.
 
 Permitted use. Provide accurate information and use openTILL lawfully. Do not impersonate others, commit fraud, infringe intellectual property, misuse personal information, bypass access controls, or disrupt the service. You are responsible for the content and instructions you submit and for having authority to act for any business you register.
 
@@ -42,9 +42,11 @@ export async function initializeSignupTerms(db) {
     nonce_hash CHAR(64) NOT NULL UNIQUE, accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   for (const role of Object.keys(signupRoles)) {
-    const draft = { role, ...defaultSignupTerms(role) }, id = `initial-v1-${role}`;
+    const draft = { role, ...defaultSignupTerms(role) }, id = `initial-v2-${role}`;
     await db.query('INSERT IGNORE INTO signup_terms_versions (id,role,title,content,sha256) VALUES (?,?,?,?,?)', [id, role, draft.title, draft.content, termsHash(draft)]);
     await db.query('INSERT IGNORE INTO signup_terms_current (role,version_id) VALUES (?,?)', [role, id]);
+    // Keep published custom versions and all prior receipts intact.
+    await db.query('UPDATE signup_terms_current SET version_id=? WHERE role=? AND version_id=?', [id, role, `initial-v1-${role}`]);
   }
 }
 export async function getSignupTerms(db, role, version) {
@@ -59,15 +61,30 @@ export async function termsForChallenge(db, role, acceptance) {
   const terms = await getSignupTerms(db, role);
   if (acceptance?.accepted !== true) failure(428, 'Review and accept the terms for your account role before signing');
   if (acceptance.version !== terms.version || acceptance.sha256 !== terms.sha256) failure(409, 'Terms have changed. Reload the terms and review them before signing');
-  return { role, version: terms.version, title: terms.title, content: terms.content, sha256: terms.sha256 };
+  if (terms.sha256 !== termsHash(terms)) failure(409, 'Terms could not be verified. Reload before signing');
+  return { role, version: terms.version, sha256: terms.sha256 };
 }
-export const acceptanceStatement = 'I have read and agree to the role-specific terms included in this message. I intend this wallet signature to record my acceptance of this exact version and to create or activate my openTILL account.';
+export const acceptanceStatement = 'I have read and agree with the terms, conditions and privacy policy.';
+
+// Keep the registration and versioned terms reference on the server. The unique
+// digest covers the complete challenge, including its nonce and expiry.
+export function walletSigningMessage(message) {
+  const context = JSON.parse(message);
+  if (context.format !== 'consent-v1') return message;
+  const role = signupRoles[context.terms?.role];
+  if (!role || !['signup','activate'].includes(context.purpose) || context.agreement !== acceptanceStatement) {
+    failure(400, 'Invalid wallet acceptance request');
+  }
+  const reference = crypto.createHash('sha256').update(message).digest('base64url');
+  return `${acceptanceStatement}\n\n${context.origin} · ${role} ${context.purpose === 'signup' ? 'signup' : 'activation'}\n${reference}`;
+}
 export async function saveTermsAcceptance(db, user, challenge, address, signature, nonceHash) {
   const snapshot = JSON.parse(challenge.message);
   if (!Object.hasOwn(signupRoles, user.role)) return;
   const terms = snapshot.terms;
-  if (!terms || terms.role !== user.role || terms.sha256 !== termsHash(terms) || snapshot.agreement !== acceptanceStatement) failure(400, 'Signed role terms are missing or invalid');
+  if (!terms || terms.role !== user.role || snapshot.agreement !== acceptanceStatement) failure(400, 'Signed role terms are missing or invalid');
+  if (snapshot.format !== 'consent-v1' && terms.sha256 !== termsHash(terms)) failure(400, 'Signed terms are invalid');
   const published = await getSignupTerms(db, user.role, terms.version);
-  if (published.sha256 !== terms.sha256) failure(400, 'Signed terms do not match the published version');
-  await db.query('INSERT INTO signup_terms_acceptances (id,user_id,role,version_id,wallet_address,terms_sha256,signed_message,signature,nonce_hash) VALUES (?,?,?,?,?,?,?,?,?)', [crypto.randomUUID(), user.id, user.role, terms.version, address, terms.sha256, challenge.message, JSON.stringify(signature), nonceHash]);
+  if (published.sha256 !== terms.sha256 || termsHash(published) !== terms.sha256) failure(400, 'Signed terms do not match the published version');
+  await db.query('INSERT INTO signup_terms_acceptances (id,user_id,role,version_id,wallet_address,terms_sha256,signed_message,signature,nonce_hash) VALUES (?,?,?,?,?,?,?,?,?)', [crypto.randomUUID(), user.id, user.role, terms.version, address, terms.sha256, walletSigningMessage(challenge.message), JSON.stringify(signature), nonceHash]);
 }

@@ -121,6 +121,47 @@ test('customer ID or identifier mismatch and missing PIN do not enumerate local 
   await assert.rejects(customerFixture().loadSMPFDispenserWallets({...customerContext,sessionPin:''}),/customer portal again/);
 });
 
+test('a wallet-authenticated customer can use only their verified portal and local SMPF backup, without a PIN',async()=>{
+  const signedIn = {...customerContext,sessionPin:undefined};
+  let checks = 0;
+  const local = customerFixture({
+    getUser:async()=>({id:'platform-user',role:'customer'}),
+    verifyCustomer:async input=>{
+      assert.equal(input, signedIn);
+      checks++;
+      return {success:true,customer};
+    },
+  });
+  const context = await local.loadSMPFDispenserWallets(signedIn);
+  assert.deepEqual(context.wallets,[{address}]);
+  const signed = await local.signSMPFDispenserTransaction({
+    transaction:transaction(),address,password:'fixture-wallet-password',context,customerContext:signedIn,
+  });
+  assert.equal(signed.verifySignatures(),true);
+  assert.equal(checks,3);
+});
+
+test('missing wallet proof or a changed customer blocks the dispenser before listing or signing',async()=>{
+  const signedIn={...customerContext,sessionPin:undefined};
+  for(const role of [undefined,'merchant_owner','customer']){
+    const local=customerFixture({
+      getUser:async()=>role?{id:'user',role}:null,
+      verifyCustomer:async()=>({success:true,requires_link:true}),
+      listWallets:async()=>assert.fail('An unverified account must not enumerate backups'),
+    });
+    await assert.rejects(local.loadSMPFDispenserWallets(signedIn),/customer portal again|Customer session changed/);
+  }
+  let checks=0;
+  const local=customerFixture({
+    getUser:async()=>({id:'user',role:'customer'}),
+    verifyCustomer:async()=>({success:true,customer:++checks===3?{...customer,id:'different'}:customer}),
+  });
+  const context=await local.loadSMPFDispenserWallets(signedIn),tx=transaction();
+  await assert.rejects(local.signSMPFDispenserTransaction({transaction:tx,address,password:'fixture',context,customerContext:signedIn}),/Customer session changed/);
+  assert.equal(tx.signatures.find(s=>s.publicKey.equals(buyer.publicKey)).signature,null);
+  assert.ok(local.state.decrypted[0].secretKey.every(value=>value===0));
+});
+
 test('customer verification still blocks preview, demo, and forbidden platform sessions',async()=>{
   for(const overrides of [{isPreview:async()=>true},{getUser:async()=>({...user,demo_session:true})},{getUser:async()=>{throw Object.assign(new Error('forbidden'),{status:403});}}]){
     await assert.rejects(customerFixture(overrides).loadSMPFDispenserWallets(customerContext));

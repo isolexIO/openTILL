@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { signupRoles, defaultSignupTerms, termsHash, validateTermsDraft, termsForChallenge, saveTermsAcceptance, acceptanceStatement } from '../signup-terms.js';
 import { walletProof } from '../../src/lib/walletProof.js';
+import { walletSigningMessage } from '../signup-terms.js';
+import nacl from 'tweetnacl';
 
 test('each role has distinct terms and the hash binds role, title and exact content', () => {
   const hashes = new Set();
@@ -24,7 +26,28 @@ test('challenge requires explicit consent to the current role version and hash',
   for (const accepted of [undefined, {}, { accepted: false }]) await assert.rejects(termsForChallenge(db, 'builder', accepted), { status: 428 });
   await assert.rejects(termsForChallenge(db, 'builder', { accepted: true, version: 'old', sha256: t.sha256 }), { status: 409 });
   await assert.rejects(termsForChallenge(db, 'builder', { accepted: true, version: 'v1', sha256: 'wrong' }), { status: 409 });
-  assert.equal((await termsForChallenge(db, 'builder', { accepted: true, version: 'v1', sha256: t.sha256 })).content, t.content);
+  assert.deepEqual(await termsForChallenge(db, 'builder', { accepted: true, version: 'v1', sha256: t.sha256 }), {role:'builder',version:'v1',sha256:t.sha256});
+});
+
+test('short consent signs a unique request for the exact role, registration and version, including invitation activation', () => {
+  const key = nacl.sign.keyPair();
+  const context = {format:'consent-v1', purpose:'signup', origin:'https://example.test', wallet:'one',
+    registration:{email:'private@example.test',name:'Private name'}, nonce:'first', expires:'tomorrow',
+    agreement:acceptanceStatement, terms:{role:'customer',version:'v1',sha256:'first-hash'}};
+  const signable = patch => walletSigningMessage(JSON.stringify({...context,...patch}));
+  const message = signable({});
+  assert.equal(message.split('\n')[0], 'I have read and agree with the terms, conditions and privacy policy.');
+  assert.ok(message.length < 200);
+  assert.doesNotMatch(message,/private|registration|first-hash/i);
+  const bytes = text => new TextEncoder().encode(text);
+  const signature = nacl.sign.detached(bytes(message), key.secretKey);
+  for (const patch of [{nonce:'second'},{origin:'https://elsewhere.test'},{wallet:'two'},{expires:'later'},
+    {purpose:'activate',activation_hash:'test'}, {registration:{name:'Changed'}},
+    ...[{role:'builder'},{version:'v2'},{sha256:'changed'}].map(change=>({terms:{...context.terms,...change}}))]) {
+    assert.equal(nacl.sign.detached.verify(bytes(signable(patch)), signature, key.publicKey), false);
+  }
+  const ordinary = JSON.stringify({purpose:'login',nonce:'ordinary'});
+  assert.equal(walletSigningMessage(ordinary), ordinary);
 });
 
 test('receipt rejects missing, altered and wrong-role terms; stores issued version after publication changes', async () => {
@@ -43,8 +66,8 @@ test('wallet challenge request includes consent while verification uses only sig
   const acceptance = { accepted: true, version: 'v1', sha256: 'hash' }, calls = [];
   await walletProof(async (path, options) => {
     calls.push(JSON.parse(options.body));
-    return path.endsWith('/challenge') ? { nonce: 'nonce', message: 'full role terms' } : { success: true, user: { id: 'u' }, token: 'token' };
-  }, { address: 'wallet', purpose: 'signup', registration: { role: 'builder' }, termsAcceptance: acceptance, signMessage: async bytes => { assert.equal(new TextDecoder().decode(bytes), 'full role terms'); return new Uint8Array(64); } });
+    return path.endsWith('/challenge') ? { nonce: 'nonce', message: acceptanceStatement } : { success: true, user: { id: 'u' }, token: 'token' };
+  }, { address: 'wallet', purpose: 'signup', registration: { role: 'builder' }, termsAcceptance: acceptance, signMessage: async bytes => { assert.equal(new TextDecoder().decode(bytes), acceptanceStatement); return new Uint8Array(64); } });
   assert.deepEqual(calls[0].terms_acceptance, acceptance);
   assert.deepEqual(Object.keys(calls[1]).sort(), ['address', 'nonce', 'signature']);
 });

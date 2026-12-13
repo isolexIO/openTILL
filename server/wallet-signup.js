@@ -1,4 +1,5 @@
 import {signupReferrer,recordAttribution,referralInputs} from './signup-attribution.js';
+import {provisionWalletCustomer} from './customer-wallet-access.js';
 import crypto from 'node:crypto';
 export function signupDetails(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Object.assign(Error('Signup details required'),{status:400});
@@ -30,7 +31,7 @@ export async function createWalletAccount(conn,raw,address){
  }
  const ref=await signupReferrer(conn,data);
  if(entity==='Merchant' && ref?.type==='Ambassador'){record.ambassador_id=ref.id;record.dealer_id=ref.id;}
- const attribution=await recordAttribution(conn,ref,id,data.role,entity?recordId:id,data.company);
+ const attribution=data.role==='customer'?null:await recordAttribution(conn,ref,id,data.role,entity?recordId:id,data.company);
  if(entity==='Ambassador'&&ref?.type==='Ambassador'){
   record.parent_ambassador_id=ref.id;record.referred_by_ambassador_id=ref.id;
   record.sub_ambassador_terms_version=attribution?.network_terms?.version||0;
@@ -39,5 +40,11 @@ export async function createWalletAccount(conn,raw,address){
  await conn.query('INSERT INTO users (id,name,email,password_hash,role,status,profile) VALUES (?,?,?,?,?,?,?)',[id,data.name,data.email,'!wallet-only',data.role,'active',JSON.stringify(profile)]);
  if(entity)await conn.query('INSERT INTO entity_records (entity_name,id,record_json) VALUES (?,?,?)',[entity,recordId,JSON.stringify(record)]);
  await conn.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES (?,?)',[address,id]);
+ if(data.role==='customer'){
+  // An existing PIN customer keeps the original referral when a wallet is
+  // added. Never award a second conversion before proving portal ownership.
+  const fresh=await provisionWalletCustomer(conn,user);
+  if(fresh)await recordAttribution(conn,ref,id,data.role,fresh.id,data.name);
+ }
  return user;
 }

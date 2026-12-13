@@ -1,4 +1,4 @@
-import { signupRoles, termsForChallenge, acceptanceStatement, saveTermsAcceptance } from './signup-terms.js';
+import { signupRoles, termsForChallenge, acceptanceStatement, saveTermsAcceptance, walletSigningMessage } from './signup-terms.js';
 import { signupDetails, createWalletAccount } from './wallet-signup.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
@@ -58,9 +58,10 @@ router.post('/challenge',throttle,async(req,res,next)=>{
    }
   }
   const nonce=crypto.randomBytes(32).toString('hex'),expires=Date.now()+300000;
+  if(context.terms)context.format='consent-v1';
   const message=JSON.stringify({application:'openTILL',origin,wallet:address,purpose,account:userId,nonce,expires:new Date(expires).toISOString(),...context},null,2);
   await pool.query('INSERT INTO wallet_challenges (nonce_hash,wallet_address,purpose,user_id,message,expires_at) VALUES (?,?,?,?,?,?)',[tokenHash(nonce),address,purpose,userId,message,expires]);
-  res.json({nonce,message});
+  res.set('Cache-Control','no-store').json({nonce,message:walletSigningMessage(message)});
  }catch(e){next(e);}
 });
 router.post('/verify',throttle,async(req,res,next)=>{
@@ -75,7 +76,8 @@ router.post('/verify',throttle,async(req,res,next)=>{
   const reject=async(status,message)=>{await conn.rollback();return fail(res,status,message);};
   if(!c||c.used_at||Number(c.expires_at)<=Date.now()||c.wallet_address!==address)return await reject(401,'Challenge expired or already used');
   await conn.query('UPDATE wallet_challenges SET used_at=NOW() WHERE nonce_hash=?',[tokenHash(nonce)]);
-  if(!verifyWalletSignature(address,c.message,signature)){await conn.commit();return fail(res,401,'Invalid wallet signature');}
+  const signingMessage=['signup','activate'].includes(c.purpose)?walletSigningMessage(c.message):c.message;
+  if(!verifyWalletSignature(address,signingMessage,signature)){await conn.commit();return fail(res,401,'Invalid wallet signature');}
   let user,timeEntry;
   if(c.purpose==='signup'){
    user=await createWalletAccount(conn,JSON.parse(c.message).registration,address);
@@ -140,7 +142,8 @@ router.post('/verify',throttle,async(req,res,next)=>{
   }
   if(c.purpose==='signup'||c.purpose==='activate')await saveTermsAcceptance(conn,user,c,address,signature,tokenHash(nonce));
   await conn.query('INSERT INTO audit_logs (user_id,action,entity_name,record_id,details) VALUES (?,?,?,?,?)',[user.id,`wallet_${c.purpose}`,timeEntry?'TimeEntry':'User',timeEntry?.id||user.id,JSON.stringify({address,nonce_hash:tokenHash(nonce)})]);
-  await conn.commit();res.json({success:true,user:publicUser(user),token:signToken(user),...(timeEntry?{time_entry:timeEntry}:{})});
+  const loginWallet=['signup','activate','login'].includes(c.purpose)?address:null;
+  await conn.commit();res.json({success:true,user:publicUser(user),token:signToken(user,loginWallet),...(timeEntry?{time_entry:timeEntry}:{})});
  }catch(e){if(conn)await conn.rollback().catch(()=>{});if(e.code==='ER_DUP_ENTRY')return fail(res,409,'Wallet or account already linked');next(e);}finally{conn?.release();}
 });
 router.get('/linked',requireAuth,async(req,res,next)=>{try{const[wallets]=await pool.query('SELECT wallet_address,created_at FROM user_wallets WHERE user_id=?',[req.user.id]);res.json({wallets});}catch(e){next(e);}});

@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import OpenTILLPaymentsSection from '@/components/home/OpenTILLPaymentsSection';
+import ShopOverview from '@/components/home/ShopOverview';
 import DUCPresaleSection from '@/components/home/DUCPresaleSection';
 import { useLanguage } from '@/lib/i18n/useLanguage';
 
@@ -412,6 +413,8 @@ export default function HomePage() {
           </motion.div>
         </div>
       </section>
+
+      <ShopOverview signupUrl={buildOnboardingUrl()} />
 
       {/* openTILL Payments Section */}
       <OpenTILLPaymentsSection />

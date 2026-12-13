@@ -60,6 +60,14 @@
 .customer-button-lime:hover:not(:disabled) { background: #e4ff96; transform: translateY(-1px); }
 .customer-submit { width: 100%; margin-top: 4px; min-height: 52px; justify-content: space-between; padding-inline: 19px; font-size: 13px; }
 .customer-submit:has(.animate-spin) { justify-content: center; }
+.customer-pin-option { margin-top: 12px; border: 1px solid #39536d; color: #e1edf8; background: var(--club-panel); }
+.customer-pin-option:hover { border-color: var(--club-cyan); background: #122339; }
+.customer-access-setup { margin: 26px 0; padding-top: 22px; border-top: 1px solid var(--club-line); }
+.customer-access-setup h3 { font-size: 15px; font-weight: 650; }
+.customer-access-setup p, .customer-wallet-invite { color: #b8c9dc; font-size: 13px; line-height: 1.65; }
+.customer-access-setup p { margin: 7px 0 4px; }
+.customer-wallet-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; margin-bottom: 20px; padding: 15px 20px; border: 1px solid var(--club-line); border-radius: 14px; background: var(--club-panel); }
+.customer-wallet-invite strong { color: white; }
 .customer-auth-note { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 10px; color: #96a9c0; margin: 18px 0 26px; }
 .customer-auth-note svg { color: #8fb2a2; }
 .customer-benefits { border-top: 1px solid #1e2b3e; border-bottom: 1px solid #1e2b3e; display: flex; justify-content: space-between; gap: 8px; padding: 22px 0; margin: 0 0 24px; }

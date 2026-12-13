@@ -19,7 +19,7 @@ export default function SignupTermsManager() {
   }
   return <div className="space-y-5 rounded-lg border bg-white p-6 text-slate-900">
     <h2 className="text-xl font-bold">Signup Terms and Conditions</h2>
-    <p className="text-sm text-slate-600">Edit the terms for each account role. Publishing creates a permanent version. The full terms are included in the signup wallet message, and acceptance is saved with the user's signature. Only Super Admins and Root Admins can publish.</p>
+    <p className="text-sm text-slate-600">Edit the terms for each account role. Publishing creates a permanent version. Users review the full terms on the page and sign a short confirmation tied to that version. Only Super Admins and Root Admins can publish.</p>
     <label className="block">Account role<select className="mt-1 block w-full rounded border p-2" value={role} disabled={busy} onChange={e => setRole(e.target.value)}>{Object.entries(roles).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     {draft && <form onSubmit={publish} className="space-y-4">
       <p className="break-all text-xs text-slate-500">Current version: {draft.version}</p>

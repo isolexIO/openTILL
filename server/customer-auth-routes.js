@@ -2,6 +2,7 @@ import { issueCustomerBonusSession } from './signup-bonus-core.js';
 import {createCustomerRampProofs} from './moonpay-customer-proof.js';
 import {prepareRampForVerifiedWallet} from './moonpay-ramps.js';
 import {signupReferrer,recordAttribution} from './signup-attribution.js';
+import { bindWalletCustomer, customerWalletIdentity, initializeCustomerWalletLinks, linkedCustomer, provisionWalletCustomer, walletOnlyCredential } from './customer-wallet-access.js';
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -49,6 +50,7 @@ export async function initializeCustomerAuth(pool) {
     failures INT NOT NULL DEFAULT 0,
     locked_until BIGINT NOT NULL DEFAULT 0
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await initializeCustomerWalletLinks(pool);
 }
 async function sendVerificationCode({ to, code }) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
@@ -62,8 +64,8 @@ async function sendVerificationCode({ to, code }) {
   } catch { throw error(503, 'Unable to send verification email. Please try again later.'); }
 }
 
-// Customer credentials are separate from wallet-authenticated platform users.
-// No user token, payment authority or generic entity access is issued here.
+// PIN login and a linked customer wallet both open the same scoped portal.
+// Neither route issues a platform token or authorizes a wallet transaction.
 export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode, now = Date.now, prepareCustomerRamp = prepareRampForVerifiedWallet }) {
   const router = Router();
   const rampProofs = createCustomerRampProofs({now});
@@ -100,6 +102,7 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
     await conn.query("UPDATE entity_records SET record_json=? WHERE entity_name='Customer' AND id=?", [JSON.stringify(customer), customer.id]);
   }
   async function checkPin(conn, auth, pin) {
+    if (auth.pin_hash === walletOnlyCredential) throw error(401, 'Sign in with your linked customer wallet.');
     if (Number(auth.locked_until) > now()) throw error(429, 'Too many attempts. Try again in 15 minutes.');
     if (!validPin(pin) || !auth.pin_hash || !await bcrypt.compare(pin, auth.pin_hash)) {
       await failedAttempt(conn, auth);
@@ -140,6 +143,48 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
     try {
       const { action, pin, verification_code: code } = req.body || {};
       const identifier = normalizeCustomerIdentifier(req.body?.identifier);
+      if (action === 'wallet_login' || action === 'link_wallet_customer') {
+        conn = await pool.getConnection();
+        await conn.beginTransaction();
+        const identity = await customerWalletIdentity(conn, req);
+        const { user, link } = identity;
+        let customer;
+        if (action === 'wallet_login') {
+          // A dispenser recheck can only confirm the existing binding. It
+          // does not create a profile or load unrelated purchase history.
+          if (req.body.customer_id !== undefined) {
+            customer = await linkedCustomer(conn, identity, req.body.customer_id);
+            await conn.commit();
+            return res.json({ success: true, customer: publicCustomer(customer) });
+          }
+          customer = link ? await linkedCustomer(conn, identity) : await provisionWalletCustomer(conn, user);
+          if (!customer) {
+            await conn.commit();
+            return res.json({ success: true, requires_link: true, identifier: user.email, wallet_address: req.walletAuth });
+          }
+        } else {
+          if (link) throw error(409, 'This wallet account already has a customer profile. Sign in again.');
+          if (identifier !== user.email) throw error(403, 'Use the email on your customer wallet account.');
+          const match = await findCustomer(conn, identifier);
+          if (!match || (req.body.customer_id !== undefined && req.body.customer_id !== match.id))
+            throw error(403, 'Customer account mismatch.');
+          const [[auth]] = await conn.query('SELECT * FROM customer_portal_auth WHERE customer_id=? FOR UPDATE', [match.id]);
+          if (auth?.customer_id !== match.id || !auth.pin_hash) throw error(409, 'Complete customer PIN setup first.');
+          if (!await checkPin(conn, auth, pin)) {
+            await conn.commit();
+            return res.status(401).json({ success: false, error: 'Invalid customer PIN.' });
+          }
+          // Lock and re-read after PIN verification. Never bind an edited or
+          // reassigned record using an earlier email search result.
+          customer = await linkedCustomer(conn, { user, link: { customer_id: match.id, merchant_id: match.merchant_id || null } });
+          delete customer.pin; delete customer.pin_hash; delete customer.verification_code;
+          await saveCustomer(conn, customer);
+          await bindWalletCustomer(conn, user, customer, 'verified_portal_pin');
+        }
+        const result = await portalResponse(conn, customer);
+        await conn.commit();
+        return res.json(result);
+      }
       if (!identifier || !['lookup','register','set_pin','login'].includes(action)) throw error(400, 'A valid email or phone and customer action are required.');
       if (action !== 'lookup' && !validPin(pin)) throw error(400, 'PIN must contain 4 to 12 digits.');
       conn = await pool.getConnection();
@@ -149,6 +194,9 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
       // A customer has one PIN, including when found through an alternate identifier.
       let [rows] = await conn.query('SELECT * FROM customer_portal_auth WHERE identifier_hash=? OR customer_id=? FOR UPDATE', [key, customer?.id || '']);
       let auth = rows.find(r => r.customer_id === customer?.id) || rows[0];
+      if (customer && auth && auth.customer_id !== customer.id)
+        throw error(409, 'Customer account details have changed. Please contact support.');
+      if (auth?.pin_hash === walletOnlyCredential) throw error(401, 'Sign in with your linked customer wallet.');
       if (!auth) {
         if (!customer && action !== 'register') {
           await conn.commit();
@@ -224,13 +272,18 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
       if (typeof customerId !== 'string' || customerId.length > 100) throw error(400, 'Customer ID required.');
       conn = await pool.getConnection();
       await conn.beginTransaction();
-      const [rows] = await conn.query('SELECT * FROM customer_portal_auth WHERE customer_id=? FOR UPDATE', [customerId]);
-      if (!rows[0]) throw error(401, 'Customer authentication required.');
-      if (!await checkPin(conn, rows[0], pin)) {
-        await conn.commit();
-        return res.status(401).json({ success: false, error: 'Invalid customer PIN.' });
+      let customer;
+      if (pin === undefined || pin === null || pin === '') {
+        customer = await linkedCustomer(conn, await customerWalletIdentity(conn, req), customerId);
+      } else {
+        const [rows] = await conn.query('SELECT * FROM customer_portal_auth WHERE customer_id=? FOR UPDATE', [customerId]);
+        if (!rows[0] || rows[0].customer_id !== customerId) throw error(401, 'Customer authentication required.');
+        if (!await checkPin(conn, rows[0], pin)) {
+          await conn.commit();
+          return res.status(401).json({ success: false, error: 'Invalid customer PIN.' });
+        }
+        customer = await customerById(conn, customerId);
       }
-      const customer = await customerById(conn, customerId);
       if (action === 'advertising_session') {
         const {issueAdCustomerSession}=await import('./ad-commerce-auth.js');
         const session=await issueAdCustomerSession(customer);

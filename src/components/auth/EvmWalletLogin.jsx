@@ -33,7 +33,7 @@ export default function EvmWalletLogin({ onSuccess, purpose = 'login', invitatio
     <p className="font-semibold">{purpose === 'link' ? 'Link an EVM login wallet' : 'Ethereum / EVM wallet'}</p>
     <Button type="button" variant="outline" className="w-full" disabled={busy || disabled} onClick={() => login('metamask')}>{busy ? 'Approve in your wallet…' : 'Continue with MetaMask'}</Button>
     <Button type="button" variant="outline" className="w-full" disabled={busy || disabled} onClick={() => login('phantom')}>Continue with Phantom (EVM)</Button>
-    <p className="text-xs text-slate-600">{purpose === 'signup' ? 'Sign the full terms and create your account with an EVM wallet. No payment is requested.' : 'Approve a fee-free sign-in message. Use the EVM address linked to your account, or activate it with your invitation.'}</p>
+    <p className="text-xs text-slate-600">{purpose === 'signup' ? 'Sign the short confirmation to accept the terms and create your account. No payment is requested.' : 'Approve a fee-free sign-in message. Use the EVM address linked to your account, or activate it with your invitation.'}</p>
     {error && <p role="status" className="text-sm text-red-700">{error}</p>}
   </div>;
 }

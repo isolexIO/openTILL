@@ -1,6 +1,6 @@
 # openTILL User Guide
 
-Updated 2026-12-10
+Updated 2026-12-13
 
 ## Welcome & Current Availability
 
@@ -62,6 +62,8 @@ Start from the homepage and choose the appropriate merchant, customer, ambassado
 
 Complete the displayed account details, wallet proof and agreement steps. Existing invited users should follow their invitation. Account registration and payment-provider onboarding are separate: joining openTILL does not create an approved merchant processing account.
 
+Read the full agreement for your role, the Terms of Service and the Privacy Policy on the signup page. You can download the terms before signing. Check the consent box and review the short confirmation in your wallet. It says “I have read and agree with the terms, conditions and privacy policy.” The site, account role and unique reference tie your signature to this request and the version you reviewed. Signing does not move funds. You can download your signed acceptance from **Terms of Service** while signed in.
+
 ### Sign in with a wallet
 
 Connect the wallet already linked to your account, then approve the separate sign-in message. Desktop sign-in offers Solflare and Jupiter. Jupiter Mobile is the suggested mobile wallet for everyday access; Android devices can also use the offered Solana Mobile Wallet Adapter flow. Phantom is not offered for openTILL login.
@@ -98,7 +100,11 @@ System Menu groups the tools available to your merchant and role: POS, catalog, 
 
 ### Open your customer account
 
-Use **Customer Portal** in the footer. Enter the email address or phone number associated with your account and follow the displayed verification/PIN steps. Your customer PIN is separate from a staff/station PIN or an SMPF wallet encryption password.
+Open **Customer Portal** in the footer. For a new account, choose **Set up wallet access**, select **Customer**, enter your name and email, review the agreement and sign with the wallet you want to use for login.
+
+If you already have rewards, use the same email during wallet setup. If you already signed up with a wallet, choose **Sign in with wallet** instead. When asked to link your existing rewards, check the wallet address, confirm your customer PIN and choose **Link wallet and sign in**. If you have never set a PIN, use the emailed code to set one first. Matching email addresses alone cannot link accounts.
+
+On your next visit, choose **Sign in with wallet** and approve the sign-in message with that linked wallet. Your dashboard opens without another email or PIN prompt. Existing PIN users can still choose **Use email or phone and PIN**. A customer PIN is separate from a staff PIN and your SMPF wallet password. Signing in does not unlock the funds in your SMPF wallet.
 
 Review your orders, linked merchants, rewards and referrals. Use **My wallet** to create or restore an SMPF wallet, view tokens, open the dispenser or use available buy/sell services. **Advertising** lets you prepare an ad; opening advertising from your wallet also supplies that wallet as the intended payment wallet.
 
@@ -516,7 +522,7 @@ Personal buy/sell services are separate from MoonPay Commerce merchant card acce
 
 ### Create your campaign
 
-Open **Advertise with DUC** from the site footer, System Menu, ambassador tools, builder dashboard or wallet. PIN customers can use **Advertising** in Customer Portal, or open it from the wallet to use that wallet directly.
+Open **Advertise with DUC** from the site footer, System Menu, ambassador tools, builder dashboard or wallet. Customers who sign in with a linked wallet or a PIN can use **Advertising** in Customer Portal, or open it from the wallet to use that wallet directly.
 
 Add a clear title and optional HTTPS destination. Select one or more placements: **Home page**, **Merchant System Menu**, **Customer Display**, **SMPF Wallet** or **DUC Dispenser**. Each selected placement has its own media upload and preview. Upload a PNG, JPEG, WebP, GIF, MP4, WebM or OGG file up to 10 MB per file; you can also reuse an uploaded creative across selected placements. Check every preview and save the campaign as a draft.
 

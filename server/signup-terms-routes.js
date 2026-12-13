@@ -14,7 +14,10 @@ router.get('/receipt', requireAuth, async (req, res, next) => {
     if (req.merchantPreview) return res.status(403).json({ error: 'Exit impersonation to access your signed terms' });
     const id = req.query.user_id || req.user.id;
     if (id !== req.user.id && !['super_admin', 'root_admin'].includes(req.user.role)) return res.status(403).json({ error: 'Super Admin required' });
-    const [rows] = await pool.query('SELECT id,user_id,role,version_id,wallet_address,terms_sha256,signed_message,signature,accepted_at FROM signup_terms_acceptances WHERE user_id=?', [id]);
+    const [rows] = await pool.query(`SELECT a.id,a.user_id,a.role,a.version_id,a.wallet_address,a.terms_sha256,
+      a.signed_message,a.signature,a.accepted_at,c.message AS challenge_json
+      FROM signup_terms_acceptances a LEFT JOIN wallet_challenges c ON c.nonce_hash=a.nonce_hash WHERE a.user_id=?`, [id]);
+    if (rows[0]) rows[0].terms = await getSignupTerms(pool, rows[0].role, rows[0].version_id);
     res.set('Cache-Control', 'no-store').json({ acceptance: rows[0] || null });
   } catch (e) { next(e); }
 });
