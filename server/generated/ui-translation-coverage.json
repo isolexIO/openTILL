@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "scanned_files": 654,
+  "scanned_files": 655,
   "excluded_files": 57,
   "translated_components": 494,
   "static_text_occurrences": 8598,
-  "static_attribute_occurrences": 610,
+  "static_attribute_occurrences": 613,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8159,
+  "unique_sources": 8163,
   "skipped": {
     "brand_only": 92,
     "code_or_input_content": 20,
     "currency_or_token": 110,
-    "empty_or_nonlinguistic": 637,
+    "empty_or_nonlinguistic": 634,
     "identifier": 5,
     "implicit_option_value": 2,
     "outside_react_function": 6,
@@ -823,9 +823,9 @@
     {
       "file": "src/components/feedback/FeedbackButton.jsx",
       "components": 1,
-      "sources": 15,
-      "text_occurrences": 13,
-      "attribute_occurrences": 2,
+      "sources": 14,
+      "text_occurrences": 11,
+      "attribute_occurrences": 3,
       "skipped": {}
     },
     {
@@ -3305,9 +3305,9 @@
     {
       "file": "src/components/users/EmployeeForm.jsx",
       "components": 1,
-      "sources": 25,
-      "text_occurrences": 22,
-      "attribute_occurrences": 4,
+      "sources": 29,
+      "text_occurrences": 24,
+      "attribute_occurrences": 6,
       "skipped": {}
     },
     {
@@ -3424,8 +3424,7 @@
       "text_occurrences": 14,
       "attribute_occurrences": 3,
       "skipped": {
-        "brand_only": 1,
-        "empty_or_nonlinguistic": 3
+        "brand_only": 1
       }
     },
     {

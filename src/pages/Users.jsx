@@ -1,10 +1,9 @@
 import WalletAttendance from '@/components/auth/WalletAttendance';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Users as UsersIcon,
@@ -13,10 +12,7 @@ import {
   Clock,
   DollarSign,
   TrendingUp,
-  Award,
-  Calendar,
-  LogIn,
-  LogOut
+  Award
 } from 'lucide-react';
 import PermissionGate from '../components/PermissionGate';
 import MobileUserCard from '@/components/mobile/MobileUserCard';
@@ -92,87 +88,88 @@ export default function EmployeeManagementPage() {
 
   return (
     <PermissionGate permission="manage_users">
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+      <div className="min-w-0 bg-gray-50 px-3 py-5 [overflow-wrap:anywhere] dark:bg-gray-900 sm:p-6" aria-busy={loading}>
         <div className="max-w-7xl mx-auto">
-          <div className="flex justify-between items-center mb-8">
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <UsersIcon className="w-8 h-8 text-blue-600" />
+              <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+                <UsersIcon className="h-6 w-6 shrink-0 text-blue-600 sm:h-8 sm:w-8" />
                 Employee Management
               </h1>
-              <p className="text-gray-500 dark:text-gray-400 mt-1">
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 sm:text-base">
                 Manage staff, track performance, and monitor time
               </p>
             </div>
-            <div className="flex gap-3">
-              <WalletAttendance onChange={() => loadData()} />
-              <Button onClick={() => { setEditingEmployee(null); setShowForm(true); }}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Employee
-              </Button>
-            </div>
+            <Button className="h-auto min-h-12 w-full whitespace-normal sm:w-auto sm:shrink-0" onClick={() => { setEditingEmployee(null); setShowForm(true); }}>
+              <Plus className="h-4 w-4" />
+              Add Employee
+            </Button>
+          </div>
+
+          <div className="mb-6 empty:hidden [&_.wallet-adapter-button]:min-h-12 [&_.wallet-adapter-button]:justify-center max-sm:[&_.wallet-adapter-dropdown]:w-full max-sm:[&_.wallet-adapter-button]:w-full max-sm:[&>div>button]:w-full [&>div>button]:min-h-12 sm:[&>div]:flex sm:[&>div]:flex-wrap sm:[&>div]:items-center sm:[&>div]:gap-3 sm:[&>div]:space-y-0">
+            <WalletAttendance onChange={loadData} />
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
             <Card className="dark:bg-gray-800 dark:border-gray-700">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3 sm:p-6">
+                <div className="flex items-center justify-between gap-1">
                   <div>
                     <p className="text-sm text-gray-500 dark:text-gray-400">Total Staff</p>
                     <p className="text-2xl font-bold dark:text-white">{stats.totalEmployees}</p>
                   </div>
-                  <UsersIcon className="w-8 h-8 text-blue-500" />
+                  <UsersIcon className="h-5 w-5 shrink-0 text-blue-500 sm:h-8 sm:w-8" />
                 </div>
               </CardContent>
             </Card>
             <Card className="dark:bg-gray-800 dark:border-gray-700">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3 sm:p-6">
+                <div className="flex items-center justify-between gap-1">
                   <div>
                     <p className="text-sm text-gray-500 dark:text-gray-400">Active</p>
                     <p className="text-2xl font-bold dark:text-white">{stats.activeEmployees}</p>
                   </div>
-                  <Award className="w-8 h-8 text-green-500" />
+                  <Award className="h-5 w-5 shrink-0 text-green-500 sm:h-8 sm:w-8" />
                 </div>
               </CardContent>
             </Card>
             <Card className="dark:bg-gray-800 dark:border-gray-700">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3 sm:p-6">
+                <div className="flex items-center justify-between gap-1">
                   <div>
                     <p className="text-sm text-gray-500 dark:text-gray-400">Clocked In</p>
                     <p className="text-2xl font-bold dark:text-white">{stats.clockedIn}</p>
                   </div>
-                  <Clock className="w-8 h-8 text-orange-500" />
+                  <Clock className="h-5 w-5 shrink-0 text-orange-500 sm:h-8 sm:w-8" />
                 </div>
               </CardContent>
             </Card>
             <Card className="dark:bg-gray-800 dark:border-gray-700">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
+              <CardContent className="p-3 sm:p-6">
+                <div className="flex items-center justify-between gap-1">
                   <div>
                     <p className="text-sm text-gray-500 dark:text-gray-400">Total Payroll</p>
                     <p className="text-2xl font-bold dark:text-white">${stats.totalPayroll.toFixed(0)}</p>
                   </div>
-                  <DollarSign className="w-8 h-8 text-purple-500" />
+                  <DollarSign className="h-5 w-5 shrink-0 text-purple-500 sm:h-8 sm:w-8" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
           <Tabs defaultValue="employees" className="space-y-6">
-            <TabsList className="dark:bg-gray-800">
-              <TabsTrigger value="employees" className="dark:data-[state=active]:bg-blue-600 dark:text-gray-300">
-                <UsersIcon className="w-4 h-4 mr-2" />
+            <TabsList className="grid h-auto w-full grid-cols-3 items-stretch dark:bg-gray-800 sm:w-fit">
+              <TabsTrigger value="employees" className="min-h-11 min-w-0 whitespace-normal px-1 text-xs dark:data-[state=active]:bg-blue-600 dark:text-gray-300 sm:px-3 sm:text-sm">
+                <UsersIcon className="mr-2 hidden h-4 w-4 shrink-0 sm:block" />
                 Employees
               </TabsTrigger>
-              <TabsTrigger value="performance" className="dark:data-[state=active]:bg-blue-600 dark:text-gray-300">
-                <TrendingUp className="w-4 h-4 mr-2" />
+              <TabsTrigger value="performance" className="min-h-11 min-w-0 whitespace-normal px-1 text-xs dark:data-[state=active]:bg-blue-600 dark:text-gray-300 sm:px-3 sm:text-sm">
+                <TrendingUp className="mr-2 hidden h-4 w-4 shrink-0 sm:block" />
                 Performance
               </TabsTrigger>
-              <TabsTrigger value="time" className="dark:data-[state=active]:bg-blue-600 dark:text-gray-300">
-                <Clock className="w-4 h-4 mr-2" />
+              <TabsTrigger value="time" className="min-h-11 min-w-0 whitespace-normal px-1 text-xs dark:data-[state=active]:bg-blue-600 dark:text-gray-300 sm:px-3 sm:text-sm">
+                <Clock className="mr-2 hidden h-4 w-4 shrink-0 sm:block" />
                 Time Tracking
               </TabsTrigger>
             </TabsList>

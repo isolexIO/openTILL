@@ -5,7 +5,7 @@ import '@/index.css'
 import PublicPageLoading from '@/components/seo/PublicPageLoading.js'
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(<PublicPageLoading />);
+root.render(<PublicPageLoading startup />);
 // The async boundary guarantees browser globals exist before wallet/crypto
 // dependencies in any application chunk are evaluated.
 import('@/RootApp.jsx').then(({default: App}) => root.render(<App />)).catch(() => {

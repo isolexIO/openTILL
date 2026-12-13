@@ -1,6 +1,8 @@
 import WalletLogin from '@/components/auth/WalletLogin';
+import { useEffect } from 'react';
 
 export default function Login(){
+ useEffect(() => { window.scrollTo(0, 0); }, []);
  return <main className="min-h-[70vh] bg-slate-950 px-4 py-10 sm:py-16">
   <div className="mx-auto max-w-sm space-y-6">
    <WalletLogin/>

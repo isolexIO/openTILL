@@ -17,7 +17,7 @@ export default function RootApp() {
   return <BrowserRouter>
     <PublicSeo />
     <ReferralEntry />
-    <Suspense fallback={<PublicPageLoading />}>
+    <Suspense fallback={<PublicPageLoading startup />}>
       <Routes>
         {/* Public preview never mounts authentication, live POS, wallets or merchant providers. */}
         <Route path="/posdemo" element={<POSDemo />} />

@@ -4,6 +4,41 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import PublicPageLoading,{publicLoadingMetadata} from '../../src/components/seo/PublicPageLoading.js';
 import {resolvePublicSeo} from '../../shared/public-seo-catalog.mjs';
+import { MemoryRouter } from 'react-router-dom';
+import { readFileSync } from 'node:fs';
+
+test('empty and dismissed notification layers cannot intercept header taps',()=>{
+  const read=name=>readFileSync(new URL('../../src/components/ui/'+name+'.jsx',import.meta.url),'utf8');
+  const toaster=read('toaster');
+  assert.match(toaster,/toasts\.filter\(toast => toast\.open !== false\)/);
+  assert.match(toaster,/if \(!visible\.length\) return null/);
+  assert.doesNotMatch(toaster,/<ToastViewport/);
+  const toast=read('toast');
+  assert.match(toast,/pointer-events-none fixed inset-x-0 top-16/);
+  assert.match(toast,/group pointer-events-auto/);
+});
+
+test('home exposes the same sign-in target before and after the router starts',()=>{
+  for(const pathname of ['/','/Home','/home/']){
+    const startup=createElement(PublicPageLoading,{startup:true,input:{pathname,search:'?dealer_id=private-marker'}});
+    for(const page of [startup,createElement(MemoryRouter,null,startup)]){
+      const html=renderToStaticMarkup(page);
+      assert.equal((html.match(/href="\/Login"/g)||[]).length,1);
+      assert.match(html,/min-h-12 min-w-20 touch-manipulation/);
+      assert.doesNotMatch(html,/private-marker/);
+    }
+    const inner=renderToStaticMarkup(createElement(PublicPageLoading,{input:{pathname}}));
+    assert.doesNotMatch(inner,/href="\/Login"/);
+  }
+});
+
+test('sign-in shows progress without a second sign-in link or invitation data',()=>{
+  for(const pathname of ['/Login','/emaillogin']){
+    const html=renderToStaticMarkup(createElement(PublicPageLoading,{startup:true,input:{pathname,search:'?token=private-marker'}}));
+    assert.match(html,/Opening wallet sign-in/);
+    assert.doesNotMatch(html,/private-marker|<a\b/);
+  }
+});
 
 test('home startup and failed download retain an H1 and crawlable navigation',()=>{
   for(const failed of [false,true]){

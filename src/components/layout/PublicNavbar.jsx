@@ -3,6 +3,8 @@ import {signupReferral} from '@/lib/referralEntry';
 import {merchantEntryUrl} from '@/lib/merchantEntry';
 import PriceTicker from '@/components/vault/PriceTicker';
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import SignInLink from './SignInLink';
 import { Button } from '@/components/ui/button';
 import { createPageUrl } from '@/utils';
 import { openTILL } from '@/api/openTILLClient';
@@ -11,11 +13,14 @@ import LanguageSelector from '@/components/i18n/LanguageSelector';
 import { useLanguage } from '@/lib/i18n/useLanguage';
 
 export default function PublicNavbar() {
-  const {user: entryUser} = useAuth();
+  const {user: entryUser, isAuthenticated} = useAuth();
+  const { pathname } = useLocation();
   const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [subscriptionPlansEnabled, setSubscriptionPlansEnabled] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const signIn = !/^\/(?:login|emaillogin|walletloginpage)\/?$/i.test(pathname) && (
+    <SignInLink onClick={() => setMobileMenuOpen(false)}>{t('nav.signIn')}</SignInLink>
+  );
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -28,16 +33,7 @@ export default function PublicNavbar() {
         // keep default
       }
     };
-    const checkAuth = async () => {
-      try {
-        const authed = await openTILL.auth.isAuthenticated();
-        setIsAuthenticated(authed);
-      } catch (e) {
-        setIsAuthenticated(false);
-      }
-    };
     loadSettings();
-    checkAuth();
   }, []);
 
   const handleSignOut = () => {
@@ -51,8 +47,8 @@ export default function PublicNavbar() {
   return (
     <header data-duc-header className="sticky top-0 z-40">
       <nav className="relative z-10 bg-slate-950/95 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3">
-          <div className="flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2">
+          <div className="flex min-h-12 items-center justify-between gap-2">
             <a className="flex shrink-0 items-center gap-2" href={createPageUrl('Home')}>
               <img src="/duc-token.png" alt="openTILL" className="w-8 h-8" />
               <span className="text-xl sm:text-2xl font-bold text-white">openTILL</span>
@@ -93,28 +89,17 @@ export default function PublicNavbar() {
                 >
                   {t('nav.signOut')}
                 </Button>
-              ) : (
-                <Button
-                  onClick={() => window.location.href = createPageUrl('EmailLogin')}
-                  className="bg-green-500 hover:bg-green-600 text-white"
-                >
-                  {t('nav.signIn')}
-                </Button>
-              )}
+              ) : signIn}
             </div>
             <div className="min-[1440px]:hidden flex items-center gap-2">
               {isAuthenticated ? (
                 <Button onClick={handleSignOut} size="sm" className="bg-red-500 hover:bg-red-600 text-white border-0 text-xs px-3">
                   {t('nav.signOut')}
                 </Button>
-              ) : (
-                <Button onClick={() => window.location.href = createPageUrl('EmailLogin')} size="sm" className="bg-green-500 hover:bg-green-600 text-white text-xs px-3">
-                  {t('nav.signIn')}
-                </Button>
-              )}
+              ) : signIn}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="text-white p-2 rounded-md hover:bg-white/10 transition-colors"
+                className="text-white shrink-0 p-3 touch-manipulation rounded-md hover:bg-white/10 transition-colors"
                 aria-label="Toggle menu"
                 aria-expanded={mobileMenuOpen}
                 aria-controls="public-mobile-menu"

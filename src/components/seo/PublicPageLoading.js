@@ -1,4 +1,5 @@
 import {createElement as h} from 'react';
+import SignInLink from '../layout/SignInLink.js';
 import {PUBLIC_SITE_ORIGIN,resolvePublicSeo} from '../../../shared/public-seo-catalog.mjs';
 
 // Capture the public HTTP metadata before PublicSeo consumes its bootstrap tag.
@@ -33,16 +34,25 @@ export function publicLoadingMetadata({pathname='/',search='',initial=bootstrap}
   };
 }
 
-export default function PublicPageLoading({message='Loading interactive page…',failed=false,input}={}) {
+export default function PublicPageLoading({message='Loading interactive page…',failed=false,input,startup=false}={}) {
   const location = input || (typeof window === 'undefined' ? {} : window.location);
+  const home = /^\/(?:home\/?)?$/i.test(location.pathname || '/');
+  if (!failed && /^\/(?:login|emaillogin)\/?$/i.test(location.pathname)) message = 'Opening wallet sign-in…';
   const meta = publicLoadingMetadata(location);
   if (!meta) return h('div',{role:failed?'alert':'status',className:'min-h-[16rem] grid place-items-center bg-slate-950 p-6 text-white'},message);
   const links = (meta.links || []).filter(link=>typeof link?.href === 'string' && /^\/(?!\/)/.test(link.href) && !/[\\\u0000-\u0020]/.test(link.href));
-  return h('main',{'data-public-loading':'true',className:'mx-auto max-w-6xl space-y-5 p-8 leading-relaxed'},
+  const preview = h('main',{'data-public-loading':'true',className:'mx-auto max-w-6xl space-y-5 p-8 leading-relaxed'},
     h('a',{href:'/',className:'font-semibold underline'},'openTILL'),
     h('h1',{className:'text-3xl font-bold'},meta.heading || meta.title),
     ...(meta.content?.length ? meta.content : [meta.description]).filter(value=>typeof value==='string').map((text,index)=>h('p',{key:index},text)),
     links.length ? h('nav',{'aria-label':'Explore openTILL'},h('ul',{className:'space-y-2'},...links.map((link,index)=>h('li',{key:index},h('a',{href:link.href,className:'underline'},link.label))))) : null,
     h('p',{role:failed?'alert':'status',className:'text-sm'},message),
   );
+  if (!startup || !home) return preview;
+  return h('div',{className:'min-h-screen bg-slate-950 text-slate-100'},
+    h('header',{className:'mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:px-6'},
+      h('a',{href:'/',className:'flex shrink-0 items-center gap-2 text-xl font-bold sm:text-2xl'},
+        h('img',{src:'/duc-token.png',alt:'',width:32,height:32}),'openTILL'),
+      h('div',{className:'mr-14 min-[1440px]:mr-0'},h(SignInLink))),
+    preview);
 }

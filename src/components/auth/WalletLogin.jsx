@@ -60,7 +60,7 @@ export default function WalletLogin({onSuccess}){
   {invitation&&<RoleTermsConsent state={terms} disabled={busy}/>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {prepared?<div className="space-y-3"><p className="text-sm">Connected: {prepared.address.slice(0,6)}…{prepared.address.slice(-6)}</p><Button disabled={busy} className="w-full" onClick={approve}>Approve sign-in in {prepared.name}</Button><Button variant="outline" disabled={busy} className="w-full" onClick={cancel}>Choose another wallet</Button></div>:<>
-   {android?<Button className="w-full min-h-12" disabled={busy||!allowed} onClick={mobileConnect}>Connect Solana mobile wallet (MWA)</Button>:<>
+   {android?<Button className="h-auto min-h-12 w-full touch-manipulation whitespace-normal py-3" disabled={busy||!allowed} onClick={mobileConnect}>Connect Solana mobile wallet (MWA)</Button>:<>
     {mobile&&<p className="text-sm text-slate-600">MWA is available on Android. On iPhone, open this page in your Solflare or Jupiter wallet browser.</p>}
     {['Jupiter','Solflare'].map(name=><Button key={name} variant="outline" className="w-full min-h-12" disabled={busy||!allowed} onClick={()=>connect(name)}>{name==='Jupiter'?'Jupiter — recommended':name}</Button>)}
     {!mobile&&<Button className="w-full min-h-12" disabled={busy||!allowed} onClick={()=>connect('Phone')}>Sign in with Jupiter QR</Button>}

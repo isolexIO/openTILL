@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { openTILL } from '@/api/openTILLClient';
+import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
+  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -24,25 +25,22 @@ const CATEGORIES = [
   { value: 'other', label: 'Other' },
 ];
 
-export default function FeedbackButton() {
+export default function FeedbackButton({ className = '' }) {
   const location = useLocation();
+  const { user, isLoadingAuth } = useAuth();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('other');
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [message, setMessage] = useState('');
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [user, setUser] = useState(null);
-  const [dismissed] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    openTILL.auth.me().then((u) => mounted && setUser(u)).catch(() => {});
-    return () => { mounted = false; };
-  }, []);
+  const [error, setError] = useState('');
+  const merchantId = user?.merchant_id || user?.merchantId;
+  const canSubmit = user && !user.is_impersonating && !user.demo_session && !user.is_demo && (
+    ['admin', 'super_admin', 'root_admin'].includes(user.role) ||
+    (merchantId && ['merchant_owner', 'merchant_admin', 'merchant_manager'].includes(user.role))
+  );
 
   const resetForm = () => {
     setCategory('other');
@@ -50,57 +48,64 @@ export default function FeedbackButton() {
     setHoverRating(0);
     setMessage('');
     setSubmitted(false);
+    setError('');
   };
+
+  useEffect(() => {
+    if (!submitted) return;
+    const timer = setTimeout(() => { setOpen(false); resetForm(); }, 1500);
+    return () => clearTimeout(timer);
+  }, [submitted]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    if (!message.trim() || submitting || !canSubmit) return;
     setSubmitting(true);
+    setError('');
     try {
       await openTILL.entities.Feedback.create({
+        ...(merchantId ? { merchant_id: merchantId } : {}),
         page: location.pathname,
         category,
         rating: rating || undefined,
         message: message.trim(),
-        user_email: user?.email || email || undefined,
-        user_name: user?.full_name || name || undefined,
-        user_id: user?.id || undefined,
+        user_email: user.email,
+        user_name: user.full_name,
+        user_id: user.id,
         user_agent: navigator.userAgent,
         status: 'new',
       });
       setSubmitted(true);
-      setTimeout(() => {
-        setOpen(false);
-        resetForm();
-      }, 1500);
-    } catch (err) {
-      console.error('Feedback submit error:', err);
-      alert('Could not submit feedback. Please try again.');
+    } catch {
+      setError('Could not submit feedback. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (dismissed) return null;
-
-  // Hide on admin pages that have their own feedback management UI
-  if (location.pathname.toLowerCase().includes('superadmin')) return null;
+  if (isLoadingAuth || location.pathname.toLowerCase().includes('superadmin')) return null;
+  // Stay in the document flow. A viewport-fixed trigger covers the Home tab
+  // and can intercept checkout or setup controls on short screens.
+  const triggerClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline focus-visible:outline-offset-2 ${className}`;
+  const label = <><MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />Feedback</>;
+  if (!canSubmit) {
+    return <a className={triggerClass} href="mailto:support@openTILL.io?subject=openTILL%20feedback" aria-label="Email feedback">{label}</a>;
+  }
 
   return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        className={`fixed bottom-6 left-6 z-[100] flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-white shadow-lg hover:bg-blue-700 transition-colors ${/^\/CustomerPortal\/?$/i.test(location.pathname) ? 'customer-feedback-button' : ''}`}
-        aria-label="Leave feedback"
-      >
-        <MessageSquare className="w-5 h-5" />
-        <span className="text-sm font-medium hidden sm:inline">Feedback</span>
-      </button>
-
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogTrigger asChild>
+          <button type="button" className={triggerClass} aria-label="Leave feedback">{label}</button>
+        </DialogTrigger>
+        <DialogContent
+          className="max-w-md gap-3 overflow-y-auto overscroll-contain rounded-xl p-4 sm:p-6"
+          style={{
+            width: 'calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)))',
+            maxHeight: 'calc(100dvh - 2 * max(12px, env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px)))',
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 pr-6 text-left">
               <MessageSquare className="w-5 h-5 text-blue-600" />
               Share Your Feedback
             </DialogTitle>
@@ -175,35 +180,12 @@ export default function FeedbackButton() {
                 />
               </div>
 
-              {!user && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="feedback-name">Name (optional)</Label>
-                    <Input
-                      id="feedback-name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="feedback-email">Email (optional)</Label>
-                    <Input
-                      id="feedback-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <DialogFooter>
+              {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+              <DialogFooter className="gap-2 sm:gap-0">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setOpen(false)}
+                  onClick={() => { setOpen(false); resetForm(); }}
                   disabled={submitting}
                 >
                   Cancel
@@ -223,6 +205,5 @@ export default function FeedbackButton() {
           )}
         </DialogContent>
       </Dialog>
-    </>
   );
 }

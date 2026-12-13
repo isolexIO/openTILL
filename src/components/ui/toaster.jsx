@@ -5,15 +5,18 @@ import {
   ToastDescription,
   ToastProvider,
   ToastTitle,
-  ToastViewport,
 } from "@/components/ui/toast";
 
 export function Toaster() {
   const { toasts, dismiss } = useToast();
+  // The store retains dismissed notices for cleanup. Never leave their hit
+  // targets (or an empty fixed container) covering the app's navigation.
+  const visible = toasts.filter(toast => toast.open !== false);
+  if (!visible.length) return null;
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
+      {visible.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
             <div className="grid gap-1">
@@ -27,7 +30,6 @@ export function Toaster() {
           </Toast>
         );
       })}
-      <ToastViewport />
     </ToastProvider>
   );
 }

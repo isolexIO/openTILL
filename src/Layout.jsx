@@ -30,6 +30,7 @@ import NotificationCenter from '@/components/notifications/NotificationCenter';
 import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 import PublicNavbar from '@/components/layout/PublicNavbar';
 import PublicFooter from '@/components/layout/PublicFooter';
+import FeedbackButton from '@/components/feedback/FeedbackButton';
 
 import LanguageSelector from '@/components/i18n/LanguageSelector';
 import { useLanguage } from '@/lib/i18n/useLanguage';
@@ -299,7 +300,7 @@ export default function Layout({ children, currentPageName }) {
              style={{background: primaryColor, borderBottomRightRadius: '10px'}}></div>
       </div>
 
-      <div className="relative min-h-screen" style={{padding: '10px'}}>
+      <div className="relative flex min-h-screen flex-col p-[10px]">
         <nav data-duc-header className="bg-white border-b border-gray-200 sticky top-[10px] z-40 shadow-sm"
              style={{marginTop: '-10px', marginLeft: '-10px', marginRight: '-10px'}}>
           <div className="px-4 sm:px-6 lg:px-8">
@@ -435,9 +436,29 @@ export default function Layout({ children, currentPageName }) {
           </div>
         )}
 
-        <main className="flex-1 pb-safe">
+        <main className="min-w-0 flex-1">
           {children}
         </main>
+
+        <footer className="mt-4 border-t border-slate-200 bg-white px-3 pt-3 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] text-center text-sm md:pb-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 text-blue-700 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:px-2 hover:[&_a]:underline">
+            <Link to={createPageUrl('CustomerPortal')}>{t('layout.customerPortal')}</Link>
+            <Link to={createPageUrl('UserGuide')}>User Guide</Link>
+            {!dealer?.settings?.hide_opentill_branding && (
+              <>
+                <Link to={createPageUrl('License')}>{t('footer.license')}</Link>
+                <Link to={createPageUrl('Copyright')}>{t('footer.copyright')}</Link>
+              </>
+            )}
+            <FeedbackButton className="text-blue-700 hover:text-blue-900" />
+          </div>
+          {!dealer?.settings?.hide_opentill_branding && (
+            <p className="pb-2 text-xs text-gray-500">
+              © Isolex Corporation {new Date().getFullYear()}
+              <span className="block">Built w/ ❤️ and SI in Toledo Ohio 43606</span>
+            </p>
+          )}
+        </footer>
 
         {/* Mobile Bottom Nav (only for authenticated non-public pages) */}
         {!PUBLIC_PAGES.includes(currentPageName) && pinUser && (
@@ -445,35 +466,6 @@ export default function Layout({ children, currentPageName }) {
         )}
       </div>
 
-      <div className="fixed bottom-20 right-4 flex flex-col items-end gap-2 z-50 md:bottom-4">
-        {!dealer?.settings?.hide_opentill_branding && (
-          <div className="text-xs text-gray-500 bg-white px-3 py-1 rounded-full shadow-sm">
-            © Isolex Corporation {new Date().getFullYear()}
-            <span className="block">Built w/ ❤️ and SI in Toledo Ohio 43606</span>
-          </div>
-        )}
-        <div className="text-xs bg-white rounded-full shadow-sm overflow-hidden">
-          <Link to={createPageUrl('CustomerPortal')} className="px-3 py-1 inline-block text-blue-600 hover:text-blue-700 transition-colors">
-            {t('layout.customerPortal')}
-          </Link>
-          <span className="text-gray-300">|</span>
-          <Link to={createPageUrl('UserGuide')} className="px-3 py-1 inline-block text-blue-600 hover:text-blue-700 transition-colors">
-            User Guide
-          </Link>
-          {!dealer?.settings?.hide_opentill_branding && (
-            <>
-              <span className="text-gray-300">|</span>
-              <Link to={createPageUrl('License')} className="px-3 py-1 inline-block text-blue-600 hover:text-blue-700 transition-colors">
-                {t('footer.license')}
-              </Link>
-              <span className="text-gray-300">|</span>
-              <Link to={createPageUrl('Copyright')} className="px-3 py-1 inline-block text-blue-600 hover:text-blue-700 transition-colors">
-                {t('footer.copyright')}
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

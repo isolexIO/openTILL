@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const controlClass = 'min-h-11 min-w-0 dark:bg-gray-700 dark:border-gray-600 dark:text-white';
 
 const PERMISSIONS = [
   { value: 'process_orders', label: 'Process Orders' },
@@ -108,54 +110,59 @@ export default function EmployeeForm({ employee, isOpen, onClose, onSave, curren
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-gray-800 dark:border-gray-700">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] grid-cols-1 overflow-y-auto overscroll-contain rounded-xl p-4 [overflow-wrap:anywhere] dark:bg-gray-800 dark:border-gray-700 sm:p-6">
+        <DialogHeader className="pr-8 text-left">
           <DialogTitle className="dark:text-white">
             {employee ? 'Edit Employee' : 'Add New Employee'}
           </DialogTitle>
+          <DialogDescription className="sr-only">Employee details, permissions and emergency contact.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:justify-end [&>div]:gap-2">
             <div>
-              <Label className="dark:text-gray-200">Full Name *</Label>
+              <Label htmlFor="employee-name" className="dark:text-gray-200">Full Name *</Label>
               <Input
+                id="employee-name"
                 value={formData.full_name}
                 onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                 required
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
             <div>
-              <Label className="dark:text-gray-200">Email *</Label>
+              <Label htmlFor="employee-email" className="dark:text-gray-200">Email *</Label>
               <Input
+                id="employee-email"
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
             <div>
-              <Label className="dark:text-gray-200">Phone</Label>
+              <Label htmlFor="employee-phone" className="dark:text-gray-200">Phone</Label>
               <Input
+                id="employee-phone"
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
             <div>
-              <Label className="dark:text-gray-200">Employee ID</Label>
+              <Label htmlFor="employee-id" className="dark:text-gray-200">Employee ID</Label>
               <Input
+                id="employee-id"
                 value={formData.employee_id}
                 onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
             <div>
-              <Label className="dark:text-gray-200">Role</Label>
+              <Label htmlFor="employee-role" className="dark:text-gray-200">Role</Label>
               <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
-                <SelectTrigger className="dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                <SelectTrigger id="employee-role" className={controlClass}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="dark:bg-gray-800 dark:border-gray-700">
@@ -166,108 +173,113 @@ export default function EmployeeForm({ employee, isOpen, onClose, onSave, curren
               </Select>
             </div>
             <div>
-              <Label className="dark:text-gray-200">Wallet access</Label>
-              <Input
-                disabled value="QR invitation sent by email"
-                onChange={(e) => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
-                placeholder="Connect wallet to activate"
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              />
+              <span className="text-sm font-medium dark:text-gray-200">Wallet access</span>
+              <p className="flex min-h-11 items-center rounded-md border bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                QR invitation sent by email
+              </p>
             </div>
             <div>
-              <Label className="dark:text-gray-200">Hourly Rate ($)</Label>
+              <Label htmlFor="employee-hourly-rate" className="dark:text-gray-200">Hourly Rate ($)</Label>
               <Input
+                id="employee-hourly-rate"
                 type="number"
                 step="0.01"
                 value={formData.hourly_rate}
                 onChange={(e) => setFormData({ ...formData, hourly_rate: parseFloat(e.target.value) || 0 })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
             <div>
-              <Label className="dark:text-gray-200">Commission Rate (%)</Label>
+              <Label htmlFor="employee-commission" className="dark:text-gray-200">Commission Rate (%)</Label>
               <Input
+                id="employee-commission"
                 type="number"
                 step="0.01"
                 value={formData.commission_rate}
                 onChange={(e) => setFormData({ ...formData, commission_rate: parseFloat(e.target.value) || 0 })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
             <div>
-              <Label className="dark:text-gray-200">Hire Date</Label>
+              <Label htmlFor="employee-hire-date" className="dark:text-gray-200">Hire Date</Label>
               <Input
+                id="employee-hire-date"
                 type="date"
                 value={formData.hire_date}
                 onChange={(e) => setFormData({ ...formData, hire_date: e.target.value })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
           </div>
 
-          <div>
-            <Label className="dark:text-gray-200 mb-3 block">Permissions</Label>
-            <div className="grid grid-cols-2 gap-3">
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-sm font-medium dark:text-gray-200">Permissions</legend>
+            <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               {PERMISSIONS.map(perm => (
-                <div key={perm.value} className="flex items-center space-x-2">
+                <div key={perm.value} className="flex min-w-0 items-center gap-3">
                   <Checkbox
+                    id={`employee-permission-${perm.value}`}
                     checked={formData.permissions?.includes(perm.value)}
                     onCheckedChange={() => togglePermission(perm.value)}
                   />
-                  <label className="text-sm dark:text-gray-300">{perm.label}</label>
+                  <label htmlFor={`employee-permission-${perm.value}`} className="flex min-h-11 flex-1 cursor-pointer items-center text-sm dark:text-gray-300">{perm.label}</label>
                 </div>
               ))}
             </div>
-          </div>
+          </fieldset>
 
-          <div>
-            <Label className="dark:text-gray-200 mb-2 block">Emergency Contact</Label>
-            <div className="grid grid-cols-3 gap-4">
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-sm font-medium dark:text-gray-200">Emergency Contact</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Input
+                aria-label="Emergency contact name"
                 placeholder="Name"
                 value={formData.emergency_contact.name}
                 onChange={(e) => setFormData({
                   ...formData,
                   emergency_contact: { ...formData.emergency_contact, name: e.target.value }
                 })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
               <Input
+                aria-label="Emergency contact phone"
                 placeholder="Phone"
                 value={formData.emergency_contact.phone}
                 onChange={(e) => setFormData({
                   ...formData,
                   emergency_contact: { ...formData.emergency_contact, phone: e.target.value }
                 })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
               <Input
+                aria-label="Emergency contact relationship"
                 placeholder="Relationship"
                 value={formData.emergency_contact.relationship}
                 onChange={(e) => setFormData({
                   ...formData,
                   emergency_contact: { ...formData.emergency_contact, relationship: e.target.value }
                 })}
-                className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className={controlClass}
               />
             </div>
-          </div>
+          </fieldset>
 
           <div>
-            <Label className="dark:text-gray-200">Performance Notes</Label>
+            <Label htmlFor="employee-notes" className="mb-2 block dark:text-gray-200">Performance Notes</Label>
             <Textarea
+              id="employee-notes"
               value={formData.performance_notes}
               onChange={(e) => setFormData({ ...formData, performance_notes: e.target.value })}
-              className="dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className={controlClass}
               rows={3}
             />
           </div>
 
-          <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={onClose} className="dark:border-gray-600 dark:text-white">
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={onClose} className="h-auto min-h-11 whitespace-normal dark:border-gray-600 dark:text-white">
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className="h-auto min-h-11 whitespace-normal">
               {loading ? 'Saving...' : (employee ? 'Update' : 'Create')} Employee
             </Button>
           </div>

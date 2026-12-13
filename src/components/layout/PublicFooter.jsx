@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPageUrl } from '@/utils';
 import { openTILL } from '@/api/openTILLClient';
 import CommunityLinks from '@/components/shared/CommunityLinks';
+import FeedbackButton from '@/components/feedback/FeedbackButton';
 import { useLanguage } from '@/lib/i18n/useLanguage';
 import { Download, Smartphone } from 'lucide-react';
 import { mobileAppRelease } from '@/config/mobileAppRelease';
@@ -44,6 +45,7 @@ export default function PublicFooter() {
             <p className="text-gray-300 text-sm">
               ✉️ SMPF@openTILL.io
             </p>
+            <FeedbackButton className="mt-3 border border-white/20 text-gray-200 hover:bg-white/10 hover:text-white" />
           </div>
 
           {/* Product */}
@@ -134,7 +136,7 @@ export default function PublicFooter() {
                     <Smartphone className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>{isNativeWebShell ? 'Open store link in browser' : 'Solana dApp Store'}</span>
                     {!mobileAppRelease.storeListingLive && (
-                      <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-violet-100">In review</span>
+                      <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-violet-100">Not yet available</span>
                     )}
                   </a>
               </div>

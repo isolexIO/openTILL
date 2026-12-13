@@ -1,5 +1,6 @@
 import {signupReferral,clearReferral,referralHomeUrl,removeSignupReferral,isReferralSignupError} from '@/lib/referralEntry';
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import SolanaWalletOptions from '@/components/auth/SolanaWalletOptions';
 import SolanaWalletProvider from '@/components/auth/SolanaWalletProvider';
@@ -72,7 +73,7 @@ function Form({ defaultRole }) {
           <img src="/duc-token.png" alt="" width="40" height="40" className="h-10 w-10 object-contain" />
           <span className="text-2xl font-bold tracking-tight">openTILL</span>
         </a>
-        <a href="/Login" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-600 px-4 py-2 text-sm font-semibold hover:border-cyan-300 hover:text-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">Sign in <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>
+        <Link to="/Login" className="inline-flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-slate-600 px-3 py-2 text-sm font-semibold hover:border-cyan-300 hover:text-cyan-200 active:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">Sign in <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
       </div>
     </header>
 

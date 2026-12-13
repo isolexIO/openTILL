@@ -5,12 +5,12 @@ import { Edit, Clock } from 'lucide-react';
 export default function MobileUserCard({ employee, onEdit }) {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 mb-3">
-      <div className="flex justify-between items-start mb-2">
-        <div>
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <p className="font-semibold text-gray-900 dark:text-white">{employee.full_name}</p>
           <p className="text-sm text-gray-500">{employee.email}</p>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-end gap-1">
           <Badge className={employee.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}>
             {employee.is_active ? 'Active' : 'Inactive'}
           </Badge>

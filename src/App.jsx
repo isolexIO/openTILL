@@ -18,8 +18,6 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
-import FeedbackButton from '@/components/feedback/FeedbackButton';
-
 import { LanguageProvider } from '@/lib/i18n/useLanguage';
 
 const MerchantSetup = lazy(() => import('./pages/MerchantSetup'));
@@ -66,7 +64,7 @@ const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
 
 const RouteLoading = () => <PublicPageLoading />;
 const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-  <Layout currentPageName={currentPageName}><Suspense fallback={<RouteLoading />}>{children}</Suspense></Layout>
+  <Layout currentPageName={currentPageName}><Suspense key={currentPageName} fallback={<RouteLoading />}>{children}</Suspense></Layout>
   : <Suspense fallback={<RouteLoading />}>{children}</Suspense>;
 
 const AuthenticatedApp = () => {
@@ -76,7 +74,7 @@ const AuthenticatedApp = () => {
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
-    return <PublicPageLoading />;
+    return <PublicPageLoading startup />;
   }
 
   // Handle authentication errors
@@ -237,7 +235,6 @@ function App() {
           <ErrorBoundary>
             <Suspense fallback={<RouteLoading />}><AuthenticatedApp /></Suspense>
           </ErrorBoundary>
-          <FeedbackButton />
         </>
         <Toaster />
         <VisualEditAgent />

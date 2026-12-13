@@ -1,5 +1,5 @@
 // Public package deep link: requires the Solana dApp Store app.
-// Keep the review badge until the portal confirms this exact package is live.
+// Show availability only after the portal confirms this exact package is live.
 // Never use the old CMD package or a private publisher-portal URL here.
 export const mobileAppRelease = Object.freeze({
   packageName: 'io.opentill.mobile',
@@ -8,5 +8,5 @@ export const mobileAppRelease = Object.freeze({
   checksumUrl: '/downloads/opentill-mobile-1.0.0.apk.sha256',
   storeListingUrl: 'solanadappstore://details?id=io.opentill.mobile',
   storeListingLive: false,
-  storeListingStatus: 'in_review',
+  storeListingStatus: 'unpublished',
 });

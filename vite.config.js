@@ -7,8 +7,20 @@ import {uiTranslationCatalogPlugin} from './scripts/generate-ui-translations.mjs
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// A failed cross-origin @import makes Chromium reject the entire lazy
+// stylesheet and prevents signup from loading. Keep the adapter's local
+// styles and its existing system font fallbacks.
+const localWalletStyles = {
+  name: 'opentill-local-wallet-styles',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.replaceAll('\\', '/').endsWith('/@solana/wallet-adapter-react-ui/styles.css')) return;
+    return code.replace(/^@import url\(['"]https:\/\/fonts\.googleapis\.com\/css2\?family=DM\+Sans[^'"]*['"]\);/m, '');
+  },
+};
+
 export default defineConfig({
-  plugins: [uiTranslationCatalogPlugin(),react({babel:{plugins:[uiTranslationPlugin]}})],
+  plugins: [localWalletStyles,uiTranslationCatalogPlugin(),react({babel:{plugins:[uiTranslationPlugin]}})],
   resolve: {
     alias: { '@': path.resolve(__dirname, 'src') },
   },
