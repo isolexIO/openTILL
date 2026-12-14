@@ -28,11 +28,14 @@ router.get('/api/public/flock',throttle(90),route(async()=>{
 agentRoutes.get('/api/flock/agent/download', throttle(30), (_req,res) =>
   res.download(fileURLToPath(new URL('../scripts/flock-node.mjs',import.meta.url)), 'flock-node.mjs'));
 agentRoutes.post('/api/flock/agent/enroll', throttle(10), route(req=>enroll(pool,req.body?.code)));
-agentRoutes.post('/api/flock/agent/poll', throttle(1800), route(async(req,res)=>{
+agentRoutes.post('/api/flock/agent/poll', throttle(1800), route(async req=>{
+  // route() passes only the Express request. Track the response lifetime,
+  // including disconnects while the enrollment lookup is pending.
+  const controller=new AbortController();
+  req.res.once('close',()=>controller.abort());
   const token=/^Bearer ([\w-]{43})$/.exec(req.get('Authorization')||'')?.[1];
   const node=await authenticateAgent(pool,token,req.body?.version);
-  const controller=new AbortController();
-  res.once('close',()=>controller.abort());
+  if(controller.signal.aborted) return {type:'idle'};
   return relay.poll(node.id,node.fingerprint,req.body?.reply,controller.signal,proofFor(pool,node));
 }));
 

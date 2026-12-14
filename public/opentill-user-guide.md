@@ -564,6 +564,8 @@ node flock-node.mjs
 
 Look for `Connected as` followed by your assigned hostname. Keep the terminal open. Ctrl+C stops the runner. After a restart use just the start command. Refresh the dashboard and look for **Healthy**. The node needs approval and **Active** status to serve storefronts.
 
+If you see **Flock connection interrupted. Retrying automatically.** leave the agent running. It retries with the existing identity, waiting up to a minute between attempts. Check your internet connection and outbound HTTPS access to main.opentill.io. If the message persists, contact support with your node name and the time of the interruption. Keep your identity file and enrollment code private. You do not need to enroll again for a temporary interruption.
+
 Keep the enrollment code and `~/.opentill-flock/identity.json` private. Generating another code revokes the previous connection immediately. To replace a node, stop the previous service and retire its revoked identity file before enrolling the replacement. A replacement needs a new check and approval.
 
 ### Check your node’s activity
