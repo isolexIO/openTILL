@@ -4,7 +4,7 @@ const registry = typeof window === 'undefined' ? null : getWallets();
 export const SOLANA_CHAIN='solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ';
 async function connectionDeadline(promise){
  let timer;
- try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Phone pairing is unavailable. Use a desktop wallet; support should check WalletConnect allowed origins and relay availability.')),30000);})]);}
+ try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('QR pairing timed out. Try again or choose a wallet on this device.')),30000);})]);}
  finally{clearTimeout(timer);}
 }
 export function standardLoginProvider(wallet) {
@@ -26,16 +26,19 @@ export function standardLoginProvider(wallet) {
  };
  return provider;
 }
-export function desktopLoginProvider(name,root=window){
- if(name==='Solflare'){
-  if(!root.solflare?.connect||!root.solflare?.signMessage)throw Error('Open or install the Solflare extension, then retry.');
-  return root.solflare;
- }
+export function getInjectedLoginProvider(name,root=window,wallets=registry){
+ if(name==='Solflare'&&typeof root.solflare?.connect==='function'&&typeof root.solflare?.signMessage==='function')return root.solflare;
  if(name==='Jupiter'){
-  const wallet=registry?.get().find(w=>w.name==='Jupiter'&&w.features['standard:connect']&&w.features['solana:signMessage']);
-  if(!wallet)throw Error('Open or install the Jupiter Wallet extension, or choose phone QR sign-in.');
-  return standardLoginProvider(wallet);
+  const wallet=wallets?.get().find(w=>w.name==='Jupiter'&&typeof w.features?.['standard:connect']?.connect==='function'&&typeof w.features?.['solana:signMessage']?.signMessage==='function');
+  if(wallet)return standardLoginProvider(wallet);
  }
+ return null;
+}
+export function desktopLoginProvider(name,root=window){
+ const provider=getInjectedLoginProvider(name,root);
+ if(provider)return provider;
+ if(name==='Solflare')throw Error('Open or install the Solflare extension, then retry.');
+ if(name==='Jupiter')throw Error('Open or install the Jupiter Wallet extension, or choose Jupiter QR.');
  throw Error('Unsupported login wallet.');
 }
 export function qrLoginProvider({projectId,onUri,onStage=()=>{},initClient,origin=window.location.origin}){
@@ -46,13 +49,13 @@ export function qrLoginProvider({projectId,onUri,onStage=()=>{},initClient,origi
    if(!/^[a-f0-9]{32}$/i.test(projectId||''))throw Error('Phone sign-in is not configured. Contact support.');
    const init=initClient|| (async options=>(await import('@walletconnect/sign-client')).default.init(options));
    onStage('Connecting to the phone sign-in service…');
-   client=await connectionDeadline(init({projectId,metadata:{name:'openTILL',description:'Sign in to openTILL on your computer',url:origin,icons:[origin+'/duc-token.png']},logger:'silent'}));
+   client=await connectionDeadline(init({projectId,metadata:{name:'openTILL',description:'Sign in to openTILL',url:origin,icons:[origin+'/duc-token.png']},logger:'silent'}));
    if(cancelled)throw Error('Phone sign-in cancelled.');
    onStage('Creating a secure QR connection…');
    const connection=await connectionDeadline(client.connect({requiredNamespaces:{solana:{chains:[SOLANA_CHAIN],methods:['solana_signMessage'],events:['accountsChanged','chainChanged']}}}));
    const {uri,approval}=connection;
    if(cancelled)throw Error('Phone sign-in cancelled.');
-   if(uri&&!cancelled){onUri(uri);onStage('Scan the QR code with your phone wallet.');}
+   if(uri){onUri(uri);onStage('Waiting for the wallet to connect…');}
    session=await approval();
    if(cancelled){await provider.disconnect();throw Error('Phone sign-in cancelled.');}
    const ns=session.namespaces.solana;

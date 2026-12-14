@@ -7,7 +7,7 @@ const markdown=fs.readFileSync(new URL('../../public/opentill-user-guide.md',imp
 const guide=parsePublicGuide(markdown),sections=guide.sections;
 
 test('public guide and download share the current complete source',()=>{
-  assert.equal(guide.updated,'2026-12-13');
+  assert.equal(guide.updated,'2026-12-14');
   assert.equal(markdown,fs.readFileSync(new URL('../../docs/opentill-user-guide.md',import.meta.url),'utf8'));
   assert.ok(sections.length>=25);
   for(const id of ['advertising-with-duc','smpf-wallet-recovery','duc-dispenser','tokens-duc-prices','buy-sell-crypto-with-moonpay','customer-guide','builders-chip-submissions','ambassador-program-tools','delivery-driver-workflows'])assert.ok(sections.some(section=>section.id===id),id);
@@ -89,6 +89,9 @@ test('Android guide explains recovery, consent, export limits and conditional av
  const section=sections.find(item=>item.id==='getting-started');
  const article=section.content.find(item=>item.title==='Android app and wallet recovery');
  assert.ok(article);
+ for (const label of ['Jupiter Mobile','Solflare','Other wallets (MWA)','Sign in with Jupiter QR','second device','default wallet']) assert.ok(article.content.includes(label),label);
+ assert.match(markdown,/WalletConnect QR is for sign-in only/);
+ assert.doesNotMatch(markdown,/choose \*\*Connect Solana mobile wallet \(MWA\)/i);
  assert.match(article.content,/separate local storage/);
  assert.match(article.content,/not copied automatically/);
  assert.match(article.content,/original recovery phrase or encrypted backup/);

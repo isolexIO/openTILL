@@ -168,9 +168,11 @@ export const openTILL = {
         ...(registration ? { registration } : {}),
       }) });
     },
-    verifyWalletChallenge: async ({ nonce, address, signature, purpose = 'login' }) => {
+    verifyWalletChallenge: async ({ nonce, address, signature, purpose = 'login' }, { signal } = {}) => {
       if (openTILL.auth.isMerchantPreview()) throw new Error('Exit merchant preview before authenticating a wallet');
-      const result = await request('/api/wallet/verify', { method: 'POST', body: JSON.stringify({ nonce, address, signature }) });
+      const result = await request('/api/wallet/verify', { signal, method: 'POST', body: JSON.stringify({ nonce, address, signature }) });
+      // A late response must never replace a session after the user changed wallets.
+      if (signal?.aborted) throw new Error('Sign-in cancelled.');
       if (!result?.success || !result.user || typeof result.token !== 'string' || !result.token) throw new Error('Wallet authentication failed');
       if (purpose !== 'link') {
         clearPreviewState();

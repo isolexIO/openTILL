@@ -1,6 +1,6 @@
 # openTILL User Guide
 
-Updated 2026-12-13
+Updated 2026-12-14
 
 ## Welcome & Current Availability
 
@@ -74,17 +74,21 @@ Only the place identifiers are sent for this feature. The device coordinates sta
 
 ### Sign in with a wallet
 
-Connect the wallet already linked to your account, then approve the separate sign-in message. Desktop sign-in offers Solflare and Jupiter. Jupiter Mobile is the suggested mobile wallet for everyday access; Android devices can also use the offered Solana Mobile Wallet Adapter flow. Phantom is not offered for openTILL login.
+Choose the wallet already linked to your account. On a computer, choose **Jupiter** or **Solflare** to use your browser extension. On iPhone, open the page in the matching wallet browser. After connecting, check the shortened address and choose **Approve in Jupiter** or **Approve in Solflare**. Sign the message in your wallet. Choose **Choose another wallet** if the address is wrong. No payment is required. Phantom is not offered for openTILL login.
 
-For **Sign in with phone QR**, open the connection QR on the computer, scan it with a compatible wallet, approve the connection and sign-in message, then return to the original computer page. This is a wallet-connection QR, not a Solana Pay payment QR. A wallet's payment-only scanner may reject it. Connecting alone does not complete sign-in or authorize a transfer.
+For **Sign in with Jupiter QR**, display the code on the device you want to sign in to. Scan it with Jupiter Mobile on a second device and approve the connection. Return to the first device, choose **Approve in Jupiter**, then approve the sign-in message on the second device. The first device signs in. Keep the code private. This WalletConnect QR is for sign-in only. A Solana Pay scanner may reject it. If the code expires, start again.
 
 ### Android app and wallet recovery
 
-Open the website in your phone's browser and download the signed **Android APK** from the public footer beside the community and social links. Version **1.0.0.5** (build **6**) requires **Android 9 or later**, an internet connection and a current Android System WebView. In the openTILL Android app, the download opens in your browser. Open the downloaded file on Android and follow its installation prompts. To update the same openTILL app, install over the existing version and keep your wallet backup safe. **Verify download** opens the matching SHA-256 checksum; it identifies the exact published file. The **Solana dApp Store** link opens the new openTILL package in the installed Solana dApp Store app. Inside the openTILL Android app, choose **Open store link in browser**, then tap the store link in that browser. The **Not yet available** badge means the store listing is unpublished. A downloadable APK does not mean the store has approved or published it.
+Open the website in your phone's browser and download the signed **Android APK** from the public footer beside the community and social links. Version **1.0.0.6** (build **7**) requires **Android 9 or later**, an internet connection and a current Android System WebView. In the openTILL Android app, the download opens in your browser. Open the downloaded file on Android and follow its installation prompts. To update the same openTILL app, install over the existing version and keep your wallet backup safe. **Verify download** opens the matching SHA-256 checksum; it identifies the exact published file. The **Solana dApp Store** link opens the new openTILL package in the installed Solana dApp Store app. Inside the openTILL Android app, choose **Open store link in browser**, then tap the store link in that browser. The **Not yet available** badge means the store listing is unpublished. A downloadable APK does not mean the store has approved or published it.
 
 When you reopen the Android app, it checks your existing session. With a valid sign-in, merchants return to the **System Menu**, customers to the **Customer Portal**, and ambassadors and builders to their dashboards. Staff return to their assigned screen. A station may still require a staff PIN. Merchant owners can choose **Business setup** in the System Menu to finish setup. If the app cannot check your session, check your connection and tap **Retry**. You do not need to sign out first.
 
-On a first launch or after your session expires, choose **Connect Solana mobile wallet (MWA)** and approve the request in your linked wallet. Customers who use a PIN can choose **Customer PIN sign-in** and continue in the portal. A PIN-only session does not carry over when you close the app. You can also choose **Try the POS demo** without signing in.
+On a first launch or after your session expires, choose **Jupiter Mobile** or **Solflare** to open that installed wallet in build 7. Choose **Other wallets (MWA)** for Seeker or another compatible Solana Mobile Wallet Adapter app. Confirm the linked account and sign the message in your wallet. If you keep your wallet on another device, use **Sign in with Jupiter QR** as described above.
+
+Older builds and regular Android browsers may open Android's default wallet. If the wrong app opens, cancel the request. Update openTILL for direct wallet selection, or use Jupiter QR with a second device.
+
+Customers who use a PIN can choose **Customer PIN sign-in** and continue in the portal. A PIN-only session does not carry over when you close the app. You can also choose **Try the POS demo** without signing in.
 
 On the website, tap **Sign In** once or choose **Dashboard** if already signed in. On phones, **Sign out** is in the menu. For a new merchant account, choose **Create an account**. After you connect, enter your business details and scroll to **Save and continue**. Pinch zoom is off in the main Android app view. You can still use your browser to zoom on the website.
 

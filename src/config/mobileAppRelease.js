@@ -1,7 +1,7 @@
 // Public package deep link: requires the Solana dApp Store app.
 // Show availability only after the portal confirms this exact package is live.
 // Never use the old CMD package or a private publisher-portal URL here.
-const versionName = '1.0.0.5';
+const versionName = '1.0.0.6';
 const apkPath = `/downloads/opentill-mobile-${versionName}.apk`;
 export const mobileAppRelease = Object.freeze({
   packageName: 'io.opentill.mobile',
