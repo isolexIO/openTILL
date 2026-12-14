@@ -17,7 +17,7 @@ import { OpenTillMobileWalletAdapter } from '@/lib/mobileWalletAdapter';
 import { authenticateMobileWallet } from '@/lib/mobileWalletLogin';
 import { walletEntryTarget } from '@/lib/canonicalAuth';
 import MainAuthRedirect from './MainAuthRedirect';
-import { operatorRequest } from '@/lib/flockOperator';
+import { flockDashboard } from '@/lib/flockOperator';
 
 const actionStyle = 'h-auto min-h-12 w-full touch-manipulation whitespace-normal py-3';
 
@@ -47,9 +47,10 @@ export default function WalletLogin(props) {
   return target ? <MainAuthRedirect target={target} /> : <WalletLoginForm {...props} />;
 }
 
-function WalletLoginForm({ onSuccess, operator = false }) {
+function WalletLoginForm({ onSuccess }) {
   const query = new URLSearchParams(location.search);
-  const invitation = operator ? null : new URLSearchParams(location.hash.slice(1)).get('invite') || query.get('token') || query.get('invite');
+  const invitation = new URLSearchParams(location.hash.slice(1)).get('invite') || query.get('token') || query.get('invite');
+  const flock = query.get('flock') === '1';
   const terms = useSignupTerms(undefined, invitation);
   const [place, setPlace] = useState(null);
   const [error, setError] = useState('');
@@ -98,19 +99,12 @@ function WalletLoginForm({ onSuccess, operator = false }) {
     setVerifying(true);
     setStage('Verifying your signature…');
     deadline(attempt, 30000, 'Verification timed out. Please try again.');
-    if (operator) {
-      await operatorRequest('verify',proof,attempt.controller.signal);
-      if (active.current !== attempt) return;
-      reset();
-      location.replace('/FlockDashboard');
-      return;
-    }
     const { user } = await openTILL.auth.verifyWalletChallenge(proof, { signal: attempt.controller.signal });
     if (active.current !== attempt) return;
     reset();
     history.replaceState({}, '', location.pathname);
     if (onSuccess) onSuccess(user);
-    else location.replace(authDestination(user));
+    else location.replace(flock ? flockDashboard : authDestination(user));
   }
 
   async function connect(wallet) {
@@ -125,7 +119,6 @@ function WalletLoginForm({ onSuccess, operator = false }) {
       purpose: invitation ? 'activate' : 'login', invitation, termsAcceptance: terms.acceptance,
       async createChallenge(options) {
         if (signal.aborted) throw Error('Sign-in cancelled.');
-        if (operator) return operatorRequest('challenge',{address:options.address},signal);
         const challenge = await openTILL.auth.createWalletChallenge(
           invitation && place && options.purpose === 'activate'
             ? { ...options, registration: { signup_location: place } } : options
@@ -202,8 +195,8 @@ function WalletLoginForm({ onSuccess, operator = false }) {
 
   return <Card className="rounded-2xl bg-white text-slate-950 shadow-xl">
     <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-4">
-      <CardTitle className="text-xl">{operator ? 'Operator sign-in' : invitation ? 'Activate your account' : 'Sign in to openTILL'}</CardTitle>
-      <CardDescription className="text-slate-600">Choose your linked wallet and sign a message. No payment is required.</CardDescription>
+      <CardTitle className="text-xl">{invitation ? 'Connect your wallet' : 'Sign in to openTILL'}</CardTitle>
+      <CardDescription className="text-slate-600">{invitation ? 'Choose a wallet you control and sign the message to link it to your account.' : 'Choose your linked wallet and sign a message.'} No payment is required.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
       {invitation && <SignupLocation light value={place} onChange={setPlace} disabled={busy} />}

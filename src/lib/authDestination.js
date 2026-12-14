@@ -1,4 +1,7 @@
+import { flockDashboard } from './flockOperator.js';
+
 export function authDestination(user) {
+  if (user?.role === 'customer' && user.flock_signup === true && user.flock_operator === true) return flockDashboard;
   switch (user?.role) {
     case 'super_admin': case 'root_admin': case 'admin': return '/SuperAdmin';
     case 'builder': return '/BuilderDashboard';
@@ -25,5 +28,6 @@ export function loginRedirect(user, pathname, search = '', hash = '') {
   if (!user || !['/Login', '/EmailLogin', '/PinLogin', '/WalletLoginPage', '/DealerLogin', '/MagicLogin'].some(path => path.toLowerCase() === pathname.toLowerCase())) return null;
   const query = new URLSearchParams(search);
   if (query.get('linkEvm') === '1' || query.get('token') || query.get('invite') || new URLSearchParams(hash.replace(/^#/, '')).get('invite')) return null;
+  if (query.get('flock') === '1') return user.flock_operator === true ? flockDashboard : null;
   return authDestination(user);
 }

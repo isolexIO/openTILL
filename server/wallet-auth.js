@@ -7,6 +7,8 @@ import { normalizeWalletAddress, validWalletAddress, validWalletSignature, verif
 import pool from './db.js';
 import { requireAuth, signToken, publicUser } from './auth.js';
 import { merchantBinding } from './flock-entry.js';
+import { operatorMembership } from './flock-store.js';
+import { operatorActivation, checkOperatorActivation } from './flock-operator.js';
 import { inviteWallet, tokenHash } from './wallet-invitations.js';
 const router=Router();
 const origin=new URL(process.env.PUBLIC_APP_URL||'https://main.opentill.io').origin;
@@ -44,12 +46,13 @@ router.post('/challenge',throttle,async(req,res,next)=>{
   }else if(purpose==='activate'){
    const token=String(req.body.invitation||'');
    if(!/^[a-f0-9]{64}$/.test(token))return fail(res,400,'Invalid invitation');
-   const [tokens]=await pool.query('SELECT user_id FROM account_activation_tokens WHERE token_hash=? AND used_at IS NULL AND expires_at>?',[tokenHash(token),Date.now()]);
+   const [tokens]=await pool.query('SELECT id,user_id FROM account_activation_tokens WHERE token_hash=? AND used_at IS NULL AND expires_at>?',[tokenHash(token),Date.now()]);
    if(!tokens[0])return fail(res,401,'Invitation expired or already used');
    userId=tokens[0].user_id;context.activation_hash=tokenHash(token);
    const place=signupLocation(req.body.registration?.signup_location);
    if(place)context.signup_location=place;
-   const [users]=await pool.query('SELECT role FROM users WHERE id=?',[userId]);
+   const [users]=await pool.query('SELECT id,role,status,profile,email FROM users WHERE id=?',[userId]);
+   if(tokens[0].id.startsWith('flock-'))context.flock_activation=await operatorActivation(pool,token,tokens[0].id,users[0]);
    if(users[0] && Object.hasOwn(signupRoles,users[0].role)){context.terms=await termsForChallenge(pool,users[0].role,req.body.terms_acceptance);context.agreement=acceptanceStatement;}
   }else if(purpose!=='login'){
    if(!req.user)return fail(res,401,'Sign in first');
@@ -98,13 +101,16 @@ router.post('/verify',throttle,async(req,res,next)=>{
     const context=JSON.parse(c.message);
     const [tokens]=await conn.query('SELECT * FROM account_activation_tokens WHERE token_hash=? FOR UPDATE',[context.activation_hash]);const token=tokens[0];
     if(!token||token.user_id!==user.id||token.used_at||Number(token.expires_at)<=Date.now()||!['pending','active'].includes(user.status))return await reject(401,'Invitation expired or account unavailable');
-    const [existing]=await conn.query('SELECT wallet_address FROM user_wallets WHERE user_id=?',[user.id]);
+    const flockInvite=token.id.startsWith('flock-');
+    if(flockInvite)await checkOperatorActivation(conn,token,user,context.flock_activation);
+    const [existing]=await conn.query('SELECT wallet_address FROM user_wallets WHERE user_id=? FOR UPDATE',[user.id]);
     if(existing.length)return await reject(409,'Account already activated with a wallet');
     await conn.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES (?,?)',[address,user.id]);
     await conn.query("UPDATE users SET status='active' WHERE id=?",[user.id]);user.status='active';
     await saveSignupLocation(conn,'user',user.id,context.signup_location);
     await conn.query('UPDATE account_activation_tokens SET used_at=NOW() WHERE user_id=? AND used_at IS NULL',[user.id]);
-    for(const[entity,id]of [['Employee',profile.employee_record_id],['Merchant',user.role==='merchant_owner'?profile.merchant_id:null],['Ambassador',profile.ambassador_id]]){
+    // A Flock invitation never activates a merchant, employee or ambassador record.
+    if(!flockInvite)for(const[entity,id]of [['Employee',profile.employee_record_id],['Merchant',user.role==='merchant_owner'?profile.merchant_id:null],['Ambassador',profile.ambassador_id]]){
      if(!id)continue;
      const [records]=await conn.query('SELECT record_json FROM entity_records WHERE entity_name=? AND id=? FOR UPDATE',[entity,id]);
      if(!records[0])throw new Error('Account record missing');
@@ -151,7 +157,9 @@ router.post('/verify',throttle,async(req,res,next)=>{
   const binding=merchantBinding(user);
   if(!loginWallet && req.flockBinding && binding?.merchant!==req.flockBinding.merchant)return await reject(401,'Merchant session changed');
   await conn.commit();
-  res.json({success:true,user:publicUser(user),token:signToken(user,loginWallet,binding),...(timeEntry?{time_entry:timeEntry}:{})});
+  const account=publicUser(user);
+  if(loginWallet)account.flock_operator=await operatorMembership(conn,{user,loginWallet}).catch(()=>false);
+  res.json({success:true,user:account,token:signToken(user,loginWallet,binding),...(timeEntry?{time_entry:timeEntry}:{})});
  }catch(e){if(conn)await conn.rollback().catch(()=>{});if(e.code==='ER_DUP_ENTRY')return fail(res,409,'Wallet or account already linked');next(e);}finally{conn?.release();}
 });
 router.get('/linked',requireAuth,async(req,res,next)=>{try{const[wallets]=await pool.query('SELECT wallet_address,created_at FROM user_wallets WHERE user_id=?',[req.user.id]);res.json({wallets});}catch(e){next(e);}});

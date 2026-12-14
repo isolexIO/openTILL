@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { createHash, createHmac } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { INVITATION_LOGO_URL } from '../../shared/invitation-branding.js';
-import { backfillFlockInvite, initializeFlockInvitations, sendFlockInvite, withInvitations } from '../flock-invitations.js';
+import { backfillFlockInvite, flockActivationId, initializeFlockInvitations, sendFlockInvite, withInvitations } from '../flock-invitations.js';
 
 const name = 'node2.opentill.io', email = 'operator@example.test';
 const admin = {id:'admin', role:'super_admin', status:'active'};
 const req = {user:admin, ip:'127.0.0.1'};
-const login = 'https://main.opentill.io/FlockLogin';
+const login = 'https://main.opentill.io/Login?flock=1';
 const marker = 'sensitive-test-fixture';
 
 // Mock the SMTP transport before constructing any invitation. Exercise real
@@ -38,12 +39,13 @@ async function fixture(t) {
   });
   db.function('utc_now', () => new Date(state.now).toISOString());
   db.function('age_limit', () => new Date(state.now - 300000).toISOString());
-  db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY, role TEXT, status TEXT, email TEXT, profile TEXT);
+  db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY, role TEXT, status TEXT, email TEXT, profile TEXT, password_hash TEXT);
+    CREATE TABLE account_activation_tokens(id TEXT PRIMARY KEY,user_id TEXT,token_hash TEXT UNIQUE,expires_at INTEGER,used_at TEXT);
     CREATE TABLE flock_nodes(id INTEGER PRIMARY KEY, operator_id TEXT, status TEXT, token_hash TEXT);
     CREATE TABLE user_wallets(user_id TEXT, wallet_address TEXT);
     CREATE TABLE audit_logs(id INTEGER PRIMARY KEY,user_id TEXT,action TEXT,entity_name TEXT,record_id TEXT,ip_address TEXT,details TEXT);
-    INSERT INTO users VALUES ('admin','super_admin','active','admin@example.test','{}'),
-      ('operator','builder','active','operator@example.test','{}');
+    INSERT INTO users VALUES ('admin','super_admin','active','admin@example.test','{}','disabled'),
+      ('operator','builder','active','operator@example.test','{}','disabled');
     INSERT INTO user_wallets VALUES ('operator','private-test-address');
     INSERT INTO flock_nodes VALUES (2,'operator','pending',NULL),(3,'operator','pending',NULL);
     INSERT INTO audit_logs VALUES (1,'admin','flock.create','Flock','2',NULL,
@@ -70,8 +72,8 @@ async function fixture(t) {
   return {pool, db, state, snapshot, audit};
 }
 
-test('the only recipient is the assigned operator and the invitation grants no credentials', async t => {
-  const {pool, state, snapshot, audit} = await fixture(t);
+test('linked operators receive a plain sign-in link addressed only to the assigned account', async t => {
+  const {pool, db, state, snapshot, audit} = await fixture(t);
   assert.deepEqual((await snapshot())[0], {id:2, invitation_status:'unsent', invitation_at:null});
   const overrides = {email:'other@example.test', to:'other@example.test', url:'https://example.test', code:marker};
   const result = await sendFlockInvite(pool, {...req, body:overrides}, 2, {...overrides, initial:true});
@@ -86,7 +88,8 @@ test('the only recipient is the assigned operator and the invitation grants no c
   assert.ok(message.text.includes(login));
   assert.match(message.text, /wallet already linked/);
   assert.match(message.text, /node2\.opentill\.io/);
-  assert.doesNotMatch(JSON.stringify(message), /other@|sensitive-test-fixture|private-test-address|invite=|token=|code=|FlockLogin[?#]/);
+  assert.doesNotMatch(JSON.stringify(message), /other@|sensitive-test-fixture|private-test-address|invite=|token=|code=|FlockLogin/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM account_activation_tokens').get().n, 0);
   const nodes = await snapshot();
   assert.deepEqual(nodes[0], {id:2, invitation_status:'accepted', invitation_at:new Date(state.now).toISOString()});
   assert.equal(nodes[1].invitation_status, 'unsent');
@@ -108,7 +111,7 @@ test('manual sends require the signed-in Super Admin, never request flags, previ
   assert.equal(state.mail.length + audit().length, 0);
 });
 
-test('unlinked, ineligible and unsafe destination accounts cannot be invited', async t => {
+test('ineligible and unsafe destination accounts cannot be invited', async t => {
   const {pool, db, audit, state} = await fixture(t);
   for (const [field,value] of [
     ['status','disabled'], ['role','super_admin'], ['role','admin'], ['profile','{"is_demo":true}'],
@@ -119,9 +122,130 @@ test('unlinked, ineligible and unsafe destination accounts cannot be invited', a
     await assert.rejects(sendFlockInvite(pool, req, 2), {status:409});
     db.exec("UPDATE users SET role='builder',status='active',profile='{}',email='operator@example.test' WHERE id='operator'");
   }
-  db.exec('DELETE FROM user_wallets');
+  db.exec("DELETE FROM user_wallets; UPDATE users SET status='pending',role='customer' WHERE id='operator'");
   await assert.rejects(sendFlockInvite(pool, req, 2), {status:409});
   assert.equal(state.mail.length + audit().length, 0);
+});
+
+function newOperator(db) {
+  db.exec(`DELETE FROM user_wallets;
+    UPDATE users SET status='pending',role='customer',profile='{"flock_signup":true}',password_hash='!wallet-only'
+    WHERE id='operator'`);
+}
+
+const tokens = db => db.prepare('SELECT * FROM account_activation_tokens').all();
+const tokenDigest = token => createHash('sha256').update(token).digest('hex');
+function invitationToken(message) {
+  const token = message.text.match(/#invite=([a-f0-9]{64})\s/)?.[1];
+  assert.ok(token);
+  const url = login + '#invite=' + token;
+  assert.ok(message.text.includes(url) && message.html.includes('href="' + url + '"'));
+  assert.ok(message.text.includes('24 hours') && message.text.includes('one-time'));
+  assert.ok(message.to === email && !message.text.includes('wallet already linked'));
+  return token;
+}
+
+test('Flock activation IDs bind the exact stored identity, state, node and random invitation', () => {
+  const token = '01'.repeat(32);
+  const user = {id:'operator', email, role:'customer', status:'pending'};
+  const id = flockActivationId(token, user, 2);
+  assert.match(id, /^flock-[a-f0-9]{30}$/);
+  const digest = createHmac('sha256', Buffer.from(token, 'hex'))
+    .update(JSON.stringify([user.id, user.email, user.role, 2, user.status])).digest('hex');
+  assert.equal(id, 'flock-' + digest.slice(0, 30));
+  for (const patch of [{id:'different'}, {email:email.toUpperCase()}, {role:'admin'}, {status:'active'}])
+    assert.notEqual(flockActivationId(token, {...user, ...patch}, 2), id);
+  assert.notEqual(flockActivationId(token, user, 3), id);
+  assert.notEqual(flockActivationId('02'.repeat(32), user, 2), id);
+  assert.throws(() => flockActivationId('01', user, 2), {status:400});
+  assert.throws(() => flockActivationId(token, user, 1), {status:400});
+});
+
+test('first-time operators receive only a one-day activation fragment, with no automatic account changes', async t => {
+  const {pool, db, state, audit, snapshot} = await fixture(t);
+  newOperator(db);
+  const user = () => db.prepare("SELECT * FROM users WHERE id='operator'").get();
+  const before = user(), start = Date.now();
+  const result = await sendFlockInvite(pool, req, 2, {initial:true});
+  assert.equal(result.invitation_status, 'accepted');
+  const token = invitationToken(state.mail[0]);
+  const [record] = tokens(db);
+  assert.equal(record.user_id, before.id);
+  assert.ok(record.token_hash === tokenDigest(token) && record.id === flockActivationId(token, before, 2));
+  assert.ok(record.expires_at >= start + 86400000 && record.expires_at <= Date.now() + 86400000);
+  assert.equal(record.used_at, null);
+  assert.deepEqual(user(), before);
+  const visible = JSON.stringify([result, audit(), await snapshot()]);
+  assert.ok(!visible.includes(token) && !visible.includes(record.token_hash) && !visible.includes(record.id));
+  assert.ok(!JSON.stringify(record).includes(token));
+});
+
+test('resending to an active unlinked operator rotates only their unused Flock invitations', async t => {
+  const {pool, db, state} = await fixture(t);
+  db.exec(`DELETE FROM user_wallets;
+    INSERT INTO account_activation_tokens VALUES ('other-invite','operator','standard',1,NULL),
+      ('flock-elsewhere','admin','other',1,NULL),('flock-used','operator','used',1,'done');`);
+  const prior = tokens(db);
+  await sendFlockInvite(pool, req, 2);
+  const first = invitationToken(state.mail[0]);
+  assert.ok(tokens(db).some(r => r.token_hash === tokenDigest(first)));
+  state.now += 300000;
+  await sendFlockInvite(pool, req, 2);
+  const second = invitationToken(state.mail[1]);
+  assert.ok(first !== second);
+  assert.ok(tokens(db).some(r => r.token_hash === tokenDigest(second)));
+  assert.deepEqual(tokens(db).filter(r => r.token_hash !== tokenDigest(second)), prior);
+});
+
+test('only an eligible, unlinked account on a pending node may receive an activation link, never through backfill', async t => {
+  const {pool, db, state} = await fixture(t);
+  db.exec('DELETE FROM user_wallets');
+  await assert.rejects(backfillFlockInvite(pool, 2), {status:409});
+  newOperator(db);
+  await assert.rejects(backfillFlockInvite(pool, 2), {status:409});
+  for (const status of ['active','paused']) {
+    db.prepare('UPDATE flock_nodes SET status=? WHERE id=2').run(status);
+    await assert.rejects(sendFlockInvite(pool, req, 2), {status:409});
+  }
+  db.exec("UPDATE flock_nodes SET status='pending'; INSERT INTO user_wallets VALUES ('operator','existing')");
+  await assert.rejects(sendFlockInvite(pool, req, 2), {status:409});
+  assert.equal(state.mail.length + tokens(db).length, 0);
+});
+
+test('known failures revoke only the attempted token while ambiguous delivery preserves a valid activation', async t => {
+  const {pool, db, state} = await fixture(t);
+  newOperator(db);
+  state.reply = async () => { throw Object.assign(new Error(marker), {code:'ETIMEDOUT'}); };
+  assert.equal((await sendFlockInvite(pool, req, 2)).invitation_status, 'unknown');
+  assert.ok(tokens(db)[0].token_hash === tokenDigest(invitationToken(state.mail[0])));
+  state.now += 300000;
+  state.reply = async () => ({accepted:[], rejected:[email]});
+  assert.equal((await sendFlockInvite(pool, req, 2)).invitation_status, 'failed');
+  assert.equal(tokens(db).length, 0);
+  let finish, started;
+  const ready = new Promise(resolve => { started = resolve; });
+  state.now += 300000;
+  state.reply = () => new Promise(resolve => { finish = resolve; started(); });
+  const older = sendFlockInvite(pool, req, 2);
+  await ready;
+  state.reply = async () => ({accepted:[email]});
+  await sendFlockInvite(pool, req, 3);
+  const newest = invitationToken(state.mail.at(-1));
+  finish({accepted:[]});
+  await older;
+  assert.equal(tokens(db).length, 1);
+  assert.ok(tokens(db)[0].token_hash === tokenDigest(newest));
+});
+
+test('activation rotation and the attempt audit roll back together before SMTP', async t => {
+  const {pool, db, state} = await fixture(t);
+  newOperator(db);
+  db.exec(`INSERT INTO account_activation_tokens VALUES ('flock-earlier','operator','earlier',1,NULL);
+    CREATE TRIGGER block_insert BEFORE INSERT ON audit_logs BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END;`);
+  const prior = tokens(db);
+  await assert.rejects(sendFlockInvite(pool, req, 2));
+  assert.deepEqual(tokens(db), prior);
+  assert.equal(state.mail.length, 0);
 });
 
 test('overlapping requests reserve once, show pending, and limit retries per node', async t => {

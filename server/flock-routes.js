@@ -4,7 +4,7 @@ import pool from './db.js';
 import { requireAuth, publicUser } from './auth.js';
 import { fail, route, throttle } from './workflow-store.js';
 import { relay } from './flock-entry.js';
-import { operatorAccess } from './flock-operator.js';
+import { operatorSession } from './flock-operator.js';
 import { sendFlockInvite, withInvitations } from './flock-invitations.js';
 import { managePayments, processFlockPayments, withPayments } from './flock-payouts.js';
 import * as chain from './flock-chain.js';
@@ -36,20 +36,15 @@ agentRoutes.post('/api/flock/agent/poll', throttle(1800), route(async(req,res)=>
   return relay.poll(node.id,node.fingerprint,req.body?.reply,controller.signal,proofFor(pool,node));
 }));
 
-// Mounted before platform authentication. Only an independently signed Flock
-// session can list nodes or rotate a runner credential.
-const operator=operatorAccess(pool);
-agentRoutes.post('/api/flock/operator/challenge',throttle(20),route(req=>operator.challenge(req)));
-agentRoutes.post('/api/flock/operator/verify',throttle(20),route(req=>operator.verify(req,req.res)));
-agentRoutes.post('/api/flock/operator/logout',throttle(30),route(req=>operator.logout(req,req.res)));
-agentRoutes.post('/api/flock/operator/dashboard',throttle(90),route(async req=>{
-  const actor=await operator.actor(req);
-  if(actor.body?.action==='code') return issueCode(pool,relay,actor);
-  if(actor.body?.action && actor.body.action!=='overview') throw fail(400,'Unknown operator action.');
-  const snapshot=await withPayments(pool,await overview(pool,relay,actor,false),false);
-  return {...snapshot,session_id:actor.operatorSession};
+// Old clients must refresh. Never exchange the previous operator cookie for an account token.
+agentRoutes.post('/api/flock/operator/:action',(_req,res)=>res.status(410).json({error:'Refresh and sign in to openTILL.'}));
+router.post('/api/functions/getFlockDashboard',requireAuth,throttle(90),route(async req=>{
+  const session_id=await operatorSession(pool,req);
+  if(req.body?.action==='code') return issueCode(pool,relay,req);
+  if(req.body?.action && req.body.action!=='overview') throw fail(400,'Unknown operator action.');
+  const snapshot=await withPayments(pool,await overview(pool,relay,req,false),false);
+  return {...snapshot,session_id};
 }));
-agentRoutes.post('/api/functions/getFlockDashboard',(_req,res)=>res.status(401).json({error:'Use the separate Flock operator sign-in on main.opentill.io.'}));
 router.post('/api/functions/manageFlockNetwork',requireAuth,throttle(90),route(async req=>{
   if(['prepare_budget','fund_budget','autopay','approve_reward'].includes(req.body?.action)) return managePayments(pool,req,chain);
   if(req.body?.action==='resend_invite') return sendFlockInvite(pool,req,req.body.node_id);

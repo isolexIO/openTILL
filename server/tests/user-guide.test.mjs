@@ -42,9 +42,12 @@ test('Flock explains central account access, standby routing and reviewed paymen
     }
     assert.doesNotMatch(source, /one-time ticket|HTTPS gateway|manageFlockNetwork|fund_budget|prepare_budget|approve_reward|Super Admin|Review and sign in wallet/i);
   }
-  assert.match(landing,/https:\/\/main\.opentill\.io\/FlockLogin/);
-  assert.match(text,/https:\/\/main\.opentill\.io\/FlockLogin/);
-  assert.match(text,/Sign out of Flock/);
+  for(const source of [landing,text]) {
+    assert.match(source,/https:\/\/main\.opentill\.io\/Login\?flock=1/);
+    assert.match(source,/24 hours/);
+    assert.doesNotMatch(source,/separate operator session|\/FlockLogin/);
+  }
+  assert.match(text,/Sign out of openTILL/);
   assert.match(text,/Verified payout wallet/);
   for (const phrase of ['no second wallet signature', 'returns automatically', 'Temporary coverage',
     'Available for review', 'Approved to date', 'Pending payment', 'partial refund']) assert.ok(text.includes(phrase), phrase);

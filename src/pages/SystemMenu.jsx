@@ -4,10 +4,10 @@ import {stripeSetupVisible} from '@/lib/stripeSetupVisibility';
 import usePaymentGateways from '@/hooks/usePaymentGateways';
 import {paymentSetupTileVisible} from '@/lib/paymentGatewayVisibility';
 import WalletAttendance from '@/components/auth/WalletAttendance';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
 import { createPageUrl } from '@/utils';
-import {Clock, AlertCircle, Building2, Shield} from 'lucide-react';
+import {Clock, AlertCircle, Bird, Building2, Shield} from 'lucide-react';
 import AdvertisingTile from '../components/system-menu/AdvertisingTile';
 import CommunityLinks from '../components/shared/CommunityLinks';
 import { useMerchantFeatures } from '../components/motherboard/useMerchantFeatures';
@@ -121,7 +121,7 @@ export default function SystemMenu() {
           merchant_id: currentUser.merchant_id
         });
         setHasWebsite(websites.length > 0);
-      } catch (error) {
+      } catch {
         console.log('No generated website found');
       }
 
@@ -234,11 +234,17 @@ export default function SystemMenu() {
   const menuItems = [
     getDealerTile(),
     getSuperAdminTile(),
+    !isPinUserLoggedIn && user?.flock_operator === true && {
+      id: 'flock_operator', category: 'platform', icon: <Bird className="w-6 h-6" />,
+      title: 'Flock dashboard', description: 'Set up your node and review hosting rewards',
+      path: 'FlockDashboard', color: 'from-cyan-600 to-blue-700', permission: null
+    },
     ...baseMenuItems
   ].filter(Boolean);
 
   const getVisibleItems = () => {
     return menuItems.filter(item => {
+      if (item.id === 'flock_operator') return !isPinUserLoggedIn && user?.flock_operator === true;
       if (item.id === 'stripe_setup' && !stripeSetupVisible(merchant, paymentGateways.enabled('stripe'))) return false;
       if (!paymentSetupTileVisible(item.id, paymentGateways.data)) return false;
       if (item.permission === 'merchant_payment_setup') {

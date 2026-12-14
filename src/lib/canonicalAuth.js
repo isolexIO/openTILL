@@ -3,7 +3,7 @@ import {cleanCode, savedReferral, signupReferral} from './referralEntry.js';
 const MAIN = 'https://main.opentill.io';
 const authPath = /^\/(?:flocklogin|flockdashboard|login|signup|walletloginpage|walletsignup|emaillogin|pinlogin|dealerlogin|magiclogin|resetpassword|dealeronboarding|builderonboarding|merchantonboarding|customerportal|smpfwalletonboarding|activate|invitation|register|signin)\/?$/i;
 const referralNames = ['dealer_id','dealerid','dealer','ref','referral','referral_code','code'];
-const deepLinks = new Set(['role','wallet','restore','address','merchant_id','station_id','miningRoute','linkEvm','tab','flock_entry']);
+const deepLinks = new Set(['role','wallet','restore','address','merchant_id','station_id','miningRoute','linkEvm','tab','flock_entry','flock']);
 const returnKeys = new Set(['returnTo','from_url','next']);
 const platform = url => /^https?:$/.test(url.protocol) && /(^|\.)opentill\.io$/i.test(url.hostname) &&
   !url.username && !url.password;

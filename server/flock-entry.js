@@ -7,7 +7,7 @@ const merchantRoles = new Set(['merchant','merchant_admin','merchant_owner','mer
 const denied = () => fail(401,'Merchant session has changed. Sign in again on main.opentill.io.');
 const central = 'https://main.opentill.io';
 const authScreen = /^\/(?:flocklogin|flockdashboard|login|signup|signin|register|walletSignup|merchantactivate|merchantonboarding|builderonboarding|dealeronboarding|dealerlogin|emaillogin|pinlogin|walletloginpage|customerportal|activate|invite|invitation|magiclogin|resetpassword|smpfwalletonboarding)\/*$/i;
-const authEndpoint = /^\/api\/(?:flock\/operator\/(?:challenge|verify|dashboard|logout)|wallet\/(?:challenge|verify)|functions\/customerAuth|public\/merchants\/register|auth\/(?:login|register|activate|google))\/*$/i;
+const authEndpoint = /^\/api\/(?:flock\/operator\/(?:challenge|verify|dashboard|logout)|wallet\/(?:challenge|verify)|functions\/(?:customerAuth|getFlockDashboard)|public\/merchants\/register|auth\/(?:login|register|activate|google))\/*$/i;
 
 // Production runs behind the local Apache proxy. Only the last proxy-added host
 // is authoritative, never the first forwarded value, URL parameters or profile.
@@ -65,7 +65,7 @@ export const merchantRouting = (db,resolve=effectiveEntry) => async (req,res,nex
   } catch (error) {
     // An old session cannot authorize a link or attendance action.
     if (error.status === 401 && ['/wallet/challenge','/wallet/verify'].includes(req.path)) {
-      req.user = req.flockBinding = req.walletAuth = null;
+      req.user = req.flockBinding = req.walletAuth = req.loginWallet = null;
       return next();
     }
     return error.status === 401 ? res.status(401).json({error:denied().message}) :

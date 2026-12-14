@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "scanned_files": 667,
+  "scanned_files": 669,
   "excluded_files": 57,
-  "translated_components": 519,
-  "static_text_occurrences": 8793,
-  "static_attribute_occurrences": 626,
+  "translated_components": 520,
+  "static_text_occurrences": 8821,
+  "static_attribute_occurrences": 632,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8342,
+  "unique_sources": 8373,
   "skipped": {
     "brand_only": 96,
-    "code_or_input_content": 26,
+    "code_or_input_content": 24,
     "currency_or_token": 115,
-    "empty_or_nonlinguistic": 642,
+    "empty_or_nonlinguistic": 645,
     "explicit_opt_out": 3,
     "identifier": 8,
     "implicit_option_value": 2,
@@ -187,8 +187,8 @@
     {
       "file": "src/components/auth/WalletLogin.jsx",
       "components": 1,
-      "sources": 17,
-      "text_occurrences": 13,
+      "sources": 18,
+      "text_occurrences": 14,
       "attribute_occurrences": 5,
       "skipped": {
         "brand_only": 2,
@@ -839,6 +839,17 @@
       "text_occurrences": 11,
       "attribute_occurrences": 3,
       "skipped": {}
+    },
+    {
+      "file": "src/components/flock/AgentInstall.jsx",
+      "components": 2,
+      "sources": 42,
+      "text_occurrences": 36,
+      "attribute_occurrences": 7,
+      "skipped": {
+        "code_or_input_content": 2,
+        "empty_or_nonlinguistic": 3
+      }
     },
     {
       "file": "src/components/flock/FlockBudget.jsx",
@@ -3793,8 +3804,8 @@
     {
       "file": "src/pages/Flock.jsx",
       "components": 2,
-      "sources": 37,
-      "text_occurrences": 36,
+      "sources": 38,
+      "text_occurrences": 37,
       "attribute_occurrences": 1,
       "skipped": {
         "currency_or_token": 2,
@@ -3805,23 +3816,15 @@
     {
       "file": "src/pages/FlockDashboard.jsx",
       "components": 3,
-      "sources": 36,
-      "text_occurrences": 34,
+      "sources": 26,
+      "text_occurrences": 24,
       "attribute_occurrences": 3,
       "skipped": {
         "brand_only": 1,
-        "code_or_input_content": 6,
+        "code_or_input_content": 2,
         "empty_or_nonlinguistic": 1,
         "explicit_opt_out": 1
       }
-    },
-    {
-      "file": "src/pages/FlockLogin.jsx",
-      "components": 1,
-      "sources": 8,
-      "text_occurrences": 7,
-      "attribute_occurrences": 1,
-      "skipped": {}
     },
     {
       "file": "src/pages/Home.jsx",
@@ -3886,8 +3889,8 @@
     {
       "file": "src/pages/Login.jsx",
       "components": 1,
-      "sources": 6,
-      "text_occurrences": 6,
+      "sources": 13,
+      "text_occurrences": 13,
       "attribute_occurrences": 0,
       "skipped": {}
     },

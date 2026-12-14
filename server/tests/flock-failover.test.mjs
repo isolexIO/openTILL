@@ -17,6 +17,7 @@ function fixture(t, latencies=[20,30,75,81]) {
   sql.exec(`CREATE TABLE flock_policy(id,enabled,rate_duc,changed_at,launched_at);
     INSERT INTO flock_policy VALUES(1,1,7,0,0);
     CREATE TABLE users(id PRIMARY KEY,email,role,profile,status);
+    CREATE TABLE user_wallets(user_id,wallet_address);
     CREATE TABLE flock_nodes(id PRIMARY KEY,operator_id,status,token_hash,verified_at,approved_at,
       last_seen_at,version,served,code_hash,expires_at);
     CREATE TABLE entity_records(id PRIMARY KEY,entity_name,record_json,created_at);
@@ -32,6 +33,7 @@ function fixture(t, latencies=[20,30,75,81]) {
       if (/FOR UPDATE|^(INSERT|UPDATE)/.test(statement)) assert.ok(sql.isTransaction);
       let i=0;
       const query=statement.replace(' FOR UPDATE','')
+        .replaceAll('BINARY ','')
         .replace(/ON DUPLICATE KEY UPDATE node_id=VALUES\(node_id\),assigned_at=VALUES\(assigned_at\)/,
           'ON CONFLICT(merchant_id) DO UPDATE SET node_id=excluded.node_id,assigned_at=excluded.assigned_at')
         .replaceAll('?',()=>{
@@ -57,6 +59,7 @@ function fixture(t, latencies=[20,30,75,81]) {
   const reconnect=id=>relay.peers.set(id,'mock-'+id);
   for (let id=2;id<latencies.length+2;id++) {
     sql.prepare("INSERT INTO users VALUES(?,NULL,'builder','{}','active')").run('user-'+id);
+    sql.prepare("INSERT INTO user_wallets VALUES(?,?)").run('user-'+id,'wallet-'+id);
     reconnect(id);
     sql.prepare("INSERT INTO flock_nodes VALUES(?,?,'active',?,?,?,NULL,NULL,0,NULL,NULL)")
       .run(id,'user-'+id,relay.peers.get(id),now,now);
@@ -186,7 +189,7 @@ test('pausing, credential revocation and manual reassignment update service atom
   assert.equal(await balance(),1);
   await manage({action:'status',node_id:2,status:'paused'});
   assert.equal(route('new').node_id,3);
-  await issueCode(db,relay,{user:{id:'user-3',status:'active',role:'builder'},ip:'127.0.0.1',body:{node_id:3}});
+  await issueCode(db,relay,{user:{id:'user-3',status:'active',role:'builder'},loginWallet:'wallet-3',ip:'127.0.0.1',body:{node_id:3}});
   assert.equal(route('new').node_id,4);
   assert.deepEqual(await entry('new'),{home:2,node:4});
   await manage({action:'assign',merchant_id:'new',node_id:null});

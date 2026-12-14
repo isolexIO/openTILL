@@ -22,10 +22,9 @@ async function temporaryStore(t, payments = false) {
   }).catch(e => { throw new Error('MySQL test connection failed (' + e.code + ')'); });
   t.after(() => connection.end());
   const prefix = 'tmp_flock_' + randomBytes(10).toString('hex') + '_';
-  const core = ['users', 'entity_records', 'audit_logs'];
+  const core = ['users', 'entity_records', 'audit_logs','user_wallets'];
   const processors = {stripe_merchant_payments: 'stripe-merchant-payments',
     paypal_payment_attempts: 'paypal-payments', moonpay_commerce_attempts: 'moonpay-commerce-payments'};
-  if (payments) core.push('user_wallets');
   const allowed = new Set([...core, 'flock_nodes', 'flock_policy', 'flock_assignments', 'flock_coverage',
     'flock_budgets', 'flock_awards', 'flock_routes', 'merchant_copy', ...Object.keys(processors)]);
   const created = new Set();
@@ -96,9 +95,9 @@ test('Flock MySQL lifecycle uses isolated operator identities, verified assignme
     peers: new Map(), sweep() {}, close(id) { this.peers.delete(id); },
     live(id, fingerprint) { return this.peers.get(id)?.fingerprint === fingerprint; },
   };
-  const account = role => ({id: randomUUID(), role, status: 'active', email: role + '@example.invalid'});
+  const account = role => ({id: randomUUID(), role, status: 'active', email: role + '@example.test'});
   const admin = account('super_admin'), alice = account('builder'), bob = account('ambassador');
-  const req = (user, body = {}) => ({user, body, ip: '127.0.0.1'});
+  const req = (user, body = {}) => ({user, body, loginWallet:user.id, ip: '127.0.0.1'});
   const manage = (action, fields) => manageFlock(db, relay, req(admin, {action, ...fields}));
   const code = (user, node_id) => issueCode(db, relay, req(user, {node_id}));
   const status = (node_id, status) => manage('status', {node_id, status});
@@ -106,11 +105,14 @@ test('Flock MySQL lifecycle uses isolated operator identities, verified assignme
   const denied = (promise, status) => assert.rejects(promise, e => e.status === status);
   await db.query('INSERT INTO users (id,name,email,password_hash,role,status,profile) VALUES ?',
     [[admin, alice, bob].map(u => [u.id, u.role, u.email, 'fixture', u.role, u.status, '{}'])]);
+  await db.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES ?',[[[alice.id,alice.id],[bob.id,bob.id]]]);
   assert.equal(await operatorMembership(db, req(alice)), false);
   await denied(manageFlock(db, relay, req(alice, {action: 'create', email: bob.email})), 403);
   assert.equal((await manage('create', {email: alice.email})).hostname, 'node2.opentill.io');
   assert.equal((await manage('create', {email: bob.email})).hostname, 'node3.opentill.io');
   assert.equal(await operatorMembership(db, req(alice)), true);
+  assert.equal(await operatorMembership(db, {...req(alice),loginWallet:bob.id}), false);
+  await denied(issueCode(db,relay,{...req(alice,{node_id:2}),loginWallet:bob.id}),403);
   await denied(code(bob, 2), 403);
   const expired = await code(alice, 2);
   await db.query('UPDATE flock_nodes SET expires_at=UTC_TIMESTAMP(3)-INTERVAL 1 MINUTE WHERE id=2');
@@ -221,6 +223,13 @@ test('Flock MySQL lifecycle uses isolated operator identities, verified assignme
   await denied(authenticateAgent(db, tokens[0], '1.0.0'), 401);
   await denied(proof.confirm(null), 403);
   assert.deepEqual(await proof.cards(), []);
+  const fresh='invite@example.test';
+  const reserved=await manage('create',{email:fresh,role:'super_admin'});
+  const [[pending]]=await db.query('SELECT id,role,status FROM users WHERE email=?',[fresh]);
+  assert.equal(pending.role,'customer');
+  assert.equal(pending.status,'pending');
+  await denied(code(pending,reserved.node_id),403);
+  await denied(manage('create',{email:fresh}),400);
 });
 
 test('Flock MySQL settles an approved award once and holds uncertain payments with their reservations', {

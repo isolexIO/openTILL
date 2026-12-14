@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Activity, Building2, Check, Coins, Copy, Download, KeyRound, Network, Receipt, Wallet } from 'lucide-react';
+import { Activity, Building2, Check, Coins, Copy, KeyRound, Network, Receipt, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AgentInstall } from '@/components/flock/AgentInstall';
 import { useFlock } from '@/components/flock/useFlock';
-import { operatorRequest } from '@/lib/flockOperator';
+import { openTILL } from '@/api/openTILLClient';
+import { flockLogin } from '@/lib/flockOperator';
 import {
   action, dateTime, dollars, ErrorNotice, field, FlockDialog, FlockHeader,
   Metrics, muted, NodeEntry, NodeStatus, number, panel, primary, RateNote, RewardTotals, RoutingNote
@@ -61,7 +63,7 @@ function Enrollment({ node, onClose, run, busy, error }) {
       </div>
     </> : <>
       {expired && <p role="status">The code has expired. Generate another when you’re ready.</p>}
-      <p className={muted}>Have <code translate="no">node flock-node.mjs enroll</code> ready. Generating a code disconnects any existing agent and invalidates earlier codes. The node must pass verification again.</p>
+      <p className={muted}>Run the enrollment command for your terminal and wait for the hidden prompt. Generating a code disconnects any existing agent and invalidates earlier codes. The node must pass verification again.</p>
       <p className={muted}>For re-enrollment, stop the old agent and retire its revoked <code className="break-all" translate="no">~/.opentill-flock/identity.json</code> first.</p>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="flex flex-wrap gap-2">
@@ -76,19 +78,11 @@ function Setup({ node, state }) {
   const [open, setOpen] = useState(false);
   const close = changed => { setOpen(false); if (changed) state.refresh(); };
   return <section className={panel + ' p-5 sm:p-6'}>
-    <h2 className="text-lg font-bold">Set up the node agent</h2>
-    <p className={muted + ' mt-1'}>Use a dedicated Linux or macOS account with Node.js 22 or later. The agent uses outbound HTTPS. No inbound port is needed.</p>
-    <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 marker:font-bold marker:text-blue-600 dark:marker:text-blue-300">
-      <li>Download <code translate="no">flock-node.mjs</code> and open a terminal in its folder.</li>
-      <li>Run <code translate="no">node flock-node.mjs enroll</code>. Generate a code here and paste it at the hidden prompt.</li>
-      <li>Keep <code translate="no">node flock-node.mjs</code> running under that same account. Refresh to check its health. A Super Admin must activate the node before it can serve menus.</li>
-    </ol>
-    <div className="mt-5 flex flex-wrap gap-2">
-      <Button asChild className={action} variant="outline"><a href="/api/flock/agent/download" download="flock-node.mjs"><Download /> Download agent</a></Button>
+    <AgentInstall node={node} enrollmentButton={
       <Button type="button" className={primary} disabled={state.busy} onClick={() => setOpen(true)}>
         <KeyRound /> {node.enrolled ? 'Re-enroll node' : 'Get enrollment code'}
       </Button>
-    </div>
+    } />
     {node.enrolled && <p className={muted + ' mt-3'}>Re-enrollment revokes the current connection. Stop the old agent and retire its revoked <code translate="no" className="break-all">~/.opentill-flock/identity.json</code> before enrolling again.</p>}
     {open && <Enrollment node={node} onClose={close} run={state.run} busy={state.busy} error={state.error} />}
   </section>;
@@ -101,10 +95,10 @@ export default function FlockDashboard() {
   async function signOut(){
     setLeaving(true);
     try {
-      await operatorRequest('logout');
-      window.location.replace('/FlockLogin');
+      openTILL.auth.logout();
+      window.location.replace(flockLogin);
     } catch {
-      setLogoutError('Operator sign-out failed. Check your connection and try again.');
+      setLogoutError('Sign-out failed. Please try again.');
       setLeaving(false);
     }
   }
@@ -116,11 +110,11 @@ export default function FlockDashboard() {
     <div className="mx-auto max-w-6xl space-y-5">
       <FlockHeader title="Operator dashboard" subtitle="Run your menu node, check its connection and review verified activity." onRefresh={refresh} busy={busy}>
         {snapshot && <Button asChild className={action + ' bg-cyan-200 text-slate-950 hover:bg-cyan-100'}><a href="/SMPFWallet"><Wallet /> SMPF wallet</a></Button>}
-        <Button type="button" className={action + ' bg-white text-slate-900 hover:bg-slate-100'} disabled={leaving} onClick={signOut}>Sign out of Flock</Button>
+        <Button type="button" className={action + ' bg-white text-slate-900 hover:bg-slate-100'} disabled={leaving} onClick={signOut}>Sign out of openTILL</Button>
       </FlockHeader>
-      {snapshot && <p className={muted}>SMPF wallet opens in your regular openTILL account. Check the wallet address before making a transfer.</p>}
+      {snapshot && <p className={muted}>Your dashboard and SMPF wallet use the same openTILL account. Check your payout address before making a transfer.</p>}
       {logoutError && <ErrorNotice>{logoutError}</ErrorNotice>}
-      {error && <ErrorNotice>{error} <a className="underline" href="/FlockLogin">Operator sign-in</a></ErrorNotice>}
+      {error && <ErrorNotice>{error} <a className="underline" href={flockLogin}>Sign in with your invited account</a></ErrorNotice>}
       {!snapshot && busy && <p role="status">Checking your nodes…</p>}
       {snapshot && !node && <section className={panel + ' p-6 text-center sm:p-10'}>
         <Network className="mx-auto mb-3 h-8 w-8 text-blue-600" />

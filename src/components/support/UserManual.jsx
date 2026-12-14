@@ -12,7 +12,8 @@ const markdownComponents={
   ul:({children})=><ul className="list-disc space-y-2 pl-6">{children}</ul>,
   ol:({children})=><ol className="list-decimal space-y-2 pl-6">{children}</ol>,
   a:({href,children})=><a href={href} className="break-words font-medium text-blue-700 underline dark:text-blue-300" {...(href?.startsWith('https://')?{target:'_blank',rel:'noopener noreferrer'}:{})}>{children}</a>,
-  code:({children})=><code className="break-words rounded bg-slate-100 px-1 text-sm dark:bg-slate-800">{children}</code>,
+  pre:({children})=><pre dir="ltr" translate="no" className="max-w-full select-all whitespace-pre-wrap rounded-lg bg-slate-950 p-3 text-sm leading-6 text-cyan-50 [overflow-wrap:anywhere] [&>code]:bg-transparent [&>code]:p-0">{children}</pre>,
+  code:({children})=><code translate="no" className="break-words rounded bg-slate-100 px-1 text-sm dark:bg-slate-800">{children}</code>,
 };
 
 export default function UserManual({user,audience,audienceLabel}){

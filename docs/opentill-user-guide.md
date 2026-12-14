@@ -468,7 +468,7 @@ Review the current price, seller, shipping and return terms. Some listings lead 
 
 ### Request an invitation
 
-Visit [openTILL Flock](https://main.opentill.io/flock) and choose **Join the flock → Request an invitation**. This opens an email draft. Add your openTILL account email, hosting region and a short description of the computer or VPS you plan to use, then send the request. Keep enrollment codes, passwords and recovery words private.
+Visit [openTILL Flock](https://main.opentill.io/flock) and choose **Join the flock → Request an invitation**. This opens an email draft. Add your preferred email (use your existing openTILL email if you have one), hosting region and a short description of the computer or VPS you plan to use, then send the request. Keep enrollment codes, passwords and recovery words private.
 
 You cover your own hosting costs. No DUC deposit is required. Each node can serve up to 100 merchants, including temporary assignments. Use the **Eligible net processing** slider to explore the reward calculation. **Illustrative example** means the live rate is unavailable or rewards are off. Even a **Current rate** estimate depends on verified service and eligible payments.
 
@@ -486,11 +486,83 @@ A standby serves the merchant temporarily and earns any eligible rewards for its
 
 ### Host a storefront node
 
-An invited operator runs a small service that stores public merchant names and online menu content. The email **Your openTILL Flock operator invitation** names the assigned node. If the message is missing, check spam or open [Flock operator sign-in](https://main.opentill.io/FlockLogin) directly. Once assigned, you can sign in without the email. If your wallet has no assignment, check which account received the invitation and ask the administrator to confirm the address.
+An invited operator runs a small service that stores public merchant names and online menu content. The email **Your openTILL Flock operator invitation** names your assigned node. Everyone uses the same [openTILL sign-in](https://main.opentill.io/Login?flock=1).
 
-Choose your linked wallet and sign the Flock message. You can also scan **Jupiter QR** with a second device. Your separate operator session opens only your assigned nodes. Choose a node if you have more than one. **Sign out of Flock** ends only this session. You can stay signed in to your regular account at the same time. Sign in again after four hours or a service restart. The **SMPF wallet** link opens your regular account, so check the address before making a transfer.
+- **First wallet.** Open **Link your wallet** in the latest email within 24 hours. If you are new to openTILL, the invitation sets up a wallet-only customer account with Flock access. Review the terms shown, connect your own Solana wallet and sign the activation message. The link works once. If it is missing or expired, request a new invitation. Keep the link private.
+- **Already linked.** Sign in with the wallet on your invited account. You can also scan **Jupiter QR** with a second device. The invitation cannot replace your existing wallet. If the wrong account is open, sign out and switch wallets.
+- **Returning operators.** Use your usual login. Accounts created for Flock open the dashboard directly. Merchants can choose **Flock dashboard** from the System Menu. Other assigned users can open it from their account menu or [Flock dashboard](https://main.opentill.io/FlockDashboard). Choose a node if you have more than one.
 
-On a computer you control, use a dedicated operating system account with Node.js 22 or later. Download **flock-node.mjs** from your dashboard and run `node flock-node.mjs enroll` from its folder. Generate a 10-minute code and enter it at the hidden prompt. Start the service with `node flock-node.mjs` under the same account. Keep it running with outbound HTTPS access to main.opentill.io. No inbound port or wallet recovery phrase is needed.
+Your dashboard shows only the nodes assigned to your account. **SMPF wallet** uses that same account. Connecting a sign-in wallet does not change your payout address. **Sign out of openTILL** ends your sign-in on this browser. It does not stop an enrolled agent.
+
+### Install the Flock agent from the command line
+
+Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. Use one node per home directory. If you already downloaded the file, open its folder and skip the download. If this host is already enrolled, go straight to the start command.
+
+**1. Check Node.js.** Run this before installing the agent.
+
+```text
+node --version
+```
+
+You need Node.js 22 or later. If Node.js is missing or too old, follow the [official Node.js download instructions](https://nodejs.org/en/download). On Windows with WinGet, you can use `winget install --id OpenJS.NodeJS.LTS --exact --source winget` and reopen your terminal. On Linux or macOS with nvm installed, use `nvm install --lts`. Check the version again. No npm packages are needed.
+
+**2. Download the agent.** Use just the command for your terminal. The agent needs outbound HTTPS to main.opentill.io. No inbound port is needed.
+
+**Windows PowerShell 5.1 or later**
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -Uri 'https://main.opentill.io/api/flock/agent/download' -OutFile .\flock-node.mjs -ErrorAction Stop
+```
+
+**Windows Command Prompt**
+
+```bat
+curl.exe -fsS "https://main.opentill.io/api/flock/agent/download" -o .\flock-node.mjs
+```
+
+**Linux or macOS**
+
+```sh
+curl -fsS "https://main.opentill.io/api/flock/agent/download" -o flock-node.mjs
+```
+
+**3. Check the file.** In the folder containing the download, run the following command. Continue only if it prints `true`. If it prints `false` or an error, check the folder, download the current file and try again.
+
+```text
+node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === 'b878ccd94102a8c1b245209dfa78b42a7fd15df64c8e3c44f80be2fadb55b850'"
+```
+
+**4. Enroll once.** On Windows include `node` before the filename. If PowerShell says the file is unrecognized, check that `Test-Path .\flock-node.mjs` returns `True` and type the whole command.
+
+Windows PowerShell or Command Prompt
+
+```powershell
+node .\flock-node.mjs enroll
+```
+
+Linux or macOS
+
+```sh
+node flock-node.mjs enroll
+```
+
+Wait for the hidden prompt. On the dashboard check the hostname, choose **Get enrollment code**, then **Generate 10-minute code**. Paste the code only at the prompt and press Enter. Nothing appears as you paste. Never put the code in the command or share it. The runner never needs your wallet recovery phrase.
+
+**5. Start or restart.** After enrollment succeeds, run the start command for your terminal from the same folder and operating system account.
+
+Windows PowerShell or Command Prompt
+
+```powershell
+node .\flock-node.mjs
+```
+
+Linux or macOS
+
+```sh
+node flock-node.mjs
+```
+
+Look for `Connected as` followed by your assigned hostname. Keep the terminal open. Ctrl+C stops the runner. After a restart use just the start command. Refresh the dashboard and look for **Healthy**. The node needs approval and **Active** status to serve storefronts.
 
 Keep the enrollment code and `~/.opentill-flock/identity.json` private. Generating another code revokes the previous connection immediately. To replace a node, stop the previous service and retire its revoked identity file before enrolling the replacement. A replacement needs a new check and approval.
 

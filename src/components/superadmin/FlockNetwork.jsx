@@ -56,7 +56,7 @@ function Invitation({ node, busy, onReview }) {
       disabled={busy || coolingDown || !node.operator_email || status === 'pending'} aria-label={label + ' for ' + node.hostname}
       onClick={() => onReview({
         title: label + '?', button: label, subject: node.operator_email + ' · ' + node.hostname,
-        detail: 'Send operator sign-in instructions to the email below. This keeps the existing node, assignment and connection in place.',
+        detail: 'Operators with a linked wallet get the usual openTILL sign-in link. Anyone who still needs to link a wallet gets a single-use setup link valid for 24 hours. Resending invalidates the previous setup link.',
         payload: { action: 'resend_invite', node_id: node.id },
         isCurrent: snapshot => snapshot.nodes.some(current => current.id === node.id && current.hostname === node.hostname &&
           current.operator_email === node.operator_email && current.invitation_at === node.invitation_at && current.invitation_status === node.invitation_status),
@@ -75,17 +75,17 @@ function Provision({ onReview, busy, full }) {
     const email = event.currentTarget.email.value.trim();
     onReview({
       title: 'Create a node and invite the operator?', button: 'Create and invite',
-      detail: 'This account will control enrollment for the new node. openTILL will email the operator a link to the separate Flock sign-in page.',
+      detail: 'The invited account will control enrollment for the new node. If the address is new, openTILL creates a pending customer account with wallet-only sign-in. The operator gets Flock dashboard access after activation.',
       subject: email, payload: { action: 'create', email }
     });
   }}>
     <h3 className="text-lg font-bold">Add a node</h3>
-    <p className={muted}>Invite an active merchant, customer, ambassador or builder by their openTILL account email. They need a linked sign-in wallet. Flock assigns the next available hostname from <span translate="no">node2.opentill.io</span> through <span translate="no">node20.opentill.io</span>.</p>
+    <p className={muted}>Use a new email or the address of an active merchant, customer, ambassador or builder. A new address creates a pending customer account with wallet-only sign-in. Flock assigns the next available hostname from <span translate="no">node2.opentill.io</span> through <span translate="no">node20.opentill.io</span>.</p>
     <label className="block text-sm font-semibold">Operator email
       <input name="email" type="email" required maxLength={254} autoComplete="off" className={field + ' mt-1'} placeholder="operator@example.com" />
     </label>
     <Button type="submit" className={primary} disabled={busy}><Plus /> Review new node</Button>
-    <p className={muted}>Operators use their linked wallet at <a className="font-semibold text-blue-800 underline underline-offset-2 dark:text-blue-200" href="https://main.opentill.io/FlockLogin">Flock operator sign-in</a>. Only they can get an enrollment code from their dashboard. Activate the node here once it passes its health check.</p>
+    <p className={muted}>New accounts and existing accounts without a linked wallet get a single-use setup link valid for 24 hours. Operators with a linked wallet use <a className="font-semibold text-blue-800 underline underline-offset-2 dark:text-blue-200" href="https://main.opentill.io/Login?flock=1">openTILL sign-in</a>. Only the operator can get the enrollment code from their Flock dashboard. Activate the node here after its health check passes.</p>
   </form>;
 }
 

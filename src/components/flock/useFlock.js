@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { openTILL } from '@/api/openTILLClient';
-import { operatorMarker,operatorRequest } from '@/lib/flockOperator';
+import { flockLogin } from '@/lib/flockOperator';
 
-const session = admin => admin ? window.localStorage.getItem('opentill_access_token') : operatorMarker();
+const session = () => window.localStorage.getItem('opentill_access_token');
 const sessionChanged = 'Your session changed. Reload this page to continue with the current account.';
 
 export function useFlock({ admin = false } = {}) {
@@ -10,22 +10,22 @@ export function useFlock({ admin = false } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const token = session(admin);
+  const token = session();
   const operatorSession = useRef(null);
   const account = useRef(token);
   const request = useRef(null);
-  const name = 'manageFlockNetwork';
+  const name = admin ? 'manageFlockNetwork' : 'getFlockDashboard';
 
   // Do not let a previous account's results or codes survive a session switch.
   const checkSession = useCallback(() => {
-    if (account.current === session(admin)) return true;
+    if (account.current === session()) return true;
     request.current = null;
     setSnapshot(null);
     setBusy(false);
     setNotice('');
     setError(sessionChanged);
     return false;
-  }, [admin]);
+  }, []);
 
   const run = useCallback(async (payload, message = '') => {
     if (request.current || !checkSession()) return;
@@ -39,8 +39,8 @@ export function useFlock({ admin = false } = {}) {
     let prepared;
     try {
       if (payload) {
-        const { data } = admin ? await openTILL.functions.invoke(name, payload)
-          : {data:await operatorRequest('dashboard',{...payload,session_id:operatorSession.current})};
+        const { data } = await openTILL.functions.invoke(name, admin ? payload :
+          {...payload,session_id:operatorSession.current});
         if (!current()) return;
         if (!data?.success) throw Error();
         // The one-time code belongs only in the open enrollment dialog.
@@ -53,8 +53,7 @@ export function useFlock({ admin = false } = {}) {
         else setNotice(message);
         changed = true;
       }
-      const { data } = admin ? await openTILL.functions.invoke(name,{action:'overview'})
-        : {data:await operatorRequest('dashboard')};
+      const { data } = await openTILL.functions.invoke(name,{action:'overview'});
       if (!current()) return;
       if (!data?.success || !Array.isArray(data.nodes) || (admin && !Array.isArray(data.merchants))) throw Error();
       if (!admin) operatorSession.current=data.session_id;
@@ -64,7 +63,7 @@ export function useFlock({ admin = false } = {}) {
       if (!current()) return;
       if (!admin && failure?.status===401) {
         setSnapshot(null);
-        window.location.replace('/FlockLogin');
+        window.location.replace(flockLogin);
         return;
       }
       if (!payload || changed || [401, 403].includes(failure?.status)) setSnapshot(null);

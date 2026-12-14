@@ -22,7 +22,7 @@ async function fixture(t) {
     CREATE TABLE users (id TEXT PRIMARY KEY,name TEXT,email TEXT UNIQUE,role TEXT,status TEXT,password_hash TEXT,profile TEXT,created_at TEXT);
     CREATE TABLE user_wallets (wallet_address TEXT PRIMARY KEY,user_id TEXT);
     CREATE TABLE wallet_challenges (nonce_hash TEXT PRIMARY KEY,wallet_address TEXT,purpose TEXT,user_id TEXT,message TEXT,expires_at INTEGER,used_at TEXT);
-    CREATE TABLE account_activation_tokens (token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER,used_at TEXT);
+    CREATE TABLE account_activation_tokens (id TEXT NOT NULL,token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER,used_at TEXT);
     CREATE TABLE entity_records (entity_name TEXT,id TEXT,record_json TEXT,PRIMARY KEY(entity_name,id));
     CREATE TABLE audit_logs (user_id TEXT,action TEXT,entity_name TEXT,record_id TEXT,details TEXT);
     CREATE TABLE signup_bonus_sessions (token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER);
@@ -89,7 +89,7 @@ test('invitation uses its signed location once and a later login cannot change i
   const invitation=crypto.randomBytes(32).toString('hex');
   db.prepare('INSERT INTO users(id,name,email,role,status,profile) VALUES(?,?,?,?,?,?)')
     .run('invited','Example',email,'customer','pending','{}');
-  db.prepare('INSERT INTO account_activation_tokens(token_hash,user_id,expires_at) VALUES(?,?,?)')
+  db.prepare("INSERT INTO account_activation_tokens(id,token_hash,user_id,expires_at) VALUES('ordinary',?,?,?)")
     .run(tokenHash(invitation),'invited',Date.now()+60000);
   const terms=await getSignupTerms(pool,'customer');
   const location=()=>db.prepare("SELECT record_json FROM entity_records WHERE entity_name='AdminMapLocation'").all();

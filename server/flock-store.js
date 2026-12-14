@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { audit, fail, get, parse, transaction } from './workflow-store.js';
 import { digest } from './flock-relay.js';
 import { flockTotals } from './flock-rewards.js';
@@ -47,6 +47,16 @@ export async function initializeFlock(db) {
 export function operatorAllowed(row) {
   const p = parse(row?.profile);
   return row?.status === 'active' && operators.has(row.role) && !p.is_demo && !p.demo_session && !p.demo_session_id && !p.is_impersonating;
+}
+
+export const validOperatorEmail = value => typeof value === 'string' && value.length <= 254 &&
+  /^[a-z0-9_+'%-]+(?:\.[a-z0-9_+'%-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(value) &&
+  !/\.invalid$/i.test(value);
+
+// Only the invitation flow may use this predicate. Pending accounts cannot run nodes.
+export function invitedOperatorAllowed(row) {
+  return row?.status === 'pending' && row.role === 'customer' && parse(row.profile).flock_signup === true &&
+    operatorAllowed({...row,status:'active'});
 }
 
 export function requireFlockUser(req, admin = false) {
@@ -280,14 +290,21 @@ export async function manageFlock(pool, relay, req) {
     let recordId=id, details={};
     if(action==='create'){
       const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
-      if (!email || email.length>254) throw fail(400,'Enter the operator account email.');
-      const [[operator]]=await db.query('SELECT id,status,role,profile FROM users WHERE email=? FOR UPDATE',[email]);
-      if (!operatorAllowed(operator)) throw fail(400,'Choose an active non-admin merchant, customer, ambassador or builder account.');
+      if (!validOperatorEmail(email)) throw fail(400,'Enter a valid operator email address.');
+      const [[operator]]=await db.query('SELECT id,status,role,profile,email FROM users WHERE email=? FOR UPDATE',[email]);
+      if (operator && (!operatorAllowed(operator) || operator.email.toLowerCase()!==email))
+        throw fail(400,invitedOperatorAllowed(operator) ? 'Resend the invitation for the existing pending node.' :
+          'Choose a new email or an active non-admin merchant, customer, ambassador or builder account.');
       const [[{ highest }]]=await db.query('SELECT COALESCE(MAX(id),1) highest FROM flock_nodes');
       if (highest>=lastNode) throw fail(409,'All 19 Flock node names are reserved.');
       recordId=Number(highest)+1;
-      await db.query('INSERT INTO flock_nodes (id,operator_id) VALUES (?,?)',[recordId,operator.id]);
-      details={operator_id:operator.id,hostname:hostname(recordId)};
+      const operatorId=operator?.id || randomUUID();
+      if (!operator) {
+        await db.query('INSERT INTO users (id,name,email,password_hash,role,status,profile) VALUES (?,?,?,?,?,?,?)',
+          [operatorId,'Flock operator',email,'!wallet-only','customer','pending',JSON.stringify({flock_signup:true})]);
+      }
+      await db.query('INSERT INTO flock_nodes (id,operator_id) VALUES (?,?)',[recordId,operatorId]);
+      details={operator_id:operatorId,hostname:hostname(recordId),invited_account:!operator};
     } else if(action==='rate'){
       const rate=validateRate(body);
       await db.query('UPDATE flock_policy SET enabled=?,rate_duc=?,changed_at=UTC_TIMESTAMP(3) WHERE id=1',[body.enabled,rate]);
@@ -336,6 +353,7 @@ export async function issueCode(pool, relay, req) {
   const expires=new Date(Date.now()+600000);
   await transaction(pool,async db=>{
     await lock(db);
+    if (!await operatorMembership(db,req,true)) throw fail(403,'Connect the assigned operator wallet.');
     const [result]=await db.query(`UPDATE flock_nodes SET token_hash=NULL,code_hash=?,expires_at=?,last_seen_at=NULL,
       verified_at=NULL,approved_at=NULL,version=NULL,status=IF(status='paused','paused','pending')
       WHERE id=? AND operator_id=?`, [digest(code),expires,id,req.user.id]);
@@ -410,9 +428,14 @@ export function proofFor(pool,{id,fingerprint,version}) {
   };
 }
 
-export async function operatorMembership(db, req) {
-  if (!operatorAllowed(req.user) || req.merchantPreview || req.merchantContext || req.demoSession ||
-      (req.user.role==='customer' && !req.walletAuth)) return false;
-  const [rows] = await db.query('SELECT 1 FROM flock_nodes WHERE operator_id=? LIMIT 1',[req.user.id]);
-  return rows.length>0;
+export async function operatorMembership(db, req, lockWallet=false) {
+  if (!operatorAllowed(req.user) || req.actor || req.merchantPreview || req.merchantContext || req.demoSession ||
+      req.user.is_impersonating || req.user.demo_session || !req.loginWallet) return false;
+  const [rows] = await db.query(`SELECT n.id FROM flock_nodes n JOIN users u ON u.id=n.operator_id
+    WHERE n.operator_id=? AND u.status='active' AND u.role=? LIMIT 1`+(lockWallet?' FOR UPDATE':''),[req.user.id,req.user.role]);
+  if (!rows.length) return false;
+  // Keep wallet lookup separate to support existing MySQL collations.
+  const [linked] = await db.query('SELECT 1 FROM user_wallets WHERE user_id=? AND BINARY wallet_address=BINARY ? LIMIT 1'+
+    (lockWallet?' FOR UPDATE':''),[req.user.id,req.loginWallet]);
+  return linked.length>0;
 }

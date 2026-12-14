@@ -16,11 +16,12 @@ export function signMerchantPreviewToken(admin, merchantId, mode = 'read_only') 
 export function signToken(user, verifiedWallet = null, flock = null) {
   const claims = { sub: user.id, role: user.role, email: user.email };
   if (flock) claims.flock = flock;
-  if (user.role === 'customer' && verifiedWallet) claims.wallet_auth = verifiedWallet;
+  if (verifiedWallet) claims.wallet_auth = verifiedWallet;
   return jwt.sign(claims, secret(), { expiresIn: process.env.JWT_EXPIRES_IN || '12h', issuer: 'opentill-smpf' });
 }
 export async function optionalAuth(req, _res, next) {
   req.walletAuth = null;
+  req.loginWallet = null;
   try {
     const header = req.headers.authorization || '';
     if (header.startsWith('Bearer ')) {
@@ -39,6 +40,7 @@ export async function optionalAuth(req, _res, next) {
         if (!preview) {
           req.user = rows[0];
           req.flockBinding = payload.flock || null;
+          if (payload.role === req.user.role && typeof payload.wallet_auth === 'string') req.loginWallet = payload.wallet_auth;
           if (payload.role === 'customer' && req.user.role === 'customer' && typeof payload.wallet_auth === 'string') {
             req.walletAuth = payload.wallet_auth;
           }
@@ -77,6 +79,7 @@ export function publicUser(row) {
   if (typeof profile === 'string') { try { profile = JSON.parse(profile); } catch { profile = {}; } }
   // Profile metadata must never override trusted authentication fields.
   const safeProfile = profile && typeof profile === 'object' && !Array.isArray(profile) ? { ...profile } : {};
+  delete safeProfile.flock_operator;
   for (const key of ['id', 'name', 'full_name', 'email', 'role', 'status', 'password', 'password_hash', 'created_date', 'created_at']) delete safeProfile[key];
   return {
     ...safeProfile,
