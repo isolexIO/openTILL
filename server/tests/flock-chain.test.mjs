@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createDecipheriv, hkdfSync, randomBytes, randomUUID} from 'node:crypto';
 import bs58 from 'bs58';
-import {Keypair, PublicKey, SystemInstruction, Transaction} from '@solana/web3.js';
+import {ComputeBudgetProgram, Keypair, PublicKey, SystemInstruction, SystemProgram,
+  Transaction, TransactionInstruction} from '@solana/web3.js';
 import {
   ACCOUNT_SIZE, AccountLayout, AccountState, AccountType, ExtensionType, MintLayout, TransferFeeConfigLayout,
   TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync,
   decodeTransferCheckedInstruction, decodeTransferCheckedWithFeeInstruction,
 } from '@solana/spl-token';
 import {createFlockChain} from '../flock-chain.js';
+import {signFunding} from '../../src/lib/flockFunding.js';
+import {VersionedTransaction} from '@solana/web3.js';
+import {LIGHTHOUSE_ID} from '../signup-bonus-vault.js';
 
 // Ephemeral keys and account layouts only. No connection or real vault is used.
 const pub = () => Keypair.generate().publicKey;
@@ -126,7 +130,7 @@ for (const withFee of [false, true]) test('exact isolated funding and payout wit
   assert.equal(f.sent[0].options.skipPreflight, false);
 });
 
-test('only the exact signed funding bytes and authenticated budget terms are accepted', async () => {
+test('funding instructions, blockhash and authenticated budget terms must remain unchanged', async () => {
   const f = mock(), budget = await f.build(), signed = f.sign(budget);
   const altered = [
     budget.transaction, signed + '==', f.sign(budget, tx => { tx.recentBlockhash = pub().toBase58(); }),
@@ -153,6 +157,189 @@ test('only the exact signed funding bytes and authenticated budget terms are acc
   }
   f.rpc.getBlockHeight = async () => 1235;
   await assert.rejects(f.chain.signFlockBudget({budget, signed}), /expired/);
+  assert.equal(f.sent.length, 0);
+});
+
+const limit = (units = 200_000) => ComputeBudgetProgram.setComputeUnitLimit({units});
+const price = (microLamports = 100_000n) => ComputeBudgetProgram.setComputeUnitPrice({microLamports});
+function balanceGuard(target) {
+  const data = Buffer.alloc(12);
+  data[0] = 5;
+  data.writeBigUInt64LE(20_000_000n, 3);
+  return new TransactionInstruction({programId:LIGHTHOUSE_ID, data,
+    keys:[{pubkey:target, isSigner:false, isWritable:false}]});
+}
+
+function mockLighthouse(f) {
+  const owner = new PublicKey('BPFLoaderUpgradeab1e11111111111111111111111');
+  const stateKey = pub(), program = {owner, executable:true, data:Buffer.alloc(36)};
+  const state = {owner, executable:false, data:Buffer.alloc(13)};
+  program.data.writeUInt32LE(2);
+  stateKey.toBuffer().copy(program.data, 4);
+  state.data.writeUInt32LE(3);
+  const original = f.rpc.getAccountInfo;
+  f.rpc.getAccountInfo = async (key, commitment) => key.equals(LIGHTHOUSE_ID) ? program :
+    key.equals(stateKey) ? state : original(key, commitment);
+  return {program, state};
+}
+
+test('a missing, non-executable or upgradeable safety program blocks signing and direct broadcast', async () => {
+  const f = mock(), budget = await f.build();
+  const signed = f.sign(budget, tx => tx.add(balanceGuard(f.vault.publicKey)));
+  async function blocked() {
+    await assert.rejects(f.chain.signFlockBudget({budget, signed}), {status:503});
+    await assert.rejects(f.chain.broadcastFlock(signed, budget), {status:503});
+    assert.equal(f.sent.length, 0);
+  }
+  await blocked();
+  const {program, state} = mockLighthouse(f);
+  program.executable = false;
+  await blocked();
+  program.executable = true;
+  state.data[12] = 1; // Upgrade authority is still present.
+  await blocked();
+});
+
+test('bounded compute settings preserve the actual signed funding message through the inclusive fee cap', async () => {
+  const f = mock(), budget = await f.build();
+  for (const [settings, fee] of [
+    [[limit()], 5_000],
+    [[price(), limit()], 25_000],
+    // ceil(200,000 * 4,975,000 / 1,000,000) + 5,000 base.
+    [[limit(), price(4_975_000n)], 1_000_000],
+  ]) {
+    const signed = f.sign(budget, tx => tx.instructions.unshift(...settings));
+    const fees = [];
+    f.rpc.getFeeForMessage = async message => { fees.push(message.serialize()); return {value:fee}; };
+    const result = await f.chain.signFlockBudget({budget, signed});
+    assert.equal(result.raw, signed);
+    assert.ok(fees.some(message => Buffer.from(message).equals(parse(signed).serializeMessage())));
+    assert.equal(f.sent.length, 0);
+  }
+});
+
+test('high priority fees, duplicate compute settings and excessive RPC totals cannot authorize funding', async () => {
+  const f = mock(), budget = await f.build();
+  // A low mock quote cannot override the priority fee encoded in the signed packet.
+  for (const settings of [
+    [limit(), price(4_975_001n)], [limit(1_400_000), price(1_000_000n)],
+    [limit(1_400_001)], [limit(0)], [limit(), limit()], [price(), price()],
+    [ComputeBudgetProgram.requestHeapFrame({bytes:65_536})],
+  ]) {
+    const signed = f.sign(budget, tx => tx.instructions.unshift(...settings));
+    await assert.rejects(f.chain.signFlockBudget({budget, signed}));
+    await assert.rejects(f.chain.broadcastFlock(signed, budget));
+  }
+  const signed = f.sign(budget, tx => tx.instructions.unshift(limit(), price()));
+  f.rpc.getFeeForMessage = async () => ({value:1_000_001});
+  await assert.rejects(f.chain.signFlockBudget({budget, signed}));
+  await assert.rejects(f.chain.broadcastFlock(signed, budget));
+  assert.equal(f.sent.length, 0);
+});
+
+test('up to four trailing immutable balance assertions are allowed only with the matching funding budget', async () => {
+  const f = mock(true), budget = await f.build(), other = await f.build();
+  mockLighthouse(f);
+  f.rpc.getFeeForMessage = async () => ({value:25_000});
+  const targets = [f.vault.publicKey, new PublicKey(budget.payer), new PublicKey(budget.source), f.ata(new PublicKey(budget.payer))];
+  for (const count of [1, 4]) {
+    const signed = f.sign(budget, tx => {
+      tx.instructions.unshift(limit(), price());
+      tx.add(...targets.slice(0, count).map(balanceGuard));
+    });
+    const before = f.sent.length;
+    const {raw, signature} = await f.chain.signFlockBudget({budget, signed});
+    assert.equal(raw, signed);
+    await assert.rejects(f.chain.broadcastFlock(raw));
+    await assert.rejects(f.chain.broadcastFlock(raw, other));
+    assert.equal(f.sent.length, before);
+    assert.equal(await f.chain.broadcastFlock(raw, budget), signature);
+    assert.equal(f.sent.length, before + 1);
+    assert.equal(f.sent.at(-1).bytes.toString('base64'), signed);
+    assert.equal(f.sent.at(-1).options.skipPreflight, false);
+  }
+});
+
+test('browser and server agree on wallet-mutated and wrapped legacy funding bytes',async()=>{
+  for (const fee of [false,true]) {
+    const f=mock(fee), budget={...await f.build(),status:'prepared'};
+    mockLighthouse(f);
+    for (const wrapped of [true,false]) {
+      const signed=await signFunding(budget,budget,budget.vault,async tx=>{
+        tx.instructions.unshift(limit(),price());
+        tx.add(balanceGuard(f.vault.publicKey));
+        tx.sign(f.vault);
+        return wrapped ? VersionedTransaction.deserialize(tx.serialize()) : tx;
+      },()=>true);
+      const verified=await f.chain.signFlockBudget({budget,signed});
+      assert.equal(verified.raw,signed);
+      assert.equal(f.sent.length,0);
+    }
+  }
+});
+
+test('browser detects in-place edits, wallet changes and rejection without leaking adapter diagnostics',async()=>{
+  const f=mock(), b={...await f.build(),status:'prepared'};
+  const sign=(fn,current=()=>true)=>signFunding(b,b,b.vault,fn,current);
+  const mutate=change=>async tx=>{change(tx);tx.sign(f.vault);return tx;};
+  await assert.rejects(sign(mutate(tx=>{tx.instructions[1].data[1]^=1;})),/changed the Flock funding/);
+  await assert.rejects(sign(mutate(tx=>{tx.recentBlockhash=pub().toBase58();})),/blockhash/);
+  await assert.rejects(sign(mutate(tx=>tx.instructions.unshift(limit(),price(4_975_001n)))),/0.001 SOL/);
+  await assert.rejects(sign(mutate(()=>{}),()=>false),/connected wallet or budget changed/);
+  await assert.rejects(sign(async()=>{throw Object.assign(Error('private adapter error'),{code:4001});}),/declined/);
+  await assert.rejects(sign(async()=>{throw Error('sensitive details');}),e=>/could not finish/.test(e.message)&&!e.message.includes('sensitive'));
+  await assert.rejects(sign(async tx=>tx),/signature/);
+  let called=false;
+  await assert.rejects(signFunding({...b,policy:'incorrect'},b,b.vault,()=>{called=true;},()=>true),/does not match/);
+  assert.equal(called,false);
+  assert.equal(f.sent.length,0);
+});
+
+test('a valid guard cannot conceal altered funds, accounts, authorization text or an added spend', async () => {
+  const f = mock(), budget = await f.build();
+  mockLighthouse(f);
+  const extra = () => SystemProgram.transfer({fromPubkey:f.vault.publicKey, toPubkey:pub(), lamports:1});
+  for (const mutate of [
+    tx => { tx.recentBlockhash = pub().toBase58(); },
+    tx => { tx.instructions[1].keys[2].pubkey = pub(); }, // DUC destination
+    tx => { tx.instructions[2].keys[1].pubkey = pub(); }, // SOL destination
+    tx => { tx.instructions[1].data[1] ^= 1; },
+    tx => { tx.instructions[2].data[4] ^= 1; },
+    tx => { tx.instructions[3].data[tx.instructions[3].data.length - 1] ^= 1; },
+    tx => { tx.instructions.splice(3, 0, extra()); },
+    tx => { tx.add(extra()); },
+  ]) {
+    const signed = f.sign(budget, tx => {
+      mutate(tx);
+      tx.instructions.unshift(limit());
+      tx.add(balanceGuard(f.vault.publicKey));
+    });
+    await assert.rejects(f.chain.signFlockBudget({budget, signed}));
+    await assert.rejects(f.chain.broadcastFlock(signed, budget));
+  }
+  assert.equal(f.sent.length, 0);
+});
+
+test('wallet guards reject write and close variants, extra writable accounts, unknown programs and excessive count', async () => {
+  const f = mock(), budget = await f.build();
+  mockLighthouse(f);
+  const guard = () => balanceGuard(f.vault.publicKey);
+  for (const mutate of [
+    ...[0, 1, 255].map(opcode => ix => { ix.data[0] = opcode; }),
+    ix => { ix.data = Buffer.from([5]); },
+    ix => { ix.keys[0] = {pubkey:pub(), isSigner:false, isWritable:true}; },
+    ix => { ix.keys.push({pubkey:pub(), isSigner:false, isWritable:false}); },
+    ix => { ix.programId = pub(); },
+    (_ix,tx) => { tx.add(guard(), guard(), guard(), guard()); },
+  ]) {
+    const signed = f.sign(budget, tx => {
+      const ix = guard();
+      mutate(ix, tx);
+      tx.add(ix);
+    });
+    await assert.rejects(f.chain.signFlockBudget({budget, signed}));
+    await assert.rejects(f.chain.broadcastFlock(signed, budget));
+  }
   assert.equal(f.sent.length, 0);
 });
 
@@ -195,7 +382,8 @@ test('status needs finality, genesis is checked, RPC errors are sanitized and lo
   assert.equal(await check(), 'finalized');
   f.rpc.getGenesisHash = async () => 'devnet';
   await assert.rejects(check(), /mainnet/);
-  await assert.rejects(f.chain.broadcastFlock(raw), /mainnet/);
+  await assert.rejects(f.chain.broadcastFlock(raw), /Expected a signed Flock/);
+  await assert.rejects(f.chain.broadcastFlock(raw, budget), /mainnet/);
   await assert.rejects(f.build(), /mainnet/);
   f.rpc.getGenesisHash = async () => { throw Error('private-rpc-details'); };
   await assert.rejects(check(), e => e.status === 503 && !e.message.includes('private-rpc-details'));

@@ -576,6 +576,8 @@ Flock checks that your agent retains and returns the expected public data. Only 
 
 ### Understand your DUC estimate and payment status
 
+Your operator wallet receives approved rewards. You do not need to fund a vault or sign a payment transaction to receive them. If a wallet prompt asks you to transfer funds while checking rewards, cancel it and contact support.
+
 The estimate uses the rate in effect during verified service per $1,000 of eligible net USD processing. Smaller amounts count proportionally. For example, at a hypothetical 10 DUC per $1,000, $250 in eligible volume gives an estimate of 2.5 DUC.
 
 Only qualifying openTILL PAY, PayPal and MoonPay Commerce records count. Disabled periods, demo payments, other gateways, direct Solana payments and transactions flagged as refunded, reversed or disputed are excluded. A partial refund removes the full payment from the estimate pending review.

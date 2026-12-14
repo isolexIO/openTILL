@@ -14,6 +14,19 @@ export function useFlock({ admin = false } = {}) {
   const operatorSession = useRef(null);
   const account = useRef(token);
   const request = useRef(null);
+  const hold = useRef(null);
+  function holdRefresh() {
+    if (request.current || hold.current || !checkSession()) return null;
+    const id = {};
+    hold.current = id;
+    setBusy(true);
+    setNotice('');
+    return () => {
+      if (hold.current !== id) return;
+      hold.current = null;
+      setBusy(false);
+    };
+  }
   const name = admin ? 'manageFlockNetwork' : 'getFlockDashboard';
 
   // Do not let a previous account's results or codes survive a session switch.
@@ -28,7 +41,7 @@ export function useFlock({ admin = false } = {}) {
   }, []);
 
   const run = useCallback(async (payload, message = '') => {
-    if (request.current || !checkSession()) return;
+    if (request.current || (hold.current && payload?.action !== 'fund_budget') || !checkSession()) return;
     const id = {};
     request.current = id;
     const current = () => request.current === id && checkSession();
@@ -84,7 +97,7 @@ export function useFlock({ admin = false } = {}) {
     window.addEventListener('pageshow', checkSession);
     window.addEventListener('focus', checkSession);
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') run();
+      if (!hold.current && document.visibilityState === 'visible') run();
     }, 60_000);
     return () => {
       request.current = null;
@@ -98,5 +111,5 @@ export function useFlock({ admin = false } = {}) {
   if (token !== account.current) {
     return { snapshot: null, busy: false, notice: '', error: sessionChanged, run, refresh: () => window.location.reload() };
   }
-  return { snapshot, busy, error, notice, run, refresh: () => run() };
+  return { snapshot, busy, error, notice, run, holdRefresh, refresh: () => run() };
 }

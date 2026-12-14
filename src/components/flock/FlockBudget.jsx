@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Transaction } from '@solana/web3.js';
+import { signFunding } from '@/lib/flockFunding';
+import { FundingError } from '../../../shared/flock-funding.js';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { BadgeCheck, Landmark, PauseCircle, PlayCircle } from 'lucide-react';
@@ -10,7 +11,6 @@ import { action, ErrorNotice, field, muted, number, panel, primary, RewardTotals
 const validDuc = value => /^(0|[1-9]\d{0,6})(\.\d{1,4})?$/.test(value) && Number(value) > 0 && Number(value) <= 1000000;
 const validSol = value => /^[01](\.\d{1,9})?$/.test(value) && Number(value) > 0 && Number(value) <= 1;
 const ready = node => node?.status === 'active' && node.wallet_ready && node.payout_wallet && !node.payout_hold && Number(node.available_duc) >= 0.0001;
-const encode = bytes => btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
 const statusText = {
   prepared: 'Awaiting a vault signature. Prepare again if the transaction expired or the page was reloaded.',
   funding: 'Waiting for confirmation on Solana. Refresh to check the transaction before taking any further action.',
@@ -48,6 +48,7 @@ function BudgetFunding({ state }) {
   const [error, setError] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [signing, setSigning] = useState(false);
+  const [draft, setDraft] = useState({});
   const signingAttempt = useRef(null);
   const matches = !!prepared && connected && prepared.signer === signer && prepared.vault === signer &&
     prepared.id === budget?.id && budget?.status === 'prepared' && budget.vault === signer && !!budget.payer &&
@@ -59,6 +60,7 @@ function BudgetFunding({ state }) {
     event.preventDefault();
     if (busy || !connected || !signer || !signTransaction) return;
     const { amount, fee_sol, daily_duc } = Object.fromEntries(new FormData(event.currentTarget));
+    setDraft({amount, fee_sol, daily_duc});
     if (!validDuc(amount) || !validDuc(daily_duc) || Number(daily_duc) > Number(amount)) {
       setError('Enter a positive DUC budget and daily cap, each up to 1,000,000 with four decimal places. The cap cannot exceed the budget.');
       return;
@@ -78,29 +80,25 @@ function BudgetFunding({ state }) {
 
   async function sign() {
     if (!matches || !accepted || !signTransaction || busy || signingAttempt.current) return;
+    const resume = state.holdRefresh();
+    if (!resume) return;
     const attempt = {};
     signingAttempt.current = attempt;
     setSigning(true);
     setError('');
     let submitting = false;
     try {
-      const transaction = Transaction.from(Uint8Array.from(atob(prepared.transaction), char => char.charCodeAt(0)));
-      const memo = transaction.instructions.at(-1);
-      if (transaction.feePayer?.toBase58() !== signer || !prepared.policy.includes(budget.payer) ||
-          memo?.programId.toBase58() !== 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr' ||
-          new TextDecoder().decode(memo.data) !== prepared.policy) throw Error();
-      const before = encode(transaction.serializeMessage());
-      const signed = await signTransaction(transaction);
-      if (attempt !== signingAttempt.current || encode(signed.serializeMessage()) !== before || !signed.verifySignatures()) throw Error();
+      const signed = await signFunding(prepared, budget, signer, signTransaction, () => attempt === signingAttempt.current);
       submitting = true;
-      const result = await state.run({ action: 'fund_budget', id: prepared.id, signed: encode(signed.serialize()) },
+      const result = await state.run({ action: 'fund_budget', id: prepared.id, signed },
         'Funding submitted. Wait for confirmation before enabling automatic payments.');
       if (!result) throw Error();
-    } catch {
-      setError(submitting
+    } catch (error) {
+      setError(error instanceof FundingError ? error.message : submitting
         ? 'Funding could not be confirmed. Check the vault and refresh the budget status before retrying.'
-        : 'The vault signature was cancelled or the transaction changed. Prepare a fresh budget to try again.');
+        : 'The wallet could not complete this request. Prepare a new budget to try again.');
     } finally {
+      resume();
       signingAttempt.current = null;
       setSigning(false);
       setPrepared(null);
@@ -121,7 +119,7 @@ function BudgetFunding({ state }) {
       </div>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" disabled={busy || !matches} checked={accepted} onChange={event => setAccepted(event.target.checked)} />
-        <span>I reviewed the vault and destination above. I authorize funding {prepared.amount} DUC and {prepared.fee_sol} SOL with a daily cap of {prepared.daily_duc} DUC. Automatic payments require separate activation.</span>
+        <span>I reviewed the vault debit and destination above. I authorize funding {prepared.amount} DUC and {prepared.fee_sol} SOL with a daily cap of {prepared.daily_duc} DUC. The vault also pays token account rent and up to 0.001 SOL in setup network fees. Automatic payments require separate activation.</span>
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="button" className={action} variant="outline" disabled={busy} onClick={() => setPrepared(null)}>Discard</Button>
@@ -135,7 +133,7 @@ function BudgetFunding({ state }) {
           ['amount', 'Total DUC budget'], ['daily_duc', 'Daily DUC cap (UTC)'], ['fee_sol', 'SOL for fees']
         ].map(([name, label]) => <label key={name} className="min-w-0 text-sm font-semibold">{label}
           <input required type="text" name={name} inputMode="decimal" autoComplete="off" maxLength={12} className={field + ' mt-1'}
-            defaultValue={name === 'fee_sol' ? '0.05' : ''} />
+            defaultValue={draft[name] ?? (name === 'fee_sol' ? '0.05' : '')} />
         </label>)}
       </div>
       <Button type="submit" className={primary} disabled={busy || !connected || !signer || !signTransaction}>Prepare budget</Button>

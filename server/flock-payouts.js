@@ -272,7 +272,7 @@ async function reconcile(pool,chain,b,a) {
     if(!a) {
       if(current.signature!==b.signature || !await recorded(db,'flock.budget_signed',b.id,funding(current))) status='review';
       if(status==='pending') {
-        try { return await chain.broadcastFlock(current.raw_tx); }
+        try { return await chain.broadcastFlock(current.raw_tx,{...current,transaction:current.transaction_data}); }
         catch(err) { if(!permanent(err)) throw err; status='review'; }
       }
       const next=status==='finalized'?'funded':status==='failed'?'failed':'review';

@@ -7,7 +7,8 @@ import {
   createTransferCheckedInstruction, createTransferCheckedWithFeeInstruction, getAccountLen, getExtensionTypes,
   getAccountTypeOfMintType, ExtensionType,
 } from '@solana/spl-token';
-import {grossBonusAmount} from './signup-bonus-vault.js';
+import {grossBonusAmount, verifyLighthouseImmutability} from './signup-bonus-vault.js';
+import {checkFundingMessage, feePolicy, FundingError} from '../shared/flock-funding.js';
 import {bonusDisplay} from './signup-bonus-core.js';
 
 const MAINNET = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
@@ -159,6 +160,7 @@ export function createFlockChain({
       'Vault debit ' + bonusDisplay(gross, ctx.decimals) + ' DUC including ' + bonusDisplay(fee, ctx.decimals) + ' DUC transfer fee.',
       'Fund ' + amount + ' DUC. Daily cap ' + daily_duc + ' DUC including payout transfer fees.',
       'Allocate ' + fee_sol + ' SOL for fees and account rent. Vault pays setup fees and initial token account rent.',
+      feePolicy,
     ].join('\n');
     const block = await rpc.getLatestBlockhash(FINAL);
     const tx = new Transaction({feePayer: ctx.vault, recentBlockhash: block.blockhash}).add(
@@ -170,14 +172,24 @@ export function createFlockChain({
       last_height: block.lastValidBlockHeight};
     return {...result, cipher: seal(key, {...result, id, amount, daily_duc, fee_sol}, ctx, secret())};
   });
-  const signFlockBudget = safe(async ({budget, signed}) => {
+  async function verifyFunding(budget, actual) {
     const ctx = await context();
     unlock(budget, ctx, secret());
-    const actual = signedTransaction(signed);
     const expected = Transaction.from(Buffer.from(budget.transaction, 'base64'));
-    check(actual.feePayer.equals(ctx.vault) && expected.serializeMessage().equals(actual.serializeMessage()),
-      'The wallet changed the Flock budget transaction. Sign the exact prepared message.', 400);
+    check(expected.feePayer.equals(ctx.vault), 'The funding wallet does not match the configured vault.', 400);
+    try { checkFundingMessage(expected, actual); }
+    catch (error) {
+      check(false, error instanceof FundingError ? error.message : 'Invalid Flock budget signature.', 400);
+    }
+    try { await verifyLighthouseImmutability(rpc, actual); }
+    catch { check(false, 'Unable to verify the wallet safety program. Funding blocked.', 503); }
     check(await rpc.getBlockHeight(FINAL) <= Number(budget.last_height), 'Flock budget authorization expired.');
+    await costs(rpc, actual, ctx, true, Number(units(budget.fee_sol, 9)));
+    return expected;
+  }
+  const signFlockBudget = safe(async ({budget, signed}) => {
+    const actual = signedTransaction(signed);
+    await verifyFunding(budget, actual);
     return {signature: bs58.encode(actual.signature), raw: signed};
   });
   const buildFlockPayment = safe(async ({budget, id, wallet, amount}) => {
@@ -217,12 +229,16 @@ export function createFlockChain({
     if (status?.confirmationStatus === FINAL && status.err !== undefined) return status.err === null ? 'finalized' : 'failed';
     return status === null && Number.isSafeInteger(height) && height > Number(lastHeight) ? 'expired' : 'pending';
   });
-  const broadcastFlock = safe(async raw => {
+  const broadcastFlock = safe(async (raw, budget) => {
     const tx = signedTransaction(raw);
-    const last = tx.instructions.at(-1);
-    check(last?.programId.equals(MEMO) && /^openTILL Flock (mainnet budget|payout) /.test(last.data.toString()),
+    // A wallet assertion can follow the memo. Only the authenticated budget
+    // path may use that layout. Always send the exact bytes that were signed.
+    const original = budget ? await verifyFunding(budget, tx) : tx;
+    const last = original.instructions.at(-1);
+    const prefix = budget ? 'openTILL Flock mainnet budget ' + budget.id + '\n' : 'openTILL Flock payout ';
+    check(last?.programId.equals(MEMO) && last.data.toString().startsWith(prefix),
       'Expected a signed Flock transaction.', 400);
-    await mainnet();
+    if (!budget) await mainnet();
     const signature = await rpc.sendRawTransaction(Buffer.from(raw, 'base64'),
       {skipPreflight: false, preflightCommitment: FINAL, maxRetries: 2});
     check(signature === bs58.encode(tx.signature), 'Flock submission could not be verified.', 503);
