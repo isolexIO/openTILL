@@ -72,7 +72,6 @@ export default function SMPFWallet() {
   const ducRequest = useRef(0);
   const ducAddress = useRef('');
   const [ducMeta, setDucMeta] = useState(null);
-  const [dashboardUrl, setDashboardUrl] = useState(createPageUrl('SystemMenu'));
 
   // Receive Modal States
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
@@ -259,8 +258,6 @@ export default function SMPFWallet() {
       }
       setUser(currentUser);
 
-      setDashboardUrl(authDestination(currentUser));
-
       // 2. Load global wallet settings & configurations
       const [settingsList,tokenCatalog] = await Promise.all([
         openTILL.entities.DUCWalletSettings.list().catch(() => []),
@@ -402,14 +399,11 @@ export default function SMPFWallet() {
           <div className="flex items-center gap-3 flex-wrap">
             {user.flock_operator && <Button asChild className="bg-teal-700 hover:bg-teal-800 text-white"><a href="/FlockDashboard">Flock dashboard</a></Button>}
             {isSmpf && <Button onClick={()=>setActiveTab('keys')} className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm">Use on another device</Button>}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => (window.location.href = dashboardUrl)}
-              className="border-white/20 bg-white/5 text-white hover:bg-white/10 text-xs"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5 mr-1.5" /> Dashboard
-            </Button>
+            {!user.flock_operator && (
+              <Button asChild variant="outline" size="sm" className="border-white/20 bg-white/5 text-white hover:bg-white/10 text-xs">
+                <a href={authDestination(user)}><LayoutDashboard className="w-3.5 h-3.5 mr-1.5" /> Dashboard</a>
+              </Button>
+            )}
             <div className="text-right text-xs">
               <span className="text-white/40 block text-[10px] uppercase tracking-wider">Account</span>
               <span className="font-mono text-indigo-300 font-medium break-all">{user.email}</span>

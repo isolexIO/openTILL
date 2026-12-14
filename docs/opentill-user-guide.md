@@ -608,7 +608,7 @@ Only qualifying openTILL PAY, PayPal and MoonPay Commerce records count. Disable
 
 Estimates can change and do not increase your wallet balance automatically. Under **DUC settlement**, **Available for review** shows the unapproved eligible amount. **Approved to date** includes both **Pending payment** and **Paid**. A hold may delay payment while records are checked. Open **SMPF wallet** to see actual holdings.
 
-Check the full **Verified payout wallet** address on your operator dashboard. If the address is missing, open **SMPF Wallet → Balance → Rewards Payout Wallet** and complete the wallet link when offered. Return to the dashboard and check the address again. If it differs from the one you control, contact support before payment.
+Check the full **Verified payout wallet** address on your operator dashboard. If the address is missing, open **SMPF Wallet → Balance → Rewards Payout Wallet** and complete the wallet link when offered. Select **Flock dashboard** in the wallet header and check the address again. If it differs from the one you control, contact support before payment.
 
 Each new amount requires a manual review of processing, refunds, disputes and the verified payout wallet. Optional automatic payments can send approved rewards only when enabled and funded. A separate budget and a daily UTC limit cap transfers, including DUC transfer fees. Payments may wait for available funds, network fees or the next UTC day. There is no guaranteed payout schedule.
 
@@ -616,7 +616,7 @@ Each new amount requires a manual review of processing, refunds, disputes and th
 
 ### Switch wallets and open the full-screen view
 
-Open **Wallet** from your dashboard or system menu. The wallet fills the page; customer members keep their customer sign-in when opening **My wallet**. Use **Dashboard** or **Back to customer portal** to return.
+Open **Wallet** from your dashboard or system menu. The wallet fills the page. When signed in as a node operator, use **Flock dashboard** to return to your nodes. Other accounts use **Dashboard**. Customers opening **My wallet** keep their customer sign-in and can use **Back to customer portal**.
 
 Use the **Connected wallet / SMPF wallet** switch to choose which address you are viewing. Connect Jupiter or Solflare, use Android's mobile wallet connection, or scan the Jupiter connection QR on a computer. A connection QR is different from a Solana Pay payment QR. The address, balances, tokens and receive details follow your selection. Switching views does not move funds or change your login, reward or payout wallet.
 
