@@ -1,11 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MOONPAY_RAMP_RETURN, MOONPAY_RAMP_ASSETS, verifiedRampWallet, rampAvailability, validateRampResponse, validateCustomerRampChallenge} from '../../src/lib/moonpayRamps.js';
+import {MOONPAY_RAMP_RETURN, MOONPAY_RAMP_ASSETS, verifiedRampWallet, rampAvailability, rampWalletState, validateRampResponse, validateCustomerRampChallenge} from '../../src/lib/moonpayRamps.js';
 import {customerRampMessage} from '../../shared/moonpay-ramp-proof.js';
 
 const walletAddress = '6ctYd7DDUv8puUNWRHj1i7xt4xMZc5tPaH2CbsoLSMPF';
 const otherWallet = '8RWipAdJDVsK68ZExHRcJU77smhrnxayT5omWjLYhhtj';
 const hash = 'A'.repeat(43) + '=';
+
+test('SMPF buy and refund panels keep the selected address while awaiting an exact account match', () => {
+  for (const verifiedWallet of [undefined, '', otherWallet, walletAddress.toLowerCase(), walletAddress]) {
+    assert.deepEqual(rampWalletState({walletAddress, verifiedWallet}), {
+      usesSmpf:true, selectedWallet:walletAddress, walletMatches:verifiedWallet === walletAddress
+    });
+  }
+  for (const invalid of ['',null,'wrong']) {
+    assert.deepEqual(rampWalletState({walletAddress:invalid,verifiedWallet:otherWallet}), {
+      usesSmpf:true,selectedWallet:'',walletMatches:false
+    });
+  }
+});
+
+test('the standalone page and customer ownership challenge retain their separate wallet sources', () => {
+  assert.deepEqual(rampWalletState({verifiedWallet:otherWallet}), {
+    usesSmpf:false, selectedWallet:otherWallet, walletMatches:true
+  });
+  assert.deepEqual(rampWalletState({walletAddress,verifiedWallet:otherWallet,customerId:'customer'}), {
+    usesSmpf:true, selectedWallet:walletAddress, walletMatches:true
+  });
+  assert.equal(rampWalletState({customerId:'customer',verifiedWallet:otherWallet}).walletMatches,false);
+});
+
 function prepared({asset = 'USDC', direction = 'buy', environment = 'live'} = {}) {
   const sandbox = environment === 'sandbox';
   const url = new URL(`https://${direction}${sandbox ? '-sandbox' : ''}.moonpay.com/`);

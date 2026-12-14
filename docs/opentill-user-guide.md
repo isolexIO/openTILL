@@ -704,6 +704,8 @@ Choose **Buy** or **Sell**, then an available asset such as SOL or USDC on Solan
 
 ### Review the wallet and finish with MoonPay
 
+In **SMPF Wallet**, MoonPay shows the selected SMPF address for purchases and sale refunds. Compare it with **Your SMPF wallet** at the top of the page. If the account verification points to a different wallet, buying and selling stay paused. Open **Balance → Rewards Payout Wallet** to check the link. Only choose **Connect for Rewards** if you want this address added as a sign-in option and set as your Solana payout wallet. Select **Refresh balance** to recheck the address. You do not need to reset your wallet.
+
 Check the receiving wallet for a purchase or refund wallet for a sale, confirm ownership, choose **Prepare**, then **Continue to MoonPay**. A PIN customer's unlocked SMPF wallet may sign a short-lived ownership message after consent; that proof authorizes no transfer. MoonPay handles its identity checks, eligibility, quotes, fees and available fiat methods.
 
 When selling, follow MoonPay's deposit instructions and send the exact asset on the correct network yourself. The refund wallet in openTILL is not the sale's deposit destination. On return, check MoonPay's result and refresh your wallet. Returning to openTILL does not prove delivery or pay an open order.

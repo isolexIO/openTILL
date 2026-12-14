@@ -570,7 +570,7 @@ export default function SMPFWallet() {
                   </CardContent>
                 </Card>
 
-                <div className="min-w-0 flex lg:col-span-3">{isSmpf ? <ConnectRewardsCard key={viewKey} stretch user={user} solAddress={solAddress} wallet={selectedWallet.localWallet} onLinked={refreshUser} /> : <Card className="flex-1 bg-slate-900 border-white/10 text-white"><CardHeader className="p-4"><CardTitle className="text-base">Your connected wallet</CardTitle></CardHeader><CardContent className="p-4 pt-0 text-sm text-slate-300 space-y-3"><p>View balances, copy your receiving address and check activity here. Use {connectedWallet.name || 'your wallet app'} to send assets or manage its backup.</p><p>Rewards and feature Chip settings remain with your SMPF wallet.</p></CardContent></Card>}</div>
+                <div className="min-w-0 flex lg:col-span-3">{isSmpf ? <ConnectRewardsCard key={viewKey} stretch user={user} solAddress={solAddress} wallet={selectedWallet.localWallet} onLinked={initWallet} /> : <Card className="flex-1 bg-slate-900 border-white/10 text-white"><CardHeader className="p-4"><CardTitle className="text-base">Your connected wallet</CardTitle></CardHeader><CardContent className="p-4 pt-0 text-sm text-slate-300 space-y-3"><p>View balances, copy your receiving address and check activity here. Use {connectedWallet.name || 'your wallet app'} to send assets or manage its backup.</p><p>Rewards and feature Chip settings remain with your SMPF wallet.</p></CardContent></Card>}</div>
 
                 {/* Swap on Jupiter (admin referral link) */}
                 <Card className="min-w-0 flex flex-col lg:col-span-3 bg-gradient-to-br from-indigo-600/20 to-purple-600/10 border-indigo-500/30 text-white">
@@ -680,7 +680,7 @@ export default function SMPFWallet() {
         {isSmpf && <section aria-label="Wallet funding options" className={'grid grid-cols-1 gap-4 items-stretch '+(solAddress && !user?.is_impersonating && !user?.demo_session && (!settings?.default_network || settings.default_network==='mainnet') ? 'lg:grid-cols-2' : '')}>
           <div className="min-w-0 flex"><DucPresaleCard compact /></div>
           {solAddress && !user?.is_impersonating && !user?.demo_session && (!settings?.default_network || settings.default_network==='mainnet') && (
-            <div className="min-w-0 flex"><MoonPayRamps compact walletAddress={solAddress} onBalanceRefresh={async()=>{await Promise.all([refreshDuc(),refreshBalance()]);setTokenRefresh(n=>n+1);}}/></div>
+            <div className="min-w-0 flex"><MoonPayRamps key={viewKey} compact walletAddress={solAddress} onBalanceRefresh={async()=>{await Promise.all([refreshDuc(),refreshBalance()]);setTokenRefresh(n=>n+1);}}/></div>
           )}
         </section>}
         <WalletAdvertisements user={user}/>

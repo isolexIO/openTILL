@@ -13,6 +13,17 @@ export function verifiedRampWallet(data) {
   return data.wallet_address;
 }
 
+// The standalone page uses the account wallet. In a wallet panel the visible
+// address is fixed by the selected wallet, never by a login-wallet fallback.
+export function rampWalletState({walletAddress, verifiedWallet, customerId}) {
+  const usesSmpf = walletAddress !== undefined || !!customerId;
+  const address = usesSmpf ? walletAddress : verifiedWallet;
+  const selectedWallet = typeof address === 'string' && addressPattern.test(address) ? address : '';
+  // The customer portal requires a separate signed challenge during prepare.
+  const walletMatches = !!selectedWallet && (!!customerId || selectedWallet === verifiedWallet);
+  return {usesSmpf, selectedWallet, walletMatches};
+}
+
 export function rampAvailability(status, asset, direction) {
   if (status?.success !== true || status.provider !== 'moonpay_ramps' || status.environment !== 'live' || status.network !== 'solana'
     || !Object.hasOwn(MOONPAY_RAMP_ASSETS, asset) || !['buy', 'sell'].includes(direction) || !Array.isArray(status.assets)) return {ready: false, reason: 'unavailable'};

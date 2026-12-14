@@ -3,10 +3,10 @@
   "scanned_files": 671,
   "excluded_files": 57,
   "translated_components": 526,
-  "static_text_occurrences": 8866,
+  "static_text_occurrences": 8868,
   "static_attribute_occurrences": 634,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8416,
+  "unique_sources": 8418,
   "skipped": {
     "brand_only": 96,
     "code_or_input_content": 25,
@@ -1852,8 +1852,8 @@
     {
       "file": "src/components/payments/MoonPayRamps.jsx",
       "components": 1,
-      "sources": 26,
-      "text_occurrences": 24,
+      "sources": 28,
+      "text_occurrences": 26,
       "attribute_occurrences": 3,
       "skipped": {
         "brand_only": 1,

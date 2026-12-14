@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Gift, Loader2, CheckCircle2, Link2, AlertCircle } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { getWallet } from '@/lib/smpfWalletStore';
+import { selectSmpfBinding } from '@/lib/walletSource';
 import { decryptWallet, b64ToBuf } from '@/lib/smpfCrypto';
 
 export default function ConnectRewardsCard({ user, solAddress, wallet, onLinked, stretch = false }) {
@@ -17,8 +18,9 @@ export default function ConnectRewardsCard({ user, solAddress, wallet, onLinked,
   const [showInput, setShowInput] = useState(false);
   const { toast } = useToast();
 
-  const isBound = !!user?.wallet_address && !!solAddress && user.wallet_address === solAddress;
-  const otherBound = !!user?.wallet_address && !!solAddress && user.wallet_address !== solAddress;
+  const boundAddress = selectSmpfBinding(user);
+  const isBound = !!boundAddress && boundAddress === solAddress;
+  const otherBound = !!boundAddress && !!solAddress && boundAddress !== solAddress;
 
   async function handleConnect() {
     if (!password) {
@@ -77,13 +79,13 @@ export default function ConnectRewardsCard({ user, solAddress, wallet, onLinked,
         {isBound ? (
           <div className="flex items-start gap-2 text-sm">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span className="text-white/90">Connected — $DUC rewards will be sent to this wallet.</span>
+            <span className="text-white/90">This SMPF wallet is linked for $DUC rewards.</span>
           </div>
         ) : otherBound ? (
           <div className="flex items-start gap-2 text-xs">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span className="text-white/80">
-              A different wallet is already linked to your account ({user.wallet_address.slice(0, 6)}…{user.wallet_address.slice(-4)}). Reset your wallet to change it.
+              A different SMPF wallet is linked ({boundAddress.slice(0, 6)}…{boundAddress.slice(-4)}). Restore the linked wallet or contact support before changing it.
             </span>
           </div>
         ) : !wallet ? (
@@ -94,8 +96,9 @@ export default function ConnectRewardsCard({ user, solAddress, wallet, onLinked,
         ) : (
           <>
             <p className="text-[11px] text-white/60">
-              Connect your SMPF wallet to receive $DUC reward payouts. Your wallet address will be linked to your account.
+              Linking adds this SMPF wallet as a sign-in option and sets it as your Solana payout wallet. Check the address before you confirm.
             </p>
+            <p className="break-all font-mono text-xs text-white/90" translate="no">{solAddress}</p>
             {!showInput ? (
               <Button onClick={() => setShowInput(true)} className="w-full bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">
                 <Link2 className="w-3.5 h-3.5 mr-1.5" /> Connect for Rewards
