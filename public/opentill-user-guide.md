@@ -496,7 +496,7 @@ Your dashboard shows only the nodes assigned to your account. **SMPF wallet** us
 
 ### Install the Flock agent from the command line
 
-Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. Use one node per home directory. If you already downloaded the file, open its folder and skip the download. If this host is already enrolled, go straight to the start command.
+Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. Use one node per home directory. To upgrade an enrolled host, stop the old agent, back up the script, download and verify version 1.1.0, then skip enrollment. Start the new script under the same computer account. Keep your existing identity file.
 
 **1. Check Node.js.** Run this before installing the agent.
 
@@ -529,7 +529,7 @@ curl -fsS "https://main.opentill.io/api/flock/agent/download" -o flock-node.mjs
 **3. Check the file.** In the folder containing the download, run the following command. Continue only if it prints `true`. If it prints `false` or an error, check the folder, download the current file and try again.
 
 ```text
-node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === 'b878ccd94102a8c1b245209dfa78b42a7fd15df64c8e3c44f80be2fadb55b850'"
+node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === '1ff1ff57bf94fa613d51c9193b6300fdaa295a06e450cccd8688e915e8df3c12'"
 ```
 
 **4. Enroll once.** On Windows include `node` before the filename. If PowerShell says the file is unrecognized, check that `Test-Path .\flock-node.mjs` returns `True` and type the whole command.
@@ -567,6 +567,30 @@ Look for `Connected as` followed by your assigned hostname. Keep the terminal op
 If you see **Flock connection interrupted. Retrying automatically.** leave the agent running. It retries with the existing identity, waiting up to a minute between attempts. Check your internet connection and outbound HTTPS access to main.opentill.io. If the message persists, contact support with your node name and the time of the interruption. Keep your identity file and enrollment code private. You do not need to enroll again for a temporary interruption.
 
 Keep the enrollment code and `~/.opentill-flock/identity.json` private. Generating another code revokes the previous connection immediately. To replace a node, stop the previous service and retire its revoked identity file before enrolling the replacement. A replacement needs a new check and approval.
+
+### Read your node’s resource usage
+
+Open **Resource usage** on the operator dashboard. With agent 1.1.0, the standard start command shares the agent’s own readings with you and platform administrators.
+
+- **CPU** shows the agent’s recent processor use. 100% means one logical CPU, so the agent can exceed 100%. The first percentage appears after two samples. The chart shows up to 20 recent readings.
+- **Memory** shows the agent’s resident RAM. Its cache holds public data in memory, up to 32 MiB. Cache size is separate from disk space. Uptime measures how long the current agent process has run.
+- **Traffic** counts the JSON exchanged with the coordinator, including connection checks and excluding HTTP headers. The counters restart with a new connection session or coordinator restart. Latency comes from recent successful checks. Older agents can show connection figures without process readings.
+
+**Optional whole-computer readings.** To include total CPU, RAM and disk usage across all applications, stop the running agent and use one of these commands **instead of** the standard start command. The disk reading covers the volume containing your agent identity file. The agent does not send paths, file names or a list of other programs.
+
+PowerShell or Windows CMD
+
+```powershell
+node .\flock-node.mjs --host-stats
+```
+
+Linux or macOS
+
+```sh
+node flock-node.mjs --host-stats
+```
+
+To turn off whole-computer reporting, stop the agent and restart it without `--host-stats`. Only run one copy. The agent samples on the next poll after at least 10 seconds. The visible dashboard refreshes about every 15 seconds. Readings expire after 45 seconds without a new sample. Resource use does not affect node approval, merchant assignments or rewards.
 
 ### Check your node’s activity
 

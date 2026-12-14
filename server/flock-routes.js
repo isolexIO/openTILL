@@ -10,7 +10,7 @@ import { managePayments, processFlockPayments, withPayments } from './flock-payo
 import * as chain from './flock-chain.js';
 import {
   authenticateAgent, autoBalance, effectiveEntry, eligibleMerchant, enroll, issueCode, manageFlock,
-  merchantCard, operatorMembership, overview, proofFor
+  merchantCard, operatorMembership, overview, proofFor, resourceOverview
 } from './flock-store.js';
 
 export {relay};
@@ -36,19 +36,24 @@ agentRoutes.post('/api/flock/agent/poll', throttle(1800), route(async req=>{
   const token=/^Bearer ([\w-]{43})$/.exec(req.get('Authorization')||'')?.[1];
   const node=await authenticateAgent(pool,token,req.body?.version);
   if(controller.signal.aborted) return {type:'idle'};
-  return relay.poll(node.id,node.fingerprint,req.body?.reply,controller.signal,proofFor(pool,node));
+  // Count the JSON exchanged from the agent's point of view, excluding headers.
+  // The agent only reports process and optional aggregate machine statistics.
+  const report={version:node.version,resources:req.body.resources,sent:Buffer.byteLength(JSON.stringify(req.body))};
+  return relay.poll(node.id,node.fingerprint,req.body?.reply,controller.signal,proofFor(pool,node),report);
 }));
 
 // Old clients must refresh. Never exchange the previous operator cookie for an account token.
 agentRoutes.post('/api/flock/operator/:action',(_req,res)=>res.status(410).json({error:'Refresh and sign in to openTILL.'}));
 router.post('/api/functions/getFlockDashboard',requireAuth,throttle(90),route(async req=>{
   const session_id=await operatorSession(pool,req);
+  if(req.body?.action==='resources') return resourceOverview(pool,relay,req,false);
   if(req.body?.action==='code') return issueCode(pool,relay,req);
   if(req.body?.action && req.body.action!=='overview') throw fail(400,'Unknown operator action.');
   const snapshot=await withPayments(pool,await overview(pool,relay,req,false),false);
   return {...snapshot,session_id};
 }));
 router.post('/api/functions/manageFlockNetwork',requireAuth,throttle(90),route(async req=>{
+  if(req.body?.action==='resources') return resourceOverview(pool,relay,req,true);
   if(['prepare_budget','fund_budget','autopay','approve_reward'].includes(req.body?.action)) return managePayments(pool,req,chain);
   if(req.body?.action==='resend_invite') return sendFlockInvite(pool,req,req.body.node_id);
   const result=await manageFlock(pool,relay,req);

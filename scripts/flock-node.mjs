@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// openTILL Flock 1.0.0 · Node.js 22+ · no dependencies or inbound ports.
+// openTILL Flock 1.1.0 · Node.js 22+ · no dependencies or inbound ports.
 // Run "node flock-node.mjs enroll" once, then "node flock-node.mjs" as the same user.
+// The runner reports its own usage. Add --host-stats to include aggregate
+// host CPU, RAM and the volume containing the private identity directory.
 import {createHash} from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import {homedir} from 'node:os';
+import {cpus, freemem, homedir, totalmem} from 'node:os';
 import {isAbsolute, join} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const API = 'https://main.opentill.io/api/flock/agent/';
 const MAX_BODY = 240 * 1024;
 const credential = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
@@ -58,7 +60,7 @@ export function createCache(maxBytes = 32 * 1024 * 1024, maxItems = 4096) {
       entries.delete(key);
     }
   }
-  return function replyTo(job) {
+  function replyTo(job) {
     const {id, type, key, body} = job ?? {};
     if (typeof id !== 'string' || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) {
       throw new Error('Invalid job');
@@ -80,12 +82,94 @@ export function createCache(maxBytes = 32 * 1024 * 1024, maxItems = 4096) {
     used += value.length;
     while (used > maxBytes || entries.size > maxItems) remove(entries.keys().next().value);
     return {id, ok: true};
+  }
+  replyTo.stats = () => ({cache_bytes: used, cache_items: entries.size});
+  return replyTo;
+}
+
+const validCount = n => Number.isSafeInteger(n) && n >= 0;
+const percent = (busy, total) => busy >= 0 && total > 0 && Number.isFinite(busy / total)
+  ? Math.round(10_000 * busy / total) / 100 : null;
+
+function hostTimes(read) {
+  try {
+    const cores = read();
+    let busy = 0, idle = 0;
+    for (const {times} of cores) {
+      busy += times.user + times.nice + times.sys + times.irq;
+      idle += times.idle;
+    }
+    if (cores.length && validCount(busy) && validCount(idle)) return {busy, idle, count: cores.length};
+  } catch { /* CPU counters are unavailable on some hosts. */ }
+}
+
+function resourceSampler(cache, includeHost, {
+  now = () => performance.now(), usage = () => process.cpuUsage(),
+  rss = () => process.memoryUsage.rss(), uptime = () => process.uptime(),
+  readCpus = cpus, freeRam = freemem, totalRam = totalmem, home = homedir, statfs = fs.statfs,
+} = {}) {
+  let previous, previousHost, nextAt = 0, diskRead;
+  async function readDisk() {
+    // Never hold up the tunnel on an unavailable home volume or queue
+    // additional reads behind a stalled one.
+    if (diskRead) return;
+    let timer;
+    try {
+      diskRead = statfs(join(home(), '.opentill-flock'), {bigint:true})
+        .finally(() => { diskRead = undefined; });
+      const stats = await Promise.race([diskRead, new Promise(resolve => { timer = setTimeout(resolve, 100); })]);
+      if (!stats) return;
+      const {blocks, bfree, bsize} = stats;
+      const total = Number(blocks * bsize), used = Number((blocks - bfree) * bsize);
+      if (validCount(total) && total > 0 && validCount(used) && used <= total) return {total, used};
+    } catch { /* Disk figures stay null. */ }
+    finally { clearTimeout(timer); }
+  }
+  async function hostStats() {
+    const ram = totalRam(), free = freeRam();
+    if (!validCount(ram) || !ram || !validCount(free) || free > ram) return;
+    const cpu = hostTimes(readCpus);
+    let cpu_pct = null;
+    if (cpu && previousHost?.count === cpu.count) {
+      const busy = cpu.busy - previousHost.busy, idle = cpu.idle - previousHost.idle;
+      if (idle >= 0) cpu_pct = percent(busy, busy + idle);
+    }
+    previousHost = cpu;
+    const disk = await readDisk();
+    return {cpu_pct, ram_total_bytes: ram, ram_used_bytes: ram - free,
+      disk_total_bytes: disk?.total ?? null, disk_used_bytes: disk?.used ?? null};
+  }
+  return async function sample() {
+    const at = now();
+    if (!Number.isFinite(at) || at < nextAt) return;
+    nextAt = at + 10_000;
+    const rss_bytes = rss(), uptime_s = Math.floor(uptime());
+    if (!validCount(rss_bytes) || !validCount(uptime_s)) return;
+    let cpu_pct = null;
+    try {
+      const {user, system} = usage();
+      const micros = user + system;
+      // Process CPU is relative to one logical CPU, so it can exceed 100%.
+      if (previous && validCount(micros)) cpu_pct = percent(micros - previous.micros, (at - previous.at) * 1000);
+      previous = validCount(micros) ? {micros, at} : undefined;
+    } catch { previous = undefined; }
+    const sample = {cpu_pct, rss_bytes, uptime_s, ...cache.stats()};
+    if (includeHost) {
+      try {
+        const host = await hostStats();
+        if (host) sample.host = host;
+      } catch { /* Runner stats still work if host counters are inaccessible. */ }
+    }
+    // Space transmissions from the end of collection, even after a slow volume read.
+    nextAt = now() + 10_000;
+    return sample;
   };
 }
 
-export async function runNode(config, {fetchImpl = fetch, sleep = wait, log = console.log} = {}) {
+export async function runNode(config, {fetchImpl = fetch, sleep = wait, log = console.log, hostStats = false, metrics} = {}) {
   const {hostname, token} = identity(config);
   const replyTo = createCache();
+  const sample = resourceSampler(replyTo, hostStats === true, metrics);
   let reply, state, failures = 0;
   function report(next, message) {
     if (state !== next) log(message);
@@ -96,6 +180,7 @@ export async function runNode(config, {fetchImpl = fetch, sleep = wait, log = co
     // Let it retry the job if needed, never replay a stale result indefinitely.
     const request = {version: VERSION, reply};
     reply = undefined;
+    try { request.resources = await sample(); } catch { /* Telemetry must never interrupt a reply. */ }
     let pause = 0;
     try {
       const {status, data} = await post(fetchImpl, request, token);
@@ -188,8 +273,8 @@ export async function nodeIdentity(enroll, {home = homedir(), files = fs, fetchI
 async function main(args) {
   if (Number(process.versions.node.split('.')[0]) < 22) throw new OperatorMessage('Install Node.js 22 or later.');
   if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') throw new OperatorMessage('Enable TLS certificate verification first.');
-  if (args.length > 1 || (args.length && args[0] !== 'enroll')) {
-    throw new OperatorMessage('Usage: node flock-node.mjs [enroll]. Never put the enrollment code on the command line.');
+  if (args.length > 1 || (args.length && !['enroll', '--host-stats'].includes(args[0]))) {
+    throw new OperatorMessage('Usage: node flock-node.mjs [enroll | --host-stats]. Never put the enrollment code on the command line.');
   }
   if (args[0] === 'enroll') {
     const config = await nodeIdentity(true, {prompt: async () => {
@@ -198,7 +283,7 @@ async function main(args) {
     }});
     console.log(`Enrolled ${config.hostname}. Start with node flock-node.mjs as this user.`);
   } else {
-    await runNode(await nodeIdentity(false));
+    await runNode(await nodeIdentity(false), {hostStats: args[0] === '--host-stats'});
   }
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Activity, Building2, Check, Coins, Copy, KeyRound, Network, Receipt, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AgentInstall } from '@/components/flock/AgentInstall';
+import NodeResources from '@/components/flock/NodeResources';
 import { useFlock } from '@/components/flock/useFlock';
 import { openTILL } from '@/api/openTILLClient';
 import { flockLogin } from '@/lib/flockOperator';
@@ -144,6 +145,7 @@ export default function FlockDashboard() {
           </dl>
           <RoutingNote />
         </section>
+        <NodeResources node={node} />
         <section aria-label="Lifetime verified activity" className="space-y-3">
           <h2 className="text-lg font-bold">Lifetime verified activity</h2>
           <Metrics items={[

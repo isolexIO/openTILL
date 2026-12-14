@@ -33,7 +33,7 @@ export function AgentInstall({node, enrollmentButton}) {
   const windows=shell!=='unix';
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-bold"><Terminal size={21} aria-hidden="true"/>Install the Flock agent</h2>
+      <h2 id="install-flock" className="flex scroll-mt-28 items-center gap-2 text-lg font-bold"><Terminal size={21} aria-hidden="true"/>Install the Flock agent</h2>
       <div role="group" aria-label="Terminal" className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
         {Object.entries(shellNames).map(([id,name])=><button type="button" key={id} aria-pressed={shell===id}
           onClick={()=>setShell(id)}
@@ -44,7 +44,7 @@ export function AgentInstall({node, enrollmentButton}) {
     <p className={muted+' mt-3'}>Open {shellNames[shell]}{shell==='powershell'?' 5.1 or newer':shell==='unix'?' Terminal':''} in a private folder on the computer that will host this node. Run each command separately. Use the same operating system account every time, with one node per home directory.</p>
     <div key={shell} className="mt-4 space-y-5 text-sm leading-6">
       {node.enrolled && <div className="rounded-lg border border-teal-400 bg-teal-50 p-4 text-teal-950 dark:bg-teal-950 dark:text-teal-100">
-        <strong>Already enrolled.</strong> On the original host, go straight to <a className="font-bold underline" href="#start-flock">Start the agent</a>. Generating another code disconnects the existing runner.
+        <strong>Already enrolled.</strong> If you have agent 1.1.0, go to <a className="font-bold underline" href="#start-flock">Start the agent</a>. To upgrade, stop the previous agent, back up its script, download and verify the new file in step 2 and skip enrollment. Keep your identity file. Generating another code disconnects the existing runner.
       </div>}
       <div>
         <h3 className="font-bold">1. Check Node.js</h3>
@@ -72,8 +72,13 @@ export function AgentInstall({node, enrollmentButton}) {
       </div>
       <div id="start-flock" className="scroll-mt-28">
         <h3 className="font-bold">4. Start the agent</h3>
-        <p className={muted}>After enrollment succeeds, run this command from the same folder. Use it again whenever you restart.</p>
+        <p className={muted}>Run one of these commands from the same folder. By default, your dashboard and Super Admin see the agent’s CPU, memory, cache, uptime and connection statistics.</p>
         <Command label="Start the agent" value={commands.start}/>
+        <details className="mt-3">
+          <summary className="cursor-pointer font-semibold">Also share this computer’s CPU, RAM and disk usage</summary>
+          <p className={muted+' mt-2'}>Use this command instead to include host totals and the usage of the drive holding your identity file. To stop sharing host totals, stop the agent and start it without this option.</p>
+          <Command label="Start with host usage" value={commands.host}/>
+        </details>
         <p className={muted+' mt-2'}>Look for <code translate="no" className="break-all">Connected as {node.hostname}.</code> Keep the terminal open. Ctrl+C stops the agent. Refresh the dashboard and look for <strong>Healthy</strong>. Serving starts after approval, when the node is also <strong>Active</strong>.</p>
       </div>
     </div>

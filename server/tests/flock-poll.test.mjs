@@ -48,9 +48,9 @@ async function fixture(t) {
     server.closeAllConnections();
     await new Promise(resolve=>server.close(resolve));
   });
-  const poll=(reply,signal,credential=token)=>fetch('http://127.0.0.1:'+server.address().port+'/api/flock/agent/poll',{
+  const poll=(reply,signal,credential=token,resources)=>fetch('http://127.0.0.1:'+server.address().port+'/api/flock/agent/poll',{
     method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+credential},
-    body:JSON.stringify({version:'1.0.0',reply})
+    body:JSON.stringify({version:'1.0.0',reply,resources})
   });
   return {state,poll,fingerprint};
 }
@@ -58,7 +58,8 @@ async function fixture(t) {
 test('authenticated HTTP polls complete a node proof and release disconnected long polls',{timeout:8000},async t=>{
   const {state,poll,fingerprint}=await fixture(t);
   const reply=createCache();
-  const put=await poll();
+  const sample={cpu_pct:0.03,rss_bytes:80000,uptime_s:22,cache_bytes:0,cache_items:0};
+  const put=await poll(undefined,undefined,undefined,sample);
   assert.equal(put.status,200);
   const command=await put.json();
   assert.equal(command.type,'put');
@@ -71,6 +72,10 @@ test('authenticated HTTP polls complete a node proof and release disconnected lo
   for(let i=0;i<100 && !relay.live(2,fingerprint);i++)await delay(10);
   assert.equal(state.confirmed,1);
   assert.equal(relay.live(2,fingerprint),true);
+  const usage=relay.resources(2,fingerprint);
+  assert.deepEqual(usage.agent,sample);
+  assert.ok(usage.received_bytes>0 && usage.sent_bytes>0);
+  assert.equal(relay.resources(2,'replaced'),null);
   assert.equal(typeof relay.peers.get(2).wait,'function');
   controller.abort();
   await assert.rejects(pending,{name:'AbortError'});

@@ -246,6 +246,15 @@ export async function autoBalance(pool, relay) {
   return transaction(pool, async db => balance(db, relay, await lock(db), false));
 }
 
+// Refresh only the visible nodes. This read never acquires a policy lock,
+// rebalances merchants or recomputes reward totals.
+export async function resourceOverview(db,relay,req,admin) {
+  requireFlockUser(req,admin);
+  const [rows]=await db.query('SELECT id,token_hash FROM flock_nodes'+(admin?'':' WHERE operator_id=?')+' ORDER BY id',
+    admin?[]:[req.user.id]);
+  return {success:true,nodes:rows.map(row=>({id:row.id,resources:relay.resources(row.id,row.token_hash)}))};
+}
+
 export async function overview(db, relay, req, admin) {
   requireFlockUser(req,admin);
   const snapshot=async conn=>{
@@ -260,6 +269,7 @@ export async function overview(db, relay, req, admin) {
   const totals = await flockTotals(db, rows.map(r=>r.id));
   const nodes = rows.map(r=>({
     id:r.id,hostname:hostname(r.id),status:r.status,enrolled:!!r.token_hash,
+    resources:relay.resources?.(r.id,r.token_hash) ?? null,
     healthy:ownerOK(r) && online(relay,r),last_seen_at:utc(r.last_seen_at),verified_at:utc(r.verified_at),
     version:r.version,home_count:Number(r.home_count),merchant_count:available.get(r.id)?.count||0,temp_count:available.get(r.id)?.temp||0,
     served:Number(r.served),created_at:utc(r.created_at),

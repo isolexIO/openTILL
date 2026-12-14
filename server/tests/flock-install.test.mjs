@@ -14,7 +14,7 @@ test('dashboard and both guide copies pin the served Flock agent and match its a
   assert.equal(createHash('sha256').update(read('scripts/flock-node.mjs')).digest('hex'),runnerSHA256);
   for(const shell of Object.keys(shellNames)){
     const commands=installCommands(shell);
-    for(const key of ['check','download','verify','enroll','start'])assert.ok(blocks.includes(commands[key]),shell+' '+key);
+    for(const key of ['check','download','verify','enroll','start','host'])assert.ok(blocks.includes(commands[key]),shell+' '+key);
     assert.ok(guide.includes(commands.runtime));
     assert.ok(commands.download.includes(downloadURL));
     assert.ok(commands.verify.includes(runnerSHA256));
@@ -23,11 +23,12 @@ test('dashboard and both guide copies pin the served Flock agent and match its a
 
 test('download, enrollment and start are separate, with explicit Node invocation in Windows shells',()=>{
   for(const shell of ['powershell','cmd','unix']){
-    const {check,enroll,start,download,verify}=installCommands(shell);
+    const {check,enroll,start,host,download,verify}=installCommands(shell);
     assert.equal(check,'node --version');
     assert.equal(start,shell==='unix'?'node flock-node.mjs':'node .\\flock-node.mjs');
     assert.equal(enroll,start+' enroll');
-    for(const line of [enroll,start,download,verify])assert.doesNotMatch(line,/\r|\n|\||identity\.json|--code|\bsudo\b/);
+    assert.equal(host,start+' --host-stats');
+    for(const line of [enroll,start,host,download,verify])assert.doesNotMatch(line,/\r|\n|\||identity\.json|--code|\bsudo\b/);
   }
   assert.match(installCommands('powershell').download,/^Invoke-WebRequest -UseBasicParsing/);
   assert.match(installCommands('cmd').download,/^curl\.exe /);

@@ -14,10 +14,12 @@ export function useFlock({ admin = false } = {}) {
   const operatorSession = useRef(null);
   const account = useRef(token);
   const request = useRef(null);
+  const revision = useRef(0);
   const hold = useRef(null);
   function holdRefresh() {
     if (request.current || hold.current || !checkSession()) return null;
     const id = {};
+    revision.current++;
     hold.current = id;
     setBusy(true);
     setNotice('');
@@ -43,6 +45,7 @@ export function useFlock({ admin = false } = {}) {
   const run = useCallback(async (payload, message = '') => {
     if (request.current || (hold.current && payload?.action !== 'fund_budget') || !checkSession()) return;
     const id = {};
+    revision.current++;
     request.current = id;
     const current = () => request.current === id && checkSession();
     setBusy(true);
@@ -90,6 +93,55 @@ export function useFlock({ admin = false } = {}) {
       }
     }
   }, [admin, checkSession, name]);
+
+  // Read counters alone between full refreshes. Never replace account,
+  // approval or funding data with a telemetry response.
+  const loaded = !!snapshot;
+  useEffect(() => {
+    if (!loaded) return;
+    let active = true;
+    let reading = false;
+    async function refreshResources() {
+      if (reading || document.visibilityState !== 'visible' || request.current || hold.current || !checkSession()) return;
+      const started = revision.current;
+      const current = () => active && revision.current === started && checkSession();
+      reading = true;
+      let timer;
+      try {
+        const { data } = await Promise.race([
+          openTILL.functions.invoke(name, {action:'resources'}),
+          new Promise((_,reject) => { timer = setTimeout(() => reject(Error()), 10_000); })
+        ]);
+        if (!current()) return;
+        if (!data?.success || !Array.isArray(data.nodes)) throw Error();
+        const byId = new Map(data.nodes.map(node => [node.id,node.resources]));
+        setSnapshot(previous => previous && ({ ...previous,
+          nodes: previous.nodes.map(node => ({ ...node,resources:byId.get(node.id) ?? null }))
+        }));
+      } catch (failure) {
+        if (!current()) return;
+        if ([401,403].includes(failure?.status)) {
+          setSnapshot(null);
+          setError('Sign in again to check your Flock access.');
+          if (!admin && failure.status === 401) window.location.replace(flockLogin);
+          return;
+        }
+        setSnapshot(previous => previous && ({ ...previous,
+          nodes:previous.nodes.map(node => ({...node,resources:null}))
+        }));
+      } finally {
+        clearTimeout(timer);
+        reading = false;
+      }
+    }
+    const timer = setInterval(refreshResources,15_000);
+    document.addEventListener('visibilitychange',refreshResources);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',refreshResources);
+    };
+  }, [admin, checkSession, loaded, name]);
 
   useEffect(() => {
     run();

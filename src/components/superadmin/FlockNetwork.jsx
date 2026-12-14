@@ -3,6 +3,7 @@ import { Building2, Coins, Mail, Network, Plus, Receipt, Shuffle } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { useFlock } from '@/components/flock/useFlock';
 import FlockBudget from '@/components/flock/FlockBudget';
+import NodeResources from '@/components/flock/NodeResources';
 import {
   action, dateTime, dollars, ErrorNotice, field, FlockDialog, FlockHeader,
   Metrics, muted, NodeEntry, NodeStatus, number, panel, primary, RateNote, RoutingNote
@@ -128,6 +129,7 @@ function NodeTable({ nodes, onReview, busy }) {
         <div role="row" className={'hidden gap-3 bg-slate-50 px-5 py-3 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-300 xl:grid ' + columns}>
           {['Node entry / Operator', 'Status / Last contact', 'Merchants / Menus', 'Transactions / Net USD', 'Est. DUC', 'Action'].map(label =>
             <span key={label} role="columnheader">{label}</span>)}
+          <span role="columnheader" className="sr-only">Resource usage</span>
         </div>
         {nodes.map(node => {
           const active = node.status === 'active';
@@ -163,6 +165,9 @@ function NodeTable({ nodes, onReview, busy }) {
                   payload: { action: 'status', node_id: node.id, status: active ? 'paused' : 'active' },
                   message: active ? 'Node paused.' : 'Node activated.'
                 })}>{label}</Button>
+            </div>
+            <div role="cell" className={cell + ' col-span-full'}>
+              <NodeResources node={node} compact />
             </div>
           </div>;
         })}

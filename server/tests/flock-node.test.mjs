@@ -7,7 +7,8 @@ import {createCache, nodeIdentity, readCode, runNode} from '../../scripts/flock-
 
 const code = 'a-_'.padEnd(43, 'A');
 const config = {hostname: 'node2.opentill.io', token: 'b-_'.padEnd(43, 'B')};
-const version = '1.0.0';
+const version = '1.1.0';
+const initial = {cpu_pct:null, rss_bytes:1000, uptime_s:1, cache_bytes:0, cache_items:0};
 const put = body => ({
   id: randomUUID(), type: 'put', body, key: createHash('sha256').update(body).digest('hex'),
 });
@@ -58,17 +59,21 @@ function checkRequest(request, route) {
   assert.ok(request.signal instanceof AbortSignal);
 }
 
-async function scenario(...sequence) {
+const scenario = (...sequence) => simulate({}, ...sequence);
+
+async function simulate({hostStats = false, metrics = {}, identity = config}, ...sequence) {
   const requests = [], logs = [], delays = [];
   const fetchImpl = async (url, options) => {
     requests.push({url, ...options});
-    const next = sequence.shift() ?? 401;
+    let next = sequence.shift() ?? 401;
+    if (typeof next === 'function') next = next();
     if (next instanceof Error) throw next;
     if (next instanceof Response) return next;
     return typeof next === 'number' ? new Response(config.token, {status: next}) : Response.json(next);
   };
-  await assert.rejects(runNode(config, {
+  await assert.rejects(runNode(identity, {
     fetchImpl, sleep: async ms => delays.push(ms), log: message => logs.push(message),
+    hostStats, metrics:{now:() => 0, usage:() => ({user:0, system:0}), rss:() => 1000, uptime:() => 1.9, ...metrics},
   }), error => error.message.includes('authorization ended') && !error.message.includes(config.token));
   for (const request of requests) {
     checkRequest(request, 'poll');
@@ -169,6 +174,7 @@ test('LRU bounds both bytes and entry count and accounts for repeated puts', () 
     assert.equal(reply(get(b)).ok, false);
     assert.equal(reply(get(a)).body, a.body);
     assert.equal(reply(get(c)).body, c.body);
+    assert.deepEqual(reply.stats(), {cache_bytes:8, cache_items:2});
   }
 });
 
@@ -177,7 +183,7 @@ test('authenticated polling posts one reply per task and sends body only for a c
   const miss = get(job), hit = get(job);
   const {payloads, logs} = await scenario(miss, job, hit, idle, 403, idle);
   assert.deepEqual(payloads, [
-    {version}, {version, reply: {id: miss.id, ok: false}},
+    {version, resources:initial}, {version, reply: {id: miss.id, ok: false}},
     {version, reply: {id: job.id, ok: true}}, {version, reply: {id: hit.id, ok: true, body: job.body}},
     {version},
   ]);
@@ -188,7 +194,7 @@ test('authenticated polling posts one reply per task and sends body only for a c
 test('lost replies are never repeated, a pause backs off, and revocation stops immediately', async () => {
   const job = put('{}');
   const {payloads, delays} = await scenario(job, new Error(config.token), 409, idle, 401, idle);
-  assert.deepEqual(payloads, [{version}, {version, reply: {id: job.id, ok: true}}, {version}, {version}, {version}]);
+  assert.deepEqual(payloads, [{version, resources:initial}, {version, reply: {id: job.id, ok: true}}, {version}, {version}, {version}]);
   assert.deepEqual(delays, [1000, 30_000, 250]);
 });
 
@@ -196,4 +202,99 @@ test('HTTP, parse, size and transport failures back off with a cap and reset on 
   const oversized = new Response(JSON.stringify({...idle, padding: 'a'.repeat(500 * 1024)}));
   const {delays} = await scenario(503, oversized, new Response('invalid'), {}, ...Array(5).fill(500), idle, 429);
   assert.deepEqual(delays, [1000, 2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000, 250, 1000]);
+});
+
+test('default telemetry counts process CPU and exact cache bytes only on regular polls at least ten seconds apart', async () => {
+  let at = 0, cpuReads = 0, hostReads = 0;
+  const forbidden = () => { hostReads++; throw Error(config.token); };
+  const job = put('"é"');
+  const options = {
+    // Neither the identity file nor a coordinator response can enable host telemetry.
+    identity:{...config, hostStats:true, host:{enabled:true}},
+    metrics:{
+      now:() => at, uptime:() => at / 1000 + 1.9, rss:() => 1000 + at,
+      usage:() => { cpuReads++; return {user:300 + at * 1000, system:200 + Math.round(at * 123.456)}; },
+      home:forbidden, readCpus:forbidden, freeRam:forbidden, totalRam:forbidden, statfs:forbidden,
+    },
+  };
+  const {payloads} = await simulate(options,
+    () => { at = 9999; return {...idle, hostStats:true}; },
+    () => { at = 10000; return job; },
+    () => { at = 19999; return get(job); },
+    () => { at = 26100; return idle; });
+  assert.equal(hostReads,0);
+  assert.equal(cpuReads,3);
+  assert.equal(payloads.length,5);
+  assert.deepEqual(payloads[0],{version,resources:initial});
+  assert.deepEqual(payloads[1],{version});
+  assert.deepEqual(payloads[2],{version,reply:{id:job.id,ok:true},
+    resources:{cpu_pct:112.35,rss_bytes:11000,uptime_s:11,cache_items:1,cache_bytes:4}});
+  assert.ok(!('resources' in payloads[3]) && payloads[3].reply.body === job.body);
+  assert.deepEqual(payloads[4],{version,resources:{cpu_pct:112.35,rss_bytes:27100,uptime_s:28,cache_items:1,cache_bytes:4}});
+});
+
+test('host opt-in reports only aggregate deltas, memory and identity-volume use, excluding identifying data', async () => {
+  let at = 0;
+  const volumes = [];
+  const metrics = {
+    now:() => at, home:() => home,
+    readCpus:() => [
+      {model:config.token,speed:100,times:{user:10+at/2,nice:5,sys:0,idle:10+at/2,irq:0}},
+      {model:code,speed:200,times:{user:15,nice:at/10,sys:at/5,idle:5+at/2,irq:at/5}},
+    ],
+    totalRam:() => 8192, freeRam:() => 2048,
+    statfs:async (path, options) => {
+      volumes.push({path, options});
+      return {bsize:4096n, blocks:1000n, bfree:300n, bavail:100n, label:code};
+    },
+  };
+  const {payloads, logs} = await simulate({hostStats:true, metrics},
+    () => { at = 5000; return idle; },
+    () => { at = 10000; return idle; });
+  const host = {cpu_pct:null, ram_total_bytes:8192, ram_used_bytes:6144, disk_total_bytes:4096000, disk_used_bytes:2867200};
+  assert.deepEqual(payloads, [
+    {version,resources:{...initial,host}}, {version},
+    {version,resources:{...initial,cpu_pct:0,host:{...host,cpu_pct:50}}},
+  ]);
+  assert.deepEqual(volumes, Array(2).fill({path:dir,options:{bigint:true}}));
+  assert.ok(!JSON.stringify([payloads,logs]).includes(home));
+});
+
+test('inaccessible host and runner counters never interrupt a job or leak diagnostics', async () => {
+  let at = 0;
+  const fail = () => { throw Error(config.token); };
+  const job = put('{"shop":"test"}');
+  const metrics = {
+    now:() => at, home:() => home, readCpus:fail, usage:fail,
+    totalRam:() => at === 10000 ? fail() : 1000, freeRam:() => 300,
+    statfs:async () => fail(), rss:() => at === 20000 ? fail() : 1000,
+  };
+  const {payloads,logs,delays} = await simulate({hostStats:true,metrics},
+    () => { at = 10000; return job; },
+    () => { at = 20000; return get(job); },
+    () => { at = 30000; return idle; });
+  const host = {cpu_pct:null,ram_total_bytes:1000,ram_used_bytes:700,disk_total_bytes:null,disk_used_bytes:null};
+  const populated = {...initial,cache_bytes:Buffer.byteLength(job.body),cache_items:1};
+  assert.deepEqual(payloads[0].resources,{...initial,host});
+  assert.deepEqual(payloads[1],{version,reply:{id:job.id,ok:true},resources:populated});
+  assert.ok(!('resources' in payloads[2]) && payloads[2].reply.body === job.body);
+  assert.deepEqual(payloads[3].resources,{...populated,host});
+  assert.deepEqual(delays,[250]);
+  assert.equal(logs.length,1);
+});
+
+test('counter resets and inaccessible or unrepresentable volume totals never become negative or unsafe values', async () => {
+  let at = 0;
+  const metrics = {
+    now:() => at, home:() => home,
+    usage:() => ({user:10000-at,system:0}),
+    readCpus:() => [{times:{user:10000-at, nice:0, sys:0, idle:10000, irq:0}}],
+    totalRam:() => 4096, freeRam:() => 100,
+    statfs:async () => ({blocks:at ? 2n : 2n**60n, bfree:5n, bsize:4096n}),
+  };
+  const {payloads} = await simulate({hostStats:true,metrics}, () => { at = 10000; return idle; });
+  for (const {resources} of payloads) {
+    assert.equal(resources.cpu_pct,null);
+    assert.deepEqual(resources.host,{cpu_pct:null,ram_total_bytes:4096,ram_used_bytes:3996,disk_total_bytes:null,disk_used_bytes:null});
+  }
 });

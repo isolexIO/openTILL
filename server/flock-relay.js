@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { trackPoll, usageView } from './flock-resources.js';
 
 export const digest = value => createHash('sha256').update(value).digest('hex');
 const maxBytes = 240 * 1024;
@@ -9,6 +10,7 @@ export class FlockRelay {
   constructor(probe) { this.probe = probe; }
   peers = new Map();
   latency(id) { return this.peers.get(id)?.rtt ?? Infinity; }
+  resources(id, fingerprint) { return usageView(this.peers.get(id), fingerprint); }
 
   close(id) {
     const peer = this.peers.get(id);
@@ -51,7 +53,7 @@ export class FlockRelay {
     }
   }
 
-  async poll(id, fingerprint, reply, signal, verify) {
+  async poll(id, fingerprint, reply, signal, verify, report) {
     let peer = this.peers.get(id);
     if (!peer || peer.fingerprint !== fingerprint) {
       this.close(id);
@@ -59,6 +61,7 @@ export class FlockRelay {
       this.peers.set(id, peer);
     }
     peer.seen = Date.now();
+    const usage = trackPoll(peer,report);
     if (reply && typeof reply.id === 'string') {
       const job = peer.jobs.get(reply.id);
       if (job?.sent) {
@@ -79,6 +82,7 @@ export class FlockRelay {
         clearTimeout(timer);
         signal?.removeEventListener('abort', cancel);
         if (peer.wait === finish) peer.wait = null;
+        if (!signal?.aborted) usage.received += Buffer.byteLength(JSON.stringify(value));
         resolve(value);
       };
       const timer = setTimeout(cancel, 14000);
