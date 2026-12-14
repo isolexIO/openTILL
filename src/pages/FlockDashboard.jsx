@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Activity, Building2, Check, Coins, Copy, Download, KeyRound, Network, Receipt, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFlock } from '@/components/flock/useFlock';
+import { operatorRequest } from '@/lib/flockOperator';
 import {
   action, dateTime, dollars, ErrorNotice, field, FlockDialog, FlockHeader,
   Metrics, muted, NodeEntry, NodeStatus, number, panel, primary, RateNote, RewardTotals, RoutingNote
@@ -95,6 +96,18 @@ function Setup({ node, state }) {
 
 export default function FlockDashboard() {
   const state = useFlock();
+  const [leaving,setLeaving]=useState(false);
+  const [logoutError,setLogoutError]=useState('');
+  async function signOut(){
+    setLeaving(true);
+    try {
+      await operatorRequest('logout');
+      window.location.replace('/FlockLogin');
+    } catch {
+      setLogoutError('Operator sign-out failed. Check your connection and try again.');
+      setLeaving(false);
+    }
+  }
   const { snapshot, refresh, busy, error } = state;
   const [selection, setSelection] = useState(() => Number(new URLSearchParams(window.location.search).get('node')) || null);
   const node = snapshot?.nodes.find(item => item.id === selection) || snapshot?.nodes[0];
@@ -102,9 +115,12 @@ export default function FlockDashboard() {
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 sm:py-10">
     <div className="mx-auto max-w-6xl space-y-5">
       <FlockHeader title="Operator dashboard" subtitle="Run your menu node, check its connection and review verified activity." onRefresh={refresh} busy={busy}>
-        <Button asChild className={action + ' bg-cyan-200 text-slate-950 hover:bg-cyan-100'}><a href="/SMPFWallet"><Wallet /> SMPF wallet</a></Button>
+        {snapshot && <Button asChild className={action + ' bg-cyan-200 text-slate-950 hover:bg-cyan-100'}><a href="/SMPFWallet"><Wallet /> SMPF wallet</a></Button>}
+        <Button type="button" className={action + ' bg-white text-slate-900 hover:bg-slate-100'} disabled={leaving} onClick={signOut}>Sign out of Flock</Button>
       </FlockHeader>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {snapshot && <p className={muted}>SMPF wallet opens in your regular openTILL account. Check the wallet address before making a transfer.</p>}
+      {logoutError && <ErrorNotice>{logoutError}</ErrorNotice>}
+      {error && <ErrorNotice>{error} <a className="underline" href="/FlockLogin">Operator sign-in</a></ErrorNotice>}
       {!snapshot && busy && <p role="status">Checking your nodes…</p>}
       {snapshot && !node && <section className={panel + ' p-6 text-center sm:p-10'}>
         <Network className="mx-auto mb-3 h-8 w-8 text-blue-600" />

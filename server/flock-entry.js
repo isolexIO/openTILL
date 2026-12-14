@@ -6,8 +6,8 @@ const merchantRoles = new Set(['merchant','merchant_admin','merchant_owner','mer
   'manager','staff','employee','cashier','kitchen','delivery','driver']);
 const denied = () => fail(401,'Merchant session has changed. Sign in again on main.opentill.io.');
 const central = 'https://main.opentill.io';
-const authScreen = /^\/(?:login|signup|signin|register|walletSignup|merchantactivate|merchantonboarding|builderonboarding|dealeronboarding|dealerlogin|emaillogin|pinlogin|walletloginpage|customerportal|activate|invite|invitation|magiclogin|resetpassword|smpfwalletonboarding)\/*$/i;
-const authEndpoint = /^\/api\/(?:wallet\/(?:challenge|verify)|functions\/customerAuth|public\/merchants\/register|auth\/(?:login|register|activate|google))\/*$/i;
+const authScreen = /^\/(?:flocklogin|flockdashboard|login|signup|signin|register|walletSignup|merchantactivate|merchantonboarding|builderonboarding|dealeronboarding|dealerlogin|emaillogin|pinlogin|walletloginpage|customerportal|activate|invite|invitation|magiclogin|resetpassword|smpfwalletonboarding)\/*$/i;
+const authEndpoint = /^\/api\/(?:flock\/operator\/(?:challenge|verify|dashboard|logout)|wallet\/(?:challenge|verify)|functions\/customerAuth|public\/merchants\/register|auth\/(?:login|register|activate|google))\/*$/i;
 
 // Production runs behind the local Apache proxy. Only the last proxy-added host
 // is authoritative, never the first forwarded value, URL parameters or profile.

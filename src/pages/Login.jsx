@@ -12,6 +12,7 @@ export default function Login(){
    <div className="flex flex-wrap justify-center gap-x-5 text-sm font-semibold text-emerald-300">
     <a className="inline-flex min-h-12 items-center underline underline-offset-4" href="/CustomerPortal">Customer PIN sign-in</a>
     <a className="inline-flex min-h-12 items-center underline underline-offset-4" href="/posdemo">Try the POS demo</a>
+    <a className="inline-flex min-h-12 items-center text-cyan-200 underline underline-offset-4" href="https://main.opentill.io/FlockLogin">Flock operator sign-in</a>
    </div>
   </div>
  </main>;

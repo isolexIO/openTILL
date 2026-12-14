@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bird, Check, ChevronDown, Server, ShieldCheck, Wallet } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
+const operatorLogin = 'https://main.opentill.io/FlockLogin';
 const invite = 'mailto:jason@opentill.io?subject=' + encodeURIComponent('Request an openTILL Flock invitation') +
   '&body=' + encodeURIComponent('I’d like to host a storefront node.\n\nMy openTILL account email is\nMy hosting region is\nMy planned hosting setup is\n');
 const format = n => Number(n).toLocaleString(undefined, { maximumFractionDigits: 4 });
 const steps = [
   [Server, 'Bring a host', 'Use a computer or VPS you control with Node.js 22 or newer and a reliable internet connection. Your node connects out over HTTPS. No incoming ports are needed.'],
-  [ShieldCheck, 'Pass the hosting check', 'Once invited, enroll from your operator dashboard. openTILL checks that your node keeps and returns the correct public storefront data before it can take on merchants.'],
+  [ShieldCheck, 'Pass the hosting check', 'Use the linked wallet of your invited account to sign in as an operator. Get an enrollment code from your dashboard. openTILL checks that your node returns the correct public storefront data before assigning merchants.'],
   [Wallet, 'Track your DUC', 'Check your home and temporary merchant counts, verified activity and eligible volume. Follow approved rewards through to payment in your verified wallet.']
 ];
 
@@ -61,9 +62,10 @@ export default function Flock() {
           <h1 className="text-[clamp(2.6rem,5.35vw,5.3rem)] font-black leading-[1.02] tracking-[-0.045em]">Birds of a<br/>feather ... <br/><span className="text-cyan-200">right!?</span></h1>
           <p className="mt-5 max-w-md text-lg leading-7 text-slate-100">Host a storefront node for openTILL merchants and earn DUC for verified service as their customers pay.</p>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 font-bold text-slate-950 hover:bg-white" href={user?.flock_operator?'/FlockDashboard':'#join'}>
-              {user?.flock_operator?'Operator dashboard':'Join the flock'}<ArrowRight className="h-5 w-5" aria-hidden="true" />
+            <a className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-cyan-200 px-5 py-3 font-bold text-slate-950 hover:bg-white" href={user?.flock_operator ? operatorLogin : '#join'}>
+              {user?.flock_operator ? 'Operator sign-in' : 'Join the flock'}<ArrowRight className="h-5 w-5" aria-hidden="true" />
             </a>
+            {!user?.flock_operator && <a href={operatorLogin} className="inline-flex min-h-12 items-center gap-1 font-semibold text-white hover:text-cyan-200">Operator sign-in <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>}
             <a href="#rewards" className="inline-flex min-h-12 items-center gap-1 font-semibold text-white hover:text-cyan-200">Explore rewards <ChevronDown className="h-4 w-4" /></a>
           </div>
         </div>
@@ -93,7 +95,7 @@ export default function Flock() {
           <p className="mt-4 leading-7 text-slate-700">Flock is opening by invitation. Email us your openTILL account email, hosting region and a short description of the computer you’ll run. Keep passwords, enrollment codes and wallet recovery phrases private.</p>
           <div className="mt-6 flex flex-wrap items-center gap-5"><a href={invite} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-slate-950 px-5 font-semibold text-white hover:bg-teal-800">Request an invitation <ArrowUpRight className="h-5 w-5"/></a>
             <a href="/UserGuide" className="font-semibold text-teal-800 underline underline-offset-4">Read the User Guide</a></div>
-          <p className="mt-4 text-sm text-slate-600">Already invited? <a href={user?'/FlockDashboard':'https://main.opentill.io/Login'} className="font-semibold text-teal-800 underline underline-offset-4">{user?'Open your dashboard':'Sign in with your wallet'}</a></p>
+          <p className="mt-4 text-sm leading-6 text-slate-600">Already assigned a node? Use <a href={operatorLogin} className="font-semibold text-teal-800 underline underline-offset-4">Flock operator sign-in</a> with the wallet linked to your invited account, even if the email hasn’t arrived. Get your enrollment code from the operator dashboard.</p>
         </div>
         <ul className="space-y-5 rounded-2xl bg-slate-50 p-6 md:p-8">
           {['Eligible merchants join healthy nodes with the lightest load. Each node can serve up to 100 merchants.', 'Your dashboard shows aggregate activity. Customer records, payment details and staff PINs stay with openTILL.', 'You cover your own hosting costs. Running a node requires no DUC deposit.'].map(line=><li key={line} className="flex gap-3 leading-7 text-slate-700"><Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-teal-700"/>{line}</li>)}

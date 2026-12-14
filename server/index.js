@@ -59,6 +59,7 @@ import flockRoutes,{agentRoutes,currentAccount,hostedMerchantCard,startFlock} fr
 import {initializeFlock} from './flock-store.js';
 import {mainAuthentication, merchantRouting} from './flock-entry.js';
 import {initializeFlockPayments} from './flock-payouts.js';
+import {initializeFlockInvitations} from './flock-invitations.js';
 import uiTranslationRoutes from './ui-translation-routes.js';
 import featurePagesRoutes,{initializeFeaturePages,getPublicFeaturePages} from './feature-pages-routes.js';
 import taxRoutes,{initializeTaxForms} from './tax-routes.js';
@@ -1084,6 +1085,7 @@ app.use((err, _req, res, _next) => {
 await initializeDatabase();
 await initializeFlock(pool);
 await initializeFlockPayments(pool);
+await initializeFlockInvitations(pool);
 await initializeSecurityMonitor();
 await initializePaymentAvailability();
 await initializeCardGateways();

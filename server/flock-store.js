@@ -322,7 +322,7 @@ export async function manageFlock(pool, relay, req) {
       await refreshRoutes(db,relay);
     } else throw fail(400,'Unknown network action.');
     await audit(db,req,'flock.'+action,'Flock',String(recordId),details);
-    return {success:true,...(action==='create' && {hostname:hostname(recordId)}),...(action==='rebalance' && details)};
+    return {success:true,...(action==='create' && {hostname:hostname(recordId),node_id:recordId}),...(action==='rebalance' && details)};
   });
   if(action==='status' && body.status==='paused') relay.close(id);
   return result;

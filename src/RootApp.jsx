@@ -8,6 +8,8 @@ import MainAuthRedirect from './components/auth/MainAuthRedirect';
 
 const AccountApp = lazy(() => import('./App'));
 const POSDemo = lazy(() => import('./pages/POSDemo'));
+const FlockLogin = lazy(() => import('./pages/FlockLogin'));
+const FlockDashboard = lazy(() => import('./pages/FlockDashboard'));
 
 function ReferralEntry() {
   const location = useLocation();
@@ -26,6 +28,8 @@ function SiteRoutes() {
       <Routes>
         {/* Public preview never mounts authentication, live POS, wallets or merchant providers. */}
         <Route path="/posdemo" element={<POSDemo />} />
+        <Route path="/FlockLogin" element={<FlockLogin />} />
+        <Route path="/FlockDashboard" element={<FlockDashboard />} />
         <Route path="*" element={<AccountApp />} />
       </Routes>
     </Suspense>

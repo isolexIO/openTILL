@@ -42,7 +42,9 @@ test('Flock explains central account access, standby routing and reviewed paymen
     }
     assert.doesNotMatch(source, /one-time ticket|HTTPS gateway|manageFlockNetwork|fund_budget|prepare_budget|approve_reward|Super Admin|Review and sign in wallet/i);
   }
-  assert.match(landing,/https:\/\/main\.opentill\.io\/Login/);
+  assert.match(landing,/https:\/\/main\.opentill\.io\/FlockLogin/);
+  assert.match(text,/https:\/\/main\.opentill\.io\/FlockLogin/);
+  assert.match(text,/Sign out of Flock/);
   assert.match(text,/Verified payout wallet/);
   for (const phrase of ['no second wallet signature', 'returns automatically', 'Temporary coverage',
     'Available for review', 'Approved to date', 'Pending payment', 'partial refund']) assert.ok(text.includes(phrase), phrase);

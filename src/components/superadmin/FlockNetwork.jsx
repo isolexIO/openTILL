@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Building2, Coins, Network, Plus, Receipt, Shuffle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Building2, Coins, Mail, Network, Plus, Receipt, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFlock } from '@/components/flock/useFlock';
 import FlockBudget from '@/components/flock/FlockBudget';
@@ -12,6 +12,58 @@ const eligible = node => node.status === 'active' && node.enrolled && node.healt
 const hasCapacity = node => eligible(node) && Math.max(node.home_count ?? 0, node.merchant_count) < 100;
 const cell = 'min-w-0 [overflow-wrap:anywhere]';
 const mobileLabel = 'block text-xs text-slate-500 dark:text-slate-400 xl:hidden';
+const invitationStates = {
+  unsent: ['No invitation sent', 'Use Send invitation to email sign-in instructions.'],
+  accepted: ['Accepted by mail server', 'The mail server accepted the invitation. Inbox delivery is unconfirmed.'],
+  failed: ['Invitation failed', 'The invitation email failed. Check the operator email and choose Resend invitation.'],
+  pending: ['Invitation pending', 'The invitation is still being sent. Refresh to check its status.'],
+  unknown: ['Invitation status unknown', 'Email status is unknown. Check with the operator before resending.']
+};
+
+function NetworkNotice({ notice }) {
+  const invite = typeof notice === 'object';
+  const warning = invite && notice.invitation !== 'accepted';
+  const style = warning ? 'bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100'
+    : 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100';
+  return <p role="status" className={'rounded-xl p-4 text-sm font-medium ' + style}>
+    {invite ? <>
+      <span translate="no">{notice.hostname || 'Node'}</span>{notice.created ? ' created. ' : ' · '}
+      {(invitationStates[notice.invitation] || invitationStates.unknown)[1]}
+    </> : notice}
+  </p>;
+}
+
+function Invitation({ node, busy, onReview }) {
+  const status = node.invitation_status || 'unsent';
+  const [coolingDown, setCoolingDown] = useState(false);
+  useEffect(() => {
+    const cooldown = 5 * 60_000;
+    const remaining = Math.min(cooldown, Date.parse(node.invitation_at) + cooldown - Date.now());
+    setCoolingDown(remaining > 0);
+    if (remaining > 0) {
+      const timer = setTimeout(() => setCoolingDown(false), remaining);
+      return () => clearTimeout(timer);
+    }
+  }, [node.invitation_at]);
+  const label = status === 'unsent' ? 'Send invitation' : 'Resend invitation';
+  const color = status === 'accepted' ? 'text-emerald-800 dark:text-emerald-300'
+    : status === 'failed' ? 'text-red-700 dark:text-red-300' : 'text-amber-800 dark:text-amber-300';
+  return <div className="mt-2">
+    <p className={'text-xs font-semibold ' + color}>{(invitationStates[status] || invitationStates.unknown)[0]}</p>
+    {node.invitation_at && <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{dateTime(node.invitation_at)}</p>}
+    {coolingDown && <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Wait five minutes between attempts.</p>}
+    <button type="button" className="flex min-h-11 items-center gap-1.5 rounded-md text-left font-semibold text-blue-800 hover:underline disabled:opacity-60 dark:text-blue-200"
+      disabled={busy || coolingDown || !node.operator_email || status === 'pending'} aria-label={label + ' for ' + node.hostname}
+      onClick={() => onReview({
+        title: label + '?', button: label, subject: node.operator_email + ' · ' + node.hostname,
+        detail: 'Send operator sign-in instructions to the email below. This keeps the existing node, assignment and connection in place.',
+        payload: { action: 'resend_invite', node_id: node.id },
+        isCurrent: snapshot => snapshot.nodes.some(current => current.id === node.id && current.hostname === node.hostname &&
+          current.operator_email === node.operator_email && current.invitation_at === node.invitation_at && current.invitation_status === node.invitation_status),
+        staleMessage: 'The operator or invitation changed. Cancel and review the latest details.'
+      })}><Mail className="h-4 w-4 shrink-0" aria-hidden="true" />{label}</button>
+  </div>;
+}
 
 function Provision({ onReview, busy, full }) {
   if (full) return <section className={panel + ' space-y-3 p-5 sm:p-6'}>
@@ -22,19 +74,18 @@ function Provision({ onReview, busy, full }) {
     event.preventDefault();
     const email = event.currentTarget.email.value.trim();
     onReview({
-      title: 'Create a Flock node?', button: 'Create node',
-      detail: 'The existing account below will control enrollment for a new node.',
-      subject: email, payload: { action: 'create', email },
-      message: 'Node created. The operator can enroll it from their Flock dashboard.'
+      title: 'Create a node and invite the operator?', button: 'Create and invite',
+      detail: 'This account will control enrollment for the new node. openTILL will email the operator a link to the separate Flock sign-in page.',
+      subject: email, payload: { action: 'create', email }
     });
   }}>
     <h3 className="text-lg font-bold">Add a node</h3>
-    <p className={muted}>Enter the email of an active merchant, customer, ambassador or builder account. Flock assigns the next available hostname from <span translate="no">node2.opentill.io</span> through <span translate="no">node20.opentill.io</span>.</p>
+    <p className={muted}>Invite an active merchant, customer, ambassador or builder by their openTILL account email. They need a linked sign-in wallet. Flock assigns the next available hostname from <span translate="no">node2.opentill.io</span> through <span translate="no">node20.opentill.io</span>.</p>
     <label className="block text-sm font-semibold">Operator email
       <input name="email" type="email" required maxLength={254} autoComplete="off" className={field + ' mt-1'} placeholder="operator@example.com" />
     </label>
     <Button type="submit" className={primary} disabled={busy}><Plus /> Review new node</Button>
-    <p className={muted}>Only the operator can get a code from the Flock dashboard. Ask them to enroll the agent and keep it running. Activate the node here once it passes its health check.</p>
+    <p className={muted}>Operators use their linked wallet at <a className="font-semibold text-blue-800 underline underline-offset-2 dark:text-blue-200" href="https://main.opentill.io/FlockLogin">Flock operator sign-in</a>. Only they can get an enrollment code from their dashboard. Activate the node here once it passes its health check.</p>
   </form>;
 }
 
@@ -69,6 +120,7 @@ function NodeTable({ nodes, onReview, busy }) {
   return <section className={panel}>
     <div className="p-5">
       <h3 className="text-lg font-bold">Nodes and operators</h3>
+      <p className={muted + ' mt-1'}>Check invitation status under each operator’s email. Mail server acceptance does not confirm inbox delivery. If an invitation is missing, check spam before resending.</p>
       <p className={muted}>Merchant counts show current service, including temporary assignments. Menus served, transactions and reward estimates are lifetime totals.</p>
     </div>
     {!nodes.length ? <p className={muted + ' px-5 pb-6'}>Create your first node to start tracking its connection and activity.</p> :
@@ -84,6 +136,7 @@ function NodeTable({ nodes, onReview, busy }) {
             <div role="cell" className={cell + ' col-span-2 xl:col-span-1'}>
               <NodeEntry node={node} />
               <p translate="no" className={muted}>{node.operator_email}</p>
+              <Invitation node={node} onReview={onReview} busy={busy} />
             </div>
             <div role="cell" className={cell + ' col-span-2 space-y-1 xl:col-span-1'}>
               <NodeStatus node={node} />
@@ -196,7 +249,7 @@ function Review({ operation, state, onClose }) {
         </select>
       </label>}
       {failed && state.error && <ErrorNotice>{state.error}</ErrorNotice>}
-      {stale && <ErrorNotice>These payment details have changed. Cancel and review the current amounts before continuing.</ErrorNotice>}
+      {stale && <ErrorNotice>{operation.staleMessage || 'These payment details have changed. Cancel and review the current amounts before continuing.'}</ErrorNotice>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" className={action} variant="outline" disabled={state.busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" className={primary} disabled={state.busy || stale || (assign && !selection)}>{operation.button}</Button>
@@ -234,7 +287,7 @@ export default function FlockNetwork() {
   return <div className="space-y-5 text-slate-950 dark:text-white">
     <FlockHeader title="Network operations" subtitle="Provision nodes, verify operator connections and choose where merchant menus are served." onRefresh={refresh} busy={busy} />
     {error && <ErrorNotice>{error}</ErrorNotice>}
-    {notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">{notice}</p>}
+    {notice && <NetworkNotice notice={notice} />}
     {!snapshot && busy && <p role="status">Loading Flock…</p>}
     {snapshot && <NetworkSettings state={state} />}
   </div>;

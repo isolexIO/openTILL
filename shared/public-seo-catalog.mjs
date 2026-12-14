@@ -121,7 +121,7 @@ export const PUBLIC_PAGE_CATALOG = Object.freeze([
 // of the index even when their route is reachable before authentication.
 export const PRIVATE_PAGE_PATHS = Object.freeze([
   '/aiassistant', '/aiwebsitegenerator', '/advertise', '/builderdashboard', '/builderonboarding',
-  '/flockdashboard',
+  '/flockdashboard', '/flocklogin',
   '/customerdisplay', '/customerportal', '/customers', '/ducvault', '/dealeradmin',
   '/dealerdashboard', '/dealerhome', '/dealerlogin', '/dealeronboarding', '/departments', '/devicemonitor',
   '/devices', '/driverdashboard', '/emaillogin', '/featurepages', '/inventory', '/invoices', '/kitchendisplay',

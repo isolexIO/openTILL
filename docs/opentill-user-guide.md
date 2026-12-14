@@ -486,7 +486,9 @@ A standby serves the merchant temporarily and earns any eligible rewards for its
 
 ### Host a storefront node
 
-An invited operator runs a small service that stores public merchant names and online menu content. Sign in with your own linked wallet and open **Flock** from the website menu or **Flock dashboard** from the SMPF wallet. Choose a node if your account has more than one. The assignment adds no merchant or platform management permissions.
+An invited operator runs a small service that stores public merchant names and online menu content. The email **Your openTILL Flock operator invitation** names the assigned node. If the message is missing, check spam or open [Flock operator sign-in](https://main.opentill.io/FlockLogin) directly. Once assigned, you can sign in without the email. If your wallet has no assignment, check which account received the invitation and ask the administrator to confirm the address.
+
+Choose your linked wallet and sign the Flock message. You can also scan **Jupiter QR** with a second device. Your separate operator session opens only your assigned nodes. Choose a node if you have more than one. **Sign out of Flock** ends only this session. You can stay signed in to your regular account at the same time. Sign in again after four hours or a service restart. The **SMPF wallet** link opens your regular account, so check the address before making a transfer.
 
 On a computer you control, use a dedicated operating system account with Node.js 22 or later. Download **flock-node.mjs** from your dashboard and run `node flock-node.mjs enroll` from its folder. Generate a 10-minute code and enter it at the hidden prompt. Start the service with `node flock-node.mjs` under the same account. Keep it running with outbound HTTPS access to main.opentill.io. No inbound port or wallet recovery phrase is needed.
 

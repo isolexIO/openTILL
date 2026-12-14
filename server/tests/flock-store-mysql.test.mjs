@@ -56,7 +56,15 @@ async function temporaryStore(t, payments = false) {
   for (const name of core) {
     const start = source.indexOf('CREATE TABLE IF NOT EXISTS ' + name + ' (');
     assert.ok(start >= 0);
-    await query(source.slice(start, source.indexOf('`', start)));
+    let definition = source.slice(start, source.indexOf('`', start));
+    if (name === 'user_wallets') {
+      // Reproduce the deployed default and the address-only ALTER from db.js
+      // directly in the temporary DDL. Core user IDs use unicode_ci instead.
+      definition = definition.replace('wallet_address VARCHAR(64) PRIMARY KEY',
+        'wallet_address VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY')
+        .replace(/DEFAULT CHARSET=utf8mb4\s*$/, 'DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci');
+    }
+    await query(definition);
   }
   if (payments) {
     const start = source.indexOf('CREATE TABLE IF NOT EXISTS entity_records (');
@@ -65,7 +73,9 @@ async function temporaryStore(t, payments = false) {
       const file = await readFile(new URL('../' + script + '.js', import.meta.url), 'utf8');
       const start = file.indexOf('CREATE TABLE IF NOT EXISTS ' + table);
       assert.ok(start >= 0);
-      await query(file.slice(start, file.indexOf('`', start)));
+      // Pin the MySQL 8 default, preserving explicit provider ascii_bin columns.
+      await query(file.slice(start, file.indexOf('`', start))
+        .replace(/DEFAULT CHARSET=utf8mb4\s*$/, 'DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci'));
     }
   }
   const db = {
@@ -230,6 +240,18 @@ test('Flock MySQL settles an approved award once and holds uncertain payments wi
     [operator.id, 'Builder', 'builder@example.invalid', 'fixture', operator.role, JSON.stringify({smpf_wallet_address: wallet})]);
   await db.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES (?,?)', [wallet, operator.id]);
   await db.query("INSERT INTO flock_nodes (id,operator_id,status) VALUES (2,?,'active')", [operator.id]);
+  const [[userColumns]] = await db.query('SELECT COLLATION(id) AS id_kind FROM users');
+  const [[walletColumns]] = await db.query('SELECT COLLATION(user_id) AS id_kind,COLLATION(wallet_address) AS address_kind FROM user_wallets');
+  assert.equal(userColumns.id_kind, 'utf8mb4_unicode_ci');
+  assert.equal(walletColumns.id_kind, 'utf8mb4_0900_ai_ci');
+  assert.equal(walletColumns.address_kind, 'ascii_bin');
+  assert.equal((await view(false)).nodes[0].payout_wallet, wallet);
+  await db.query('UPDATE user_wallets SET wallet_address=? WHERE user_id=?', [wallet.toLowerCase(),operator.id]);
+  assert.equal((await view(false)).nodes[0].wallet_ready, false);
+  await db.query('UPDATE user_wallets SET wallet_address=?,user_id=? WHERE user_id=?', [wallet,admin.id,operator.id]);
+  assert.equal((await view(false)).nodes[0].wallet_ready, false);
+  await db.query('UPDATE user_wallets SET user_id=? WHERE user_id=?', [operator.id,admin.id]);
+  assert.equal((await view(false)).nodes[0].wallet_ready, true);
 
   // A synthetic covered $1,000 order yields 4 DUC through the actual receipt SQL.
   const merchant = JSON.stringify({id: 'shop', status: 'active'});

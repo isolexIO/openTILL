@@ -9,18 +9,21 @@ import { flockTotals } from '../flock-rewards.js';
 // Only connection-local tables with random names are created. Two entity_records
 // copies avoid MySQL's restriction on reopening one temporary table in a join.
 const schemas = {
+  flock_coverage: 'flock-store',
   entity_records: 'db', audit_logs: 'db', stripe_merchant_payments: 'stripe-merchant-payments',
   paypal_payment_attempts: 'paypal-payments', moonpay_commerce_attempts: 'moonpay-commerce-payments',
 };
 async function ddl(table) {
-  if (table === 'flock_coverage') return '(node_id INT,merchant_id VARCHAR(100),starts_at DATETIME(3),ends_at DATETIME(3),rate_duc DECIMAL(14,4) NOT NULL DEFAULT 0)';
   const source = await readFile(new URL('../' + schemas[table] + '.js', import.meta.url), 'utf8');
   const marker = 'CREATE TABLE IF NOT EXISTS ' + table;
   const start = source.indexOf(marker);
   assert.ok(start >= 0);
   const body = source.slice(start + marker.length).trimStart().split(') ENGINE=InnoDB')[0];
   assert.ok(body.startsWith('(') && !body.includes('`'));
-  return body + ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' + (schemas[table] === 'db' ? ' COLLATE=utf8mb4_unicode_ci' : '');
+  // Explicit defaults keep the mixed deployment reproducible even when the
+  // test database has a different default. Provider ascii_bin columns survive.
+  const collation = ['db','flock-store'].includes(schemas[table]) ? 'utf8mb4_unicode_ci' : 'utf8mb4_0900_ai_ci';
+  return body + ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=' + collation;
 }
 async function backend(t) {
   const prefix = 'tmp_' + randomBytes(8).toString('hex') + '_';
@@ -32,7 +35,7 @@ async function backend(t) {
     const env = process.env;
     assert.ok(env.MYSQL_USER && env.MYSQL_DATABASE);
     const connection = await mysql.createConnection({ host: env.MYSQL_HOST || '127.0.0.1', port: Number(env.MYSQL_PORT || 3306),
-      user: env.MYSQL_USER, database: env.MYSQL_DATABASE, password: env.MYSQL_PASSWORD, timezone: 'Z' });
+      user: env.MYSQL_USER, database: env.MYSQL_DATABASE, password: env.MYSQL_PASSWORD, timezone: 'Z', charset: 'utf8mb4' });
     t.after(() => connection.end());
     execute = (sql, params) => connection.query(rename(sql), params);
   } else {
@@ -47,11 +50,11 @@ async function backend(t) {
         .replace(/\) ENGINE=InnoDB.*/, ')').replace(/ CHARACTER SET ascii COLLATE ascii_bin/g, '')
         .replace(/ ON UPDATE CURRENT_TIMESTAMP/g, '')
         .replace('BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY', 'INTEGER PRIMARY KEY')
-        .replace(/,\s*(?:INDEX |UNIQUE KEY )[\s\S]*\)$/, ')'));
+        .replace(/,\s*(?:INDEX|UNIQUE KEY)\b[\s\S]*\)$/, ')'));
       return [/^SELECT/.test(sql) ? statement.all(...params) : statement.run(...params)];
     };
   }
-  for (const table of ['flock_coverage', ...Object.keys(schemas), 'merchant_copy']) {
+  for (const table of [...Object.keys(schemas), 'merchant_copy']) {
     const definition = await ddl(table === 'merchant_copy' ? 'entity_records' : table);
     await execute('CREATE TEMPORARY TABLE ' + table + ' ' + definition);
   }
@@ -124,6 +127,30 @@ test('verified UTC completion matches half-open coverage, preserving each histor
   assert.deepEqual(totals.get(1),{processing_cents:120001,transactions:3,reward_duc:3.000000001});
   assert.deepEqual(totals.get(2),zero);
   assert.deepEqual(await flockTotals(db,[1,2]),totals);
+});
+
+test('processor receipts and merchant IDs stay exact across the deployed mixed collations', async t=>{
+  const {db,merchant,window,payment}=await fixture(t);
+  const mid='Café-Shop';
+  await merchant(mid);
+  await window(2,mid);
+  for (const provider of Object.keys(actions)) {
+    await payment(provider,{mid});
+    await payment(provider,{mid:'Cafe-Shop'});
+    await payment(provider,{mid:'Café-shop'});
+    await payment(provider,{mid,overrides:{merchant_id:'Café-shop'}});
+    await payment(provider,{mid,reference:'Ref-'+provider,overrides:{transaction_id:'ref-'+provider}});
+  }
+  if (process.env.FLOCK_REWARDS_MYSQL_TEST === '1') {
+    const [[coverage]]=await db.query('SELECT COLLATION(merchant_id) AS mid_kind FROM flock_coverage LIMIT 1');
+    assert.equal(coverage.mid_kind,'utf8mb4_unicode_ci');
+    for (const table of ['stripe_merchant_payments','paypal_payment_attempts','moonpay_commerce_attempts']) {
+      const [[row]]=await db.query('SELECT COLLATION(id) AS id_kind, COLLATION(merchant_id) AS mid_kind FROM '+table+' LIMIT 1');
+      assert.equal(row.id_kind,table==='stripe_merchant_payments'?'utf8mb4_0900_ai_ci':'ascii_bin');
+      assert.equal(row.mid_kind,'utf8mb4_0900_ai_ci');
+    }
+  }
+  assert.deepEqual((await flockTotals(db,[2])).get(2),{processing_cents:300000,transactions:3,reward_duc:7.5});
 });
 
 test('sandbox, demo, unverified, reversed, stale, malformed and mismatched receipts are excluded',async t=>{
