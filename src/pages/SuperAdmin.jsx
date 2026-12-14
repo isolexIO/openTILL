@@ -28,6 +28,7 @@ import {
   LogOut,
   Home,
   LayoutDashboard,
+  Bird,
   Cpu,
   Vault,
   Wallet,
@@ -57,7 +58,8 @@ import DealerLandingEditor from '../components/superadmin/DealerLandingEditor';
 import DemoMenuManager from '../components/superadmin/DemoMenuManager';
 import DealerManagement from '../components/rootadmin/DealerManagement';
 import SuperAdminDashboard from '../components/superadmin/SuperAdminDashboard';
-import {superAdminTab} from '@/lib/superAdminInsights';
+import {canManageFlock, superAdminTab} from '@/lib/superAdminInsights';
+import FlockNetwork from '@/components/superadmin/FlockNetwork';
 import AmazonAffiliateManager from '../components/superadmin/AmazonAffiliateManager';
 import VaultManager from '../components/superadmin/VaultManager';
 import BuilderManagement from '../components/superadmin/BuilderManagement';
@@ -130,8 +132,6 @@ export default function SuperAdminPage() {
         window.location.href = createPageUrl('Login');
         return;
       }
-
-      console.log('SuperAdmin user:', currentUser);
 
       if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'admin' && currentUser.role !== 'root_admin')) {
         alert('Access denied. Super admin privileges required.');
@@ -287,6 +287,7 @@ export default function SuperAdminPage() {
       label: t('superAdmin.system'),
       items: [
         { key: 'settings', icon: Settings, label: t('superAdmin.tabSettings') },
+        ...(canManageFlock(user) ? [{ key: 'flock', icon: Bird, label: 'Flock network' }] : []),
         { key: 'signup-terms', icon: FileText, label: 'Signup Terms' },
         { key: 'compliance', icon: ShieldAlert, label: t('superAdmin.compliance') },
         { key: 'support', icon: LifeBuoy, label: t('superAdmin.support') },
@@ -308,6 +309,7 @@ export default function SuperAdminPage() {
     blog: 'News & Insights',
     'signup-terms': 'Signup Terms and Conditions',
     security: 'Security Monitor',
+    flock: 'Flock network',
   };
 
   return (
@@ -465,6 +467,10 @@ export default function SuperAdminPage() {
           )}
 
           {activeTab === 'security' && <SecurityMonitor user={user} />}
+
+          {activeTab === 'flock' && (canManageFlock(user)
+            ? <FlockNetwork />
+            : <p role="alert">Use a Super Admin account outside preview and demo mode to manage Flock.</p>)}
 
           {activeTab === 'logs' && (
             <SystemLogs />

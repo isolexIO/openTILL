@@ -84,6 +84,7 @@ export default function PublicNavbar() {
                 {t('nav.about')}
               </a>
               {isAuthenticated && <a href={createPageUrl('SMPFWallet')} className="text-white hover:text-green-300 transition-colors" aria-label="Open my wallet full screen">My wallet</a>}
+              {isAuthenticated && entryUser?.flock_operator && <a href="/FlockDashboard" className="text-white hover:text-green-300">Flock</a>}
               <LanguageSelector variant="dark" />
               {isAuthenticated ? (
                 <Button
@@ -140,6 +141,7 @@ export default function PublicNavbar() {
           <a href={createPageUrl('Contact')} className="block text-white hover:text-green-300 py-2">{t('nav.contact')}</a>
           <a href={createPageUrl("Blog")} className="block text-white hover:text-green-300 py-2">News &amp; Insights</a>
           {isAuthenticated && <a href={createPageUrl('SMPFWallet')} className="block text-white hover:text-green-300 py-2" aria-label="Open my wallet full screen">My wallet</a>}
+          {isAuthenticated && entryUser?.flock_operator && <a href="/FlockDashboard" className="block text-white hover:text-green-300 py-2">Flock dashboard</a>}
           <div className="pt-3 border-t border-white/10 space-y-3">
             <LanguageSelector variant="dark" />
             <CommunityLinks variant="compact" className="[&_a]:text-gray-300 [&_a]:hover:text-white justify-start" />

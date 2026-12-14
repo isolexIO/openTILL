@@ -1,12 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {superAdminTab,SUPER_ADMIN_TABS,insightNumber,attentionState,requestSuperAdminInsights} from './superAdminInsights.js';
+import {canManageFlock,superAdminTab,SUPER_ADMIN_TABS,insightNumber,attentionState,requestSuperAdminInsights} from './superAdminInsights.js';
 
 const snapshot=()=>({success:true,checked_at:'2026-12-02T12:00:00Z',metrics:[],attention:[],gateways:[],health:{api:'responding',database:'reachable'}});
 test('dashboard replaces legacy pending links while all existing administration destinations remain navigable',()=>{
   for(const value of [null,undefined,'','pending','unknown','https://example.com/','__proto__'])assert.equal(superAdminTab(value),'dashboard');
   for(const value of ['north-payments','ads','merchants','customers','dealers','builders','support','payouts','chips','reports'])assert.equal(superAdminTab(value),value);
   assert.ok(!SUPER_ADMIN_TABS.includes('pending'));assert.equal(new Set(SUPER_ADMIN_TABS).size,SUPER_ADMIN_TABS.length);
+});
+test('Flock network menu requires a direct Super Admin or root session', () => {
+  assert.equal(superAdminTab('flock'), 'flock');
+  for (const role of ['super_admin', 'root_admin']) {
+    assert.equal(canManageFlock({ role }), true);
+    for (const flag of ['is_impersonating', 'is_demo', 'demo_session']) {
+      assert.equal(canManageFlock({ role, [flag]: true }), false);
+    }
+  }
+  for (const user of [undefined, {}, { role:'admin' }, { role:'merchant_owner' }, { role:'customer' }]) {
+    assert.equal(canManageFlock(user), false);
+  }
 });
 test('unknown, missing and invalid metrics never appear as zero',()=>{
   assert.equal(insightNumber(0),'0');assert.equal(insightNumber(12),'12');

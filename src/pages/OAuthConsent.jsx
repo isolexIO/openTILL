@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import {authHref} from '@/lib/canonicalAuth';
 import { appParams } from "@/lib/app-params";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Loader2 } from "lucide-react";
@@ -66,8 +67,7 @@ export default function OAuthConsent() {
             window.location.pathname + "?ctx=" + encodeURIComponent(ctx);
           const encoded = encodeURIComponent(returnTo);
           redirecting = true; // keep the spinner while the browser navigates
-          window.location.href =
-            (data.login_path || "/login") + "?returnTo=" + encoded + "&from_url=" + encoded;
+          window.location.href = authHref((data.login_path || "/login") + "?returnTo=" + encoded + "&from_url=" + encoded);
           return;
         }
         setInfo(data);
@@ -102,8 +102,7 @@ export default function OAuthConsent() {
         if (res.status === 401) {
           const returnTo = window.location.pathname + "?ctx=" + encodeURIComponent(ctx);
           const encoded = encodeURIComponent(returnTo);
-          window.location.href =
-            ((info && info.login_path) || "/login") + "?returnTo=" + encoded + "&from_url=" + encoded;
+          window.location.href = authHref(((info && info.login_path) || "/login") + "?returnTo=" + encoded + "&from_url=" + encoded);
           return;
         }
         // These all come AFTER the single-use handle is atomically consumed

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
 import { authDestination } from '@/lib/authDestination';
+import { walletEntryTarget } from '@/lib/canonicalAuth';
 import { evmProvider, mobileWalletUrl, evmWalletOptions } from '@/lib/evmWallet';
 import { Button } from '@/components/ui/button';
 
@@ -10,6 +11,8 @@ export default function EvmWalletLogin({ onSuccess, purpose = 'login', invitatio
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   async function login(name) {
     if (inFlight.current || disabled) return;
+    const target = walletEntryTarget(purpose, invitation);
+    if (target) { window.location.assign(target); return; }
     const provider = evmProvider(name);
     if (!provider) {
       if (purpose === 'link') { setError('Open this page in your wallet browser and sign in with your existing wallet first, then link your EVM wallet here.'); return; }

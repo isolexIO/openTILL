@@ -1,6 +1,8 @@
 
 
 
+import { authHref } from '../lib/canonicalAuth.js';
+
 export function createPageUrl(pageName: string) {
-    return '/' + pageName.toLowerCase().replace(/ /g, '-');
+    return authHref('/' + pageName.toLowerCase().replace(/ /g, '-'));
 }

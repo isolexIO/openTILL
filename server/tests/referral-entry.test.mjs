@@ -42,7 +42,7 @@ test('brochure CTAs normalize merchant signup and retain deliberate contact dest
   browser('/Brochure', () => {
     const referral={dealer_id:'amb1',referral_code:'CODE'};
     for(const target of ['', '/', '/Home', '/MerchantOnboarding', '/Signup?role=merchant_owner', 'https://main.opentill.io/MerchantOnboarding']) {
-      assert.equal(merchantCtaUrl(null,referral,target),'/Signup?role=merchant_owner&dealer_id=amb1&ref=CODE');
+      assert.equal(merchantCtaUrl(null,referral,target),'https://main.opentill.io/Signup?role=merchant_owner&dealer_id=amb1&ref=CODE');
     }
     const contact=new URL(merchantCtaUrl(null,referral,'https://opentill.io/contact?topic=demo&dealer=old#book'));
     assert.equal(contact.pathname,'/contact');assert.equal(contact.hash,'#book');

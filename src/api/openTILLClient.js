@@ -1,4 +1,5 @@
 import { walletProof } from '../lib/walletProof.js';
+import { authHref, requireMainWallet } from '../lib/canonicalAuth.js';
 
 const API_BASE = (import.meta.env?.VITE_API_URL || '').replace(/\/$/, '');
 const TOKEN_KEY = 'opentill_access_token';
@@ -20,6 +21,12 @@ const setToken = (token) => {
   }
 };
 async function request(path, options = {}) {
+  if (path === '/api/wallet/challenge') {
+    const {purpose, invitation} = JSON.parse(options.body);
+    requireMainWallet(purpose, invitation);
+  }
+  if (path === '/api/wallet/verify' || path === '/api/auth/login') requireMainWallet('login');
+  if (path === '/api/auth/register') requireMainWallet('signup');
   const headers = new Headers(options.headers || {});
   if (!(options.body instanceof FormData) && options.body !== undefined) headers.set('Content-Type', 'application/json');
   const token = getToken();
@@ -210,7 +217,7 @@ export const openTILL = {
     register: async (payload) => { const result = await request('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }); setToken(result.token); return result.user; },
     logout: (redirect) => { if (typeof window !== 'undefined') { window.sessionStorage.removeItem(PREVIEW_ORIGINAL_KEY); window.sessionStorage.removeItem('opentill_preview_merchant_name'); window.localStorage.removeItem('pinLoggedInUser'); window.localStorage.removeItem('pinSessionToken'); window.localStorage.removeItem('dealerToken'); window.localStorage.removeItem('dealerData'); } setToken(null); if (redirect && typeof redirect === 'string' && typeof window !== 'undefined') window.location.assign(redirect); },
     updateMe: (updates) => request('/api/auth/me', { method: 'PATCH', body: JSON.stringify(updates) }),
-    redirectToLogin: (returnTo) => { if (typeof window !== 'undefined') { const url = new URL('/Login', window.location.origin); if (returnTo) url.searchParams.set('returnTo', returnTo); window.location.assign(url.toString()); } },
+    redirectToLogin: (returnTo) => { if (typeof window !== 'undefined') { const url = new URL('/Login', window.location.origin); if (returnTo) url.searchParams.set('returnTo', returnTo); window.location.assign(authHref(url.toString())); } },
     inviteUser: (payload) => request('/api/auth/invite', { method: 'POST', body: JSON.stringify(payload) }),
     logUserInApp: async () => request('/api/auth/me'),
   },

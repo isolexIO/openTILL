@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import {authHref} from '@/lib/canonicalAuth';
 import { openTILL } from '@/api/openTILLClient';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -45,13 +46,10 @@ import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import UserManual from '../components/support/UserManual';
 
-// This function is assumed to exist in the application's routing context.
-// For standalone completeness, a placeholder is provided.
-// In a real application, this would typically be imported from a router or utility file.
 const createPageUrl = (pageName) => {
   switch (pageName) {
     case 'EmailLogin':
-      return '/login'; // Common login page route
+      return authHref('/login');
     // Add other page mappings as needed
     default:
       return `/${pageName.toLowerCase()}`;

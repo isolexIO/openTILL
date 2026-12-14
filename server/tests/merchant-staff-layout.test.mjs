@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
+import { authHref } from '../../src/lib/canonicalAuth.js';
 
 // Render each page's JSX with inert children so the checks run offline without a
 // real wallet, merchant session or employee invitation.
@@ -46,6 +47,7 @@ function page(path, dependencies = {}, runMount = false) {
 test('merchant setup keeps Back and Save in flow on phones and retains the four-step workflow', async () => {
   const writes = [];
   const render = page('pages/MerchantSetup.jsx', {
+    '@/lib/canonicalAuth': { authHref },
     '@/lib/i18n/useLanguage': { useLanguage: () => ({ language: 'en' }) },
     '../../shared/merchant-country.js': { merchantCountriesForLanguage: () => [], normalizeMerchantCountry: () => 'US' },
     '@/hooks/usePaymentGateways': () => ({ enabled: () => false }),

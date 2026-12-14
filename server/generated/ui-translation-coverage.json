@@ -1,21 +1,22 @@
 {
   "version": 1,
-  "scanned_files": 657,
+  "scanned_files": 665,
   "excluded_files": 57,
-  "translated_components": 494,
-  "static_text_occurrences": 8600,
-  "static_attribute_occurrences": 617,
+  "translated_components": 516,
+  "static_text_occurrences": 8775,
+  "static_attribute_occurrences": 625,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8166,
+  "unique_sources": 8327,
   "skipped": {
-    "brand_only": 95,
-    "code_or_input_content": 20,
-    "currency_or_token": 110,
-    "empty_or_nonlinguistic": 636,
-    "identifier": 5,
+    "brand_only": 96,
+    "code_or_input_content": 26,
+    "currency_or_token": 115,
+    "empty_or_nonlinguistic": 641,
+    "explicit_opt_out": 2,
+    "identifier": 8,
     "implicit_option_value": 2,
     "outside_react_function": 6,
-    "url_or_email": 67
+    "url_or_email": 68
   },
   "limitations": [
     "Only compile-time static JSX text, display attributes and literal text branches in recognized React function components are included.",
@@ -124,6 +125,14 @@
       "skipped": {
         "brand_only": 4
       }
+    },
+    {
+      "file": "src/components/auth/MainAuthRedirect.jsx",
+      "components": 1,
+      "sources": 1,
+      "text_occurrences": 1,
+      "attribute_occurrences": 0,
+      "skipped": {}
     },
     {
       "file": "src/components/auth/PermissionCheck.jsx",
@@ -832,6 +841,28 @@
       "skipped": {}
     },
     {
+      "file": "src/components/flock/FlockBudget.jsx",
+      "components": 4,
+      "sources": 36,
+      "text_occurrences": 36,
+      "attribute_occurrences": 0,
+      "skipped": {
+        "currency_or_token": 1,
+        "empty_or_nonlinguistic": 1,
+        "explicit_opt_out": 1
+      }
+    },
+    {
+      "file": "src/components/flock/FlockView.jsx",
+      "components": 6,
+      "sources": 15,
+      "text_occurrences": 15,
+      "attribute_occurrences": 0,
+      "skipped": {
+        "currency_or_token": 1
+      }
+    },
+    {
       "file": "src/components/forecourt/ForecourtPanel.jsx",
       "components": 1,
       "sources": 35,
@@ -940,8 +971,8 @@
     {
       "file": "src/components/layout/PublicFooter.jsx",
       "components": 1,
-      "sources": 19,
-      "text_occurrences": 18,
+      "sources": 20,
+      "text_occurrences": 19,
       "attribute_occurrences": 1,
       "skipped": {
         "brand_only": 2,
@@ -952,8 +983,8 @@
     {
       "file": "src/components/layout/PublicNavbar.jsx",
       "components": 1,
-      "sources": 10,
-      "text_occurrences": 12,
+      "sources": 12,
+      "text_occurrences": 14,
       "attribute_occurrences": 3,
       "skipped": {
         "brand_only": 2
@@ -2997,6 +3028,19 @@
       "skipped": {}
     },
     {
+      "file": "src/components/superadmin/FlockNetwork.jsx",
+      "components": 6,
+      "sources": 53,
+      "text_occurrences": 50,
+      "attribute_occurrences": 4,
+      "skipped": {
+        "currency_or_token": 1,
+        "empty_or_nonlinguistic": 2,
+        "identifier": 2,
+        "url_or_email": 1
+      }
+    },
+    {
       "file": "src/components/superadmin/GlobalReports.jsx",
       "components": 1,
       "sources": 41,
@@ -3423,8 +3467,8 @@
     {
       "file": "src/Layout.jsx",
       "components": 1,
-      "sources": 15,
-      "text_occurrences": 14,
+      "sources": 16,
+      "text_occurrences": 15,
       "attribute_occurrences": 3,
       "skipped": {
         "brand_only": 1
@@ -3746,6 +3790,31 @@
       "skipped": {}
     },
     {
+      "file": "src/pages/Flock.jsx",
+      "components": 2,
+      "sources": 36,
+      "text_occurrences": 35,
+      "attribute_occurrences": 1,
+      "skipped": {
+        "currency_or_token": 2,
+        "empty_or_nonlinguistic": 1,
+        "identifier": 1
+      }
+    },
+    {
+      "file": "src/pages/FlockDashboard.jsx",
+      "components": 3,
+      "sources": 33,
+      "text_occurrences": 31,
+      "attribute_occurrences": 3,
+      "skipped": {
+        "brand_only": 1,
+        "code_or_input_content": 6,
+        "empty_or_nonlinguistic": 1,
+        "explicit_opt_out": 1
+      }
+    },
+    {
       "file": "src/pages/Home.jsx",
       "components": 1,
       "sources": 7,
@@ -3808,8 +3877,8 @@
     {
       "file": "src/pages/Login.jsx",
       "components": 1,
-      "sources": 4,
-      "text_occurrences": 4,
+      "sources": 5,
+      "text_occurrences": 5,
       "attribute_occurrences": 0,
       "skipped": {}
     },
@@ -4075,8 +4144,8 @@
     {
       "file": "src/pages/SMPFWallet.jsx",
       "components": 1,
-      "sources": 89,
-      "text_occurrences": 91,
+      "sources": 90,
+      "text_occurrences": 92,
       "attribute_occurrences": 4,
       "skipped": {
         "brand_only": 2,
@@ -4139,8 +4208,8 @@
     {
       "file": "src/pages/SuperAdmin.jsx",
       "components": 1,
-      "sources": 4,
-      "text_occurrences": 2,
+      "sources": 5,
+      "text_occurrences": 3,
       "attribute_occurrences": 2,
       "skipped": {
         "empty_or_nonlinguistic": 1,

@@ -42,8 +42,9 @@ export function entryReferral() {
   return null;
 }
 export function signupReferral() {
-  const entry=entryReferral();
-  if(entry) return entry;
+  return entryReferral() || savedReferral();
+}
+export function savedReferral() {
   try {
     const saved=JSON.parse(sessionStorage.getItem(storageKey));
     const dealer_id=cleanCode(saved?.dealer_id),referral_code=cleanCode(saved?.referral_code);
@@ -53,7 +54,9 @@ export function signupReferral() {
 export function captureReferral() {
   const publicPage = /^\/(|home|signup|walletsignup|merchantonboarding|dealerlanding|dealeronboarding|builders|brochure|brochurefeature|about|community|deviceshop|customerportal|blog|userguide|contact|marketplace|builderdocs|opentillpayments|ducdispenser|industrydemo|posdemo|ambassadortraining|chipdetail|license|copyright|index\.html|privacyPolicy|termsofservice|support)\/?$/i;
   const featurePage = /^\/(features\/[^/]+|brochure\/feature\/[^/]+)\/?$/i;
-  if (!publicPage.test(location.pathname) && !featurePage.test(location.pathname)) return;
+  const loginPage = /^\/(login|walletloginpage|emaillogin|dealerlogin|pinlogin|magiclogin)\/?$/i;
+  if (!publicPage.test(location.pathname) && !featurePage.test(location.pathname) &&
+      !(loginPage.test(location.pathname) && /[?&](dealer_id|dealerid|dealer|ref|referral|referral_code)=/i.test(location.search))) return;
   const entry=entryReferral();
   const keys=['dealer_id','dealerid','dealer','ref','referral','code','referral_code'];
   const url=new URL(location.href);

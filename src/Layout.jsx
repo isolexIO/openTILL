@@ -36,7 +36,7 @@ import LanguageSelector from '@/components/i18n/LanguageSelector';
 import { useLanguage } from '@/lib/i18n/useLanguage';
 import { useNavigate } from 'react-router-dom';
 
-const PUBLIC_PAGES = ['AmbassadorTraining','FeaturePage','IndustryDemo','UserGuide','Home', 'Login', 'PinLogin', 'EmailLogin', 'WalletLoginPage', 'OnlineMenu', 'CustomerDisplay', 'KitchenDisplay', 'MerchantOnboarding', 'POS', 'PrivacyPolicy', 'TermsOfService', 'License', 'Copyright', 'About', 'Contact', 'DeviceShop', 'DealerLanding', 'DealerDashboard', 'DealerHome', 'SuperAdmin', 'Marketplace', 'ChipDetail', 'BuilderProfile', 'Builders', 'BuilderDocs', 'BuilderOnboarding', 'DriverDashboard', 'PayInvoice', 'OpenTILLPayments', 'MobileStationDisplay', 'CustomerPortal', 'Community', 'Blog', 'OnlineReservations'];
+const PUBLIC_PAGES = ['Flock','AmbassadorTraining','FeaturePage','IndustryDemo','UserGuide','Home', 'Login', 'PinLogin', 'EmailLogin', 'WalletLoginPage', 'OnlineMenu', 'CustomerDisplay', 'KitchenDisplay', 'MerchantOnboarding', 'POS', 'PrivacyPolicy', 'TermsOfService', 'License', 'Copyright', 'About', 'Contact', 'DeviceShop', 'DealerLanding', 'DealerDashboard', 'DealerHome', 'SuperAdmin', 'Marketplace', 'ChipDetail', 'BuilderProfile', 'Builders', 'BuilderDocs', 'BuilderOnboarding', 'DriverDashboard', 'PayInvoice', 'OpenTILLPayments', 'MobileStationDisplay', 'CustomerPortal', 'Community', 'Blog', 'OnlineReservations'];
 
 function PublicLayout({ children }) {
   return (
@@ -387,6 +387,7 @@ export default function Layout({ children, currentPageName }) {
                       <DropdownMenuLabel>{t('layout.myAccount')}</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => window.location.href = createPageUrl('SMPFWallet')}><Wallet className="w-4 h-4 mr-2" />My wallet</DropdownMenuItem>
+                      {user?.flock_operator && <DropdownMenuItem onClick={() => window.location.href = '/FlockDashboard'}>Flock dashboard</DropdownMenuItem>}
                       <DropdownMenuItem onClick={() => window.location.href = "/TaxForms"}>Tax forms · W-9</DropdownMenuItem>
 <DropdownMenuItem onClick={() => window.location.href = createPageUrl('Settings')}>
                         <Settings className="w-4 h-4 mr-2" />

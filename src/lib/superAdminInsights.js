@@ -1,4 +1,9 @@
-export const SUPER_ADMIN_TABS=Object.freeze(['dashboard','merchants','customers','dealers','builders','recruitment','users','north-payments','subscriptions','payouts','vault','signup-bonuses','chips','devices','amazon','security','logs','reports','blog','ads','notifications','feedback','brochure','settings','signup-terms','compliance','support']);
+export const SUPER_ADMIN_TABS=Object.freeze(['dashboard','merchants','customers','dealers','builders','recruitment','users','north-payments','subscriptions','payouts','vault','signup-bonuses','chips','devices','amazon','security','logs','reports','blog','ads','notifications','feedback','brochure','settings','flock','signup-terms','compliance','support']);
+
+export function canManageFlock(user) {
+  return ['super_admin', 'root_admin'].includes(user?.role) &&
+    !user.is_impersonating && !user.demo_session && !user.is_demo;
+}
 
 export function superAdminTab(value){
   return SUPER_ADMIN_TABS.includes(value)?value:'dashboard';

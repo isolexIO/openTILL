@@ -12,6 +12,8 @@ const AIAssistant = lazy(() => import('./pages/AIAssistant'));
 const AIWebsiteGenerator = lazy(() => import('./pages/AIWebsiteGenerator'));
 const About = lazy(() => import('./pages/About'));
 const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'));
+const FlockDashboard = lazy(() => import('./pages/FlockDashboard'));
+const Flock = lazy(() => import('./pages/Flock'));
 const BuilderProfile = lazy(() => import('./pages/BuilderProfile'));
 const BuilderOnboarding = lazy(() => import('./pages/BuilderOnboarding'));
 const Builders = lazy(() => import('./pages/Builders'));
@@ -65,6 +67,8 @@ export const PAGES = {
     "AIWebsiteGenerator": AIWebsiteGenerator,
     "About": About,
     "BuilderDashboard": BuilderDashboard,
+    "FlockDashboard": FlockDashboard,
+    "Flock": Flock,
     "BuilderProfile": BuilderProfile,
     "BuilderOnboarding": BuilderOnboarding,
     "Builders": Builders,

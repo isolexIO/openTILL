@@ -1,3 +1,4 @@
+import {authHref} from '@/lib/canonicalAuth';
 import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronLeft, Clock, GraduationCap, ListChecks, Loader2, RotateCcw, Target} from 'lucide-react';
 import {AMBASSADOR_COURSE as course} from '../../../shared/ambassador-course';
@@ -94,7 +95,7 @@ export default function AmbassadorTraining({embedded=false,accountId}) {
           <span className="font-bold text-indigo-700 dark:text-indigo-300">{completed.length} / {modules.length} modules</span>
         </div>
         <div role="progressbar" aria-label="Course completion" aria-valuemin={0} aria-valuemax={modules.length} aria-valuenow={completed.length} className="h-2.5 rounded-full bg-slate-100 mt-4 overflow-hidden dark:bg-slate-700"><div className="h-full bg-emerald-500 rounded-full transition-all" style={{width:percentage+'%'}}/></div>
-        {mode==='preview'&&<a href="/login" className="inline-flex mt-3 items-center gap-1 text-sm font-semibold underline text-indigo-700 dark:text-indigo-300">Sign in as an ambassador to save progress<ArrowUpRight className="w-4 h-4"/></a>}
+        {mode==='preview'&&<a href={authHref('/login')} className="inline-flex mt-3 items-center gap-1 text-sm font-semibold underline text-indigo-700 dark:text-indigo-300">Sign in as an ambassador to save progress<ArrowUpRight className="w-4 h-4"/></a>}
         {mode==='error'&&<button type="button" onClick={()=>setReload(value=>value+1)} className="inline-flex mt-3 items-center gap-2 text-sm font-semibold underline text-indigo-700 dark:text-indigo-300"><RotateCcw className="w-4 h-4"/>Retry loading progress</button>}
       </div>
       <div className="grid lg:grid-cols-[280px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">

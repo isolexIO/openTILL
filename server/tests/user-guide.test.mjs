@@ -23,6 +23,47 @@ test('public source, search and every audience exclude Super Admin operations',(
   }
 });
 
+test('Flock operator instructions describe the service and reward limitations',()=>{
+  const section=sections.find(s=>s.id==='opentill-flock');
+  assert.ok(section);
+  const text=section.content.map(a=>a.content).join(' ');
+  for (const label of ['node flock-node.mjs enroll','outbound HTTPS','least-loaded healthy node','verified hosting intervals','do not increase your wallet balance automatically']) assert.ok(text.includes(label));
+});
+
+test('Flock explains central account access, standby routing and reviewed payment limits publicly', () => {
+  const flock = guideSections(sections, 'merchant').find(item => item.id === 'opentill-flock');
+  const text = flock.content.map(article => article.content).join(' ');
+  const landing = fs.readFileSync(new URL('../../src/pages/Flock.jsx', import.meta.url), 'utf8');
+  for (const source of [text, landing]) {
+    for (const phrase of ['Everyone signs up and signs in at', 'main.opentill.io', 'only after you sign in', 'home assignment', 'login session',
+      'Request an invitation', 'Illustrative example', '100 merchants', 'least busy standby', 'within 50 ms', 'no node earns rewards',
+      '75 seconds', 'eligible net USD processing', 'manual review', 'automatic payments', 'daily UTC limit', 'DUC transfer fees']) {
+      assert.ok(source.includes(phrase), phrase);
+    }
+    assert.doesNotMatch(source, /one-time ticket|HTTPS gateway|manageFlockNetwork|fund_budget|prepare_budget|approve_reward|Super Admin|Review and sign in wallet/i);
+  }
+  assert.match(landing,/https:\/\/main\.opentill\.io\/Login/);
+  assert.match(text,/Verified payout wallet/);
+  for (const phrase of ['no second wallet signature', 'returns automatically', 'Temporary coverage',
+    'Available for review', 'Approved to date', 'Pending payment', 'partial refund']) assert.ok(text.includes(phrase), phrase);
+});
+
+test('every audience can find the SMPF program, Flock, payout and transfer instructions',()=>{
+  for(const [audience] of GUIDE_AUDIENCES){
+    const articles=guideSections(sections,audience).flatMap(section=>section.content);
+    const content=title=>articles.find(article=>article.title===title)?.content||'';
+    const overview=content('How the SMPF program works');
+    for(const label of ['Structured Merchant Participation Framework','Digital Utility Credit','https://cmd.opentill.io/',
+      '[openTILL Flock](/flock)','native USDC','Loyalty points','Included Chips'])assert.ok(overview.includes(label),label);
+    for(const title of ['Choose your account and keep your referral','Sign in with a wallet','Sign in as a merchant']){
+      assert.ok(content(title).includes('https://main.opentill.io'),title);
+    }
+    assert.match(content('Link an SMPF wallet for rewards'),/Connect for Rewards.*ownership message/);
+    assert.match(content('Check a signup offer'),/Deposited into your wallet.*View confirmed transfer/);
+    assert.match(content('Send, receive and check transactions'),/Refresh history.*View on Solscan/);
+  }
+});
+
 test('audience selection keeps shared wallet and advertising help while separating role workflows',()=>{
   for(const [audience] of GUIDE_AUDIENCES){
     const visible=guideSections(sections,audience);

@@ -10,6 +10,18 @@ This public guide covers customers, merchants and their staff, ambassadors, buil
 
 Start with **Getting Started**, then choose the sections for your role. The wallet, dispenser, MoonPay and advertising sections explain services shared across account types. Visit [openTILL](https://main.opentill.io) for the platform, marketplace and community.
 
+### How the SMPF program works
+
+The **Structured Merchant Participation Framework (SMPF)** connects the people who use and support openTILL. **Digital Utility Credit (DUC)** is the Solana token used for eligible purchases and rewards. Read the [SMPF whitepaper](https://cmd.opentill.io/) for the program overview.
+
+- **Customers** can check merchant rewards in **Customer Portal**. Open **My wallet** to check the DUC actually held at your Solana address. Loyalty points and pending bonuses have separate balances.
+- **Merchants** can use DUC for paid feature Chips and support subscriptions. Check **Motherboard** for active features. Included Chips activate for eligible merchants without a purchase. Free Chips still require a mint and SOL for costs.
+- **Builders** can submit a Chip for review, show published extensions on their Marketplace profile and follow eligible DUC earnings in their payout panel.
+- **Ambassadors** can track referrals and processing activity. Approved USD commissions settle in native USDC on Solana. Check DUC bonuses separately.
+- **Invited operators** can host public storefront content through [openTILL Flock](/flock). Eligible processing during verified service contributes to a DUC estimate that requires review.
+
+Signing in proves account access. To make a purchase, check the destination, amount, token and fees in the separate payment request. To confirm a reward, check the receiving address and the completed transfer.
+
 ### Security and account access
 
 openTILL uses application security monitoring to identify repeated access failures, suspicious requests and selected software risks. Monitoring records exclude request bodies, query strings, passwords, authorization tokens and card data; source labels are hashed. Security alerts require investigation and do not automatically block an account or change a payment. A narrowly approved automatic repair can tighten protected configuration-file permissions after validating service access and health, with rollback if validation fails. It does not inspect or disclose secret values, install package upgrades or edit application code. Monitoring does not guarantee that every threat will be detected.
@@ -58,7 +70,7 @@ Choose **Get started** when you are ready to create your own account. An ambassa
 
 ### Choose your account and keep your referral
 
-Start from the homepage and choose the appropriate merchant, customer, ambassador or builder entry. If an ambassador invited you, use their supplied link and check the displayed referral details before continuing. Referral links introduce visitors on the homepage and preserve the referral when they choose **Get started**. Older merchant-onboarding bookmarks may return to the homepage for this reason.
+Everyone signs up and signs in at [main.opentill.io](https://main.opentill.io). Choose the merchant, customer, ambassador or builder entry. If an ambassador invited you, use their supplied link and check the displayed referral details before continuing. Referral links introduce visitors on the homepage and preserve the referral when they choose **Get started**. Older merchant-onboarding bookmarks may return to the homepage for this reason.
 
 Complete the displayed account details, wallet proof and agreement steps. Existing invited users should follow their invitation. Account registration and payment-provider onboarding are separate: joining openTILL does not create an approved merchant processing account.
 
@@ -73,6 +85,8 @@ Select **Use my location** to let your device suggest a nearby city once. Review
 Only the place identifiers are sent for this feature. The device coordinates stay on your device. Your choice can appear in your private signup record and is mapped after successful verification. The map can also use existing city or country details from your profile. This choice does not set your legal business country or affect payments.
 
 ### Sign in with a wallet
+
+Check that openTILL is on [main.opentill.io](https://main.opentill.io) before starting. A Flock node address is never needed to create an account, sign in or recover a session.
 
 Choose the wallet already linked to your account. On a computer, choose **Jupiter** or **Solflare** to use your browser extension. On iPhone, open the page in the matching wallet browser. After connecting, check the shortened address and choose **Approve in Jupiter** or **Approve in Solflare**. Sign the message in your wallet. Choose **Choose another wallet** if the address is wrong. No payment is required. Phantom is not offered for openTILL login.
 
@@ -450,6 +464,52 @@ Payment pin pads are under **Card Readers**, with an MSP/provider filter includi
 
 Review the current price, seller, shipping and return terms. Some listings lead to outside retailers, whose final checkout and payment methods apply. Test the actual scanner, printer, drawer and displays before opening a register. Do not rely on retired free-reader offers.
 
+## openTILL Flock
+
+### Request an invitation
+
+Visit [openTILL Flock](https://main.opentill.io/flock) and choose **Join the flock → Request an invitation**. This opens an email draft. Add your openTILL account email, hosting region and a short description of the computer or VPS you plan to use, then send the request. Keep enrollment codes, passwords and recovery words private.
+
+You cover your own hosting costs. No DUC deposit is required. Each node can serve up to 100 merchants, including temporary assignments. Use the **Eligible net processing** slider to explore the reward calculation. **Illustrative example** means the live rate is unavailable or rewards are off. Even a **Current rate** estimate depends on verified service and eligible payments.
+
+### Sign in as a merchant
+
+Everyone signs up and signs in at [main.opentill.io](https://main.opentill.io). Approve the usual sign-in message in your linked wallet. openTILL selects the node that serves your storefront only after you sign in. The main server keeps the home assignment and handles any temporary switch. Routing requires no second wallet signature, payment or manual server selection.
+
+Operators receive only public storefront content. Your wallet signature, login session, staff PINs and private payment records stay with openTILL. If sign-in fails, return to main.opentill.io and start a fresh sign-in. Never share a recovery phrase or enter credentials on a node address.
+
+### What happens during an outage
+
+New eligible merchants can be assigned to the least-loaded healthy node. That assignment is the merchant’s **home node**. If it becomes unavailable, Flock compares network round-trip times from the main server to healthy standby nodes with free capacity. It chooses the least busy standby within 50 ms of the fastest available response.
+
+A standby serves the merchant temporarily and earns any eligible rewards for its own verified service. The home assignment stays in place. When the home node recovers, the merchant returns automatically. If no host is available, the main server takes over and no node earns rewards during that emergency coverage.
+
+### Host a storefront node
+
+An invited operator runs a small service that stores public merchant names and online menu content. Sign in with your own linked wallet and open **Flock** from the website menu or **Flock dashboard** from the SMPF wallet. Choose a node if your account has more than one. The assignment adds no merchant or platform management permissions.
+
+On a computer you control, use a dedicated operating system account with Node.js 22 or later. Download **flock-node.mjs** from your dashboard and run `node flock-node.mjs enroll` from its folder. Generate a 10-minute code and enter it at the hidden prompt. Start the service with `node flock-node.mjs` under the same account. Keep it running with outbound HTTPS access to main.opentill.io. No inbound port or wallet recovery phrase is needed.
+
+Keep the enrollment code and `~/.opentill-flock/identity.json` private. Generating another code revokes the previous connection immediately. To replace a node, stop the previous service and retire its revoked identity file before enrolling the replacement. A replacement needs a new check and approval.
+
+### Check your node’s activity
+
+Under **Node entry**, use **Copy link** to copy the node’s public HTTPS address. Keep using main.opentill.io for account access. **Home merchants** counts permanent assignments. **Serving now** counts merchants currently served by your node, including the merchants in **Temporary coverage**. The operator dashboard shows aggregate activity and connection checks without identifying individual merchants or customers.
+
+Flock checks that your agent retains and returns the expected public data. Only processing completed during verified hosting intervals counts. For an approved, active node, an interval requires consecutive successful checks no more than 75 seconds apart and a current merchant assignment. A missed interval earns nothing. A running agent or a menu view alone earns no DUC.
+
+### Understand your DUC estimate and payment status
+
+The estimate uses the rate in effect during verified service per $1,000 of eligible net USD processing. Smaller amounts count proportionally. For example, at a hypothetical 10 DUC per $1,000, $250 in eligible volume gives an estimate of 2.5 DUC.
+
+Only qualifying openTILL PAY, PayPal and MoonPay Commerce records count. Disabled periods, demo payments, other gateways, direct Solana payments and transactions flagged as refunded, reversed or disputed are excluded. A partial refund removes the full payment from the estimate pending review.
+
+Estimates can change and do not increase your wallet balance automatically. Under **DUC settlement**, **Available for review** shows the unapproved eligible amount. **Approved to date** includes both **Pending payment** and **Paid**. A hold may delay payment while records are checked. Open **SMPF wallet** to see actual holdings.
+
+Check the full **Verified payout wallet** address on your operator dashboard. If the address is missing, open **SMPF Wallet → Balance → Rewards Payout Wallet** and complete the wallet link when offered. Return to the dashboard and check the address again. If it differs from the one you control, contact support before payment.
+
+Each new amount requires a manual review of processing, refunds, disputes and the verified payout wallet. Optional automatic payments can send approved rewards only when enabled and funded. A separate budget and a daily UTC limit cap transfers, including DUC transfer fees. Payments may wait for available funds, network fees or the next UTC day. There is no guaranteed payout schedule.
+
 ## SMPF Wallet & Recovery
 
 ### Switch wallets and open the full-screen view
@@ -459,6 +519,14 @@ Open **Wallet** from your dashboard or system menu. The wallet fills the page; c
 Use the **Connected wallet / SMPF wallet** switch to choose which address you are viewing. Connect Jupiter or Solflare, use Android's mobile wallet connection, or scan the Jupiter connection QR on a computer. A connection QR is different from a Solana Pay payment QR. The address, balances, tokens and receive details follow your selection. Switching views does not move funds or change your login, reward or payout wallet.
 
 Send from a connected wallet using that wallet's own app. Select **SMPF wallet** for openTILL's local send, recovery, backup and export tools. A wallet restored on another device still needs its original recovery phrase or encrypted backup. Keep account reward and funding destinations separate from the wallet you are merely viewing.
+
+### Link an SMPF wallet for rewards
+
+Select **SMPF wallet → Balance**. Check the address and network under **Account Status**. If you see **Restore to send**, restore the matching wallet on this device first. On a phone, use the tab menu above the balance to find **Backup & Devices**.
+
+Under **Rewards Payout Wallet**, choose **Connect for Rewards** when available. Enter your local wallet password and select **Confirm**. The device signs a wallet ownership message to link that address to your account. This step transfers no funds. Check each program’s payout destination separately, especially for USDC commissions.
+
+If a different address is already linked, keep your existing recovery material and contact support before changing it. **Reset & Regenerate Wallet** cannot move funds or transfer a merchant’s Chip license to a new address.
 
 ### Create the wallet that suits you
 
@@ -482,7 +550,9 @@ The restore QR/link opens the correct wallet restore page on another device and 
 
 Verify the public address, network, token mint, amount and fees before signing. Keep SOL for network fees and possible token-account rent. A balance belongs to the displayed address and cluster; check both when something looks wrong.
 
-After sending, inspect the transaction signature/status rather than repeating a transfer because the screen was slow. Use swaps only when an executable quote and supported signing are offered. Verify independent recovery before resetting local access. Never send recovery words, private keys, passwords or backup files to support.
+Open **History** to see up to 50 recent transactions for the selected address. It refreshes every 30 seconds. Use **Refresh history** or **View on Solscan** to check a transaction’s signature and status. If an expected payment is missing, check the original payment screen and its signature before trying again.
+
+**Open Jupiter Swap** opens Jupiter separately. Review the wallet selected there and the quoted terms before approving any swap. Verify independent recovery before resetting local access. Never send recovery words, private keys, passwords or backup files to support.
 
 ## Tokens & DUC Prices
 
@@ -511,6 +581,8 @@ Listings are estimates. A payment quote fixes the amount for its limited validit
 ### Buy DUC using SMPF or an external wallet
 
 Open **$DUC Dispenser** from the header, System Menu or wallet. Customer Portal users can open it from **My wallet**. Choose **SMPF wallet** to use a wallet restored on this device, or **External wallet** to connect a supported Solana wallet. If your linked SMPF wallet is missing locally, restore that exact address first.
+
+In the full-screen wallet, select **SMPF wallet** and scroll below the tabs to **$DUC Dispenser**. Both **Open DUC Vault** and **View live quote** open the dispenser with SMPF selected. Opening a quote leaves your balance unchanged.
 
 Enter the amount of native USDC on Solana to spend and choose **Get purchase quote**. Review USDC paid, base DUC, any separately shown bonus, total DUC received, destination, SOL fee/rent and expiry. The same selected wallet pays USDC and receives DUC. It needs USDC and enough SOL before proceeding.
 
@@ -572,7 +644,9 @@ Check actual wallet balances and completed on-chain transfers separately from pe
 
 The homepage may show live counts for customers, merchants, ambassadors and builders, with signup offers beside them. If the counts and badges are hidden, check your wallet for current offers. Homepage visibility does not affect eligibility. Initiate and prove ownership of an eligible SMPF wallet, then check the offer and payout status. Eligibility checks and available funding apply. A new address or changed group does not create an additional entitlement.
 
-Homepage counters and advertised offers are not wallet deposits. A pending award becomes spendable only after its on-chain transfer succeeds. For a missing award, confirm the linked address, account eligibility and current status before contacting support.
+Open **SMPF wallet** and look for **$DUC signup bonus**. The wallet checks eligibility automatically. If prompted, unlock the matching wallet and choose **Check signup bonus**. The device signs a proof of ownership. Check the amount and **Destination** before relying on the award.
+
+**Queued for delivery**, **Sending to your wallet** and **Confirming on Solana** are pending stages. When you see **Deposited into your wallet**, select **View confirmed transfer** and check your token balance. If delivery needs review, contact support with the public address and displayed status. Keep your wallet password and recovery material private.
 
 ### Ask for help and reward a working answer
 

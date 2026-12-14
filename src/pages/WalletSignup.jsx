@@ -1,4 +1,6 @@
 import {signupReferral,clearReferral,referralHomeUrl,removeSignupReferral,isReferralSignupError} from '@/lib/referralEntry';
+import {walletEntryTarget} from '@/lib/canonicalAuth';
+import MainAuthRedirect from '@/components/auth/MainAuthRedirect';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
@@ -135,4 +137,7 @@ function Form({ defaultRole }) {
     </div>
   </main>;
 }
-export default function WalletSignup(props) { return <SolanaWalletProvider><Form {...props}/></SolanaWalletProvider>; }
+export default function WalletSignup(props) {
+  const target = walletEntryTarget('signup');
+  return target ? <MainAuthRedirect target={target} /> : <SolanaWalletProvider><Form {...props}/></SolanaWalletProvider>;
+}

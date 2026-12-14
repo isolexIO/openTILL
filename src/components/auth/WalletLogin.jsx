@@ -15,6 +15,8 @@ import { desktopLoginProvider, getInjectedLoginProvider, qrLoginProvider } from 
 import { loginWalletPlatform, selectLoginWallet } from '@/lib/loginWalletSelector';
 import { OpenTillMobileWalletAdapter } from '@/lib/mobileWalletAdapter';
 import { authenticateMobileWallet } from '@/lib/mobileWalletLogin';
+import { walletEntryTarget } from '@/lib/canonicalAuth';
+import MainAuthRedirect from './MainAuthRedirect';
 
 const actionStyle = 'h-auto min-h-12 w-full touch-manipulation whitespace-normal py-3';
 
@@ -39,7 +41,12 @@ function stop(attempt) {
   attempt.phone?.disconnect().catch(() => {});
 }
 
-export default function WalletLogin({ onSuccess }) {
+export default function WalletLogin(props) {
+  const target = walletEntryTarget();
+  return target ? <MainAuthRedirect target={target} /> : <WalletLoginForm {...props} />;
+}
+
+function WalletLoginForm({ onSuccess }) {
   const query = new URLSearchParams(location.search);
   const invitation = new URLSearchParams(location.hash.slice(1)).get('invite') || query.get('token') || query.get('invite');
   const terms = useSignupTerms(undefined, invitation);

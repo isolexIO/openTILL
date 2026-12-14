@@ -4,6 +4,8 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import SolanaWalletProvider from './SolanaWalletProvider';
 import { openTILL } from '@/api/openTILLClient';
+import { walletEntryTarget } from '@/lib/canonicalAuth';
+import MainAuthRedirect from './MainAuthRedirect';
 
 function Inner({mode='login',onDone}) {
  const {publicKey,signMessage,connected}=useWallet();
@@ -27,4 +29,7 @@ function Inner({mode='login',onDone}) {
  };
  return <div className="space-y-3"><WalletMultiButton/><button type="button" disabled={!connected||busy} onClick={submit} className="w-full rounded-md bg-purple-700 text-white px-4 py-2 disabled:opacity-50">{busy?'Verifying signature...':mode==='link'?'Link this wallet to my account':'Sign in with Solana wallet'}</button>{error&&<p role="alert" className="text-sm text-red-500">{error}</p>}</div>;
 }
-export default function SolanaSignIn(props){return <SolanaWalletProvider autoConnect={false}><Inner {...props}/></SolanaWalletProvider>}
+export default function SolanaSignIn(props){
+ const target=walletEntryTarget(props.mode);
+ return target?<MainAuthRedirect target={target}/>:<SolanaWalletProvider autoConnect={false}><Inner {...props}/></SolanaWalletProvider>;
+}

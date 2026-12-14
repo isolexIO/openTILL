@@ -1,9 +1,15 @@
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {openTILL} from '@/api/openTILLClient';
+import {walletEntryTarget} from '@/lib/canonicalAuth';
+import MainAuthRedirect from './MainAuthRedirect';
 import {browserWallet,prepareBrowserLogin,approveBrowserLogin,walletError,authenticatePhantomPopup} from '@/lib/browserWalletLogin';
 
-export default function BrowserWalletLogin({invitation,terms,onSuccess,onBusyChange,onSeeker,disabled=false}) {
+export default function BrowserWalletLogin(props) {
+ const target=walletEntryTarget('login',props.invitation);
+ return target?<MainAuthRedirect target={target}/>:<BrowserWalletForm {...props}/>;
+}
+function BrowserWalletForm({invitation,terms,onSuccess,onBusyChange,onSeeker,disabled=false}) {
  const [prepared,setPrepared]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const active=useRef(true),inFlight=useRef(false);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);

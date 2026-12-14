@@ -12,6 +12,12 @@ const entry = (path, title, description, heading, content, links = [], image) =>
 });
 
 export const PUBLIC_PAGE_CATALOG = Object.freeze([
+  entry('/flock','openTILL Flock | Host a Merchant Storefront Node',
+    'Explore hosting a node for openTILL storefronts. Learn how to enroll, what your node serves and how verified merchant processing can earn DUC rewards.',
+    'Birds of a feather ... right!?',
+    ['Approved Flock operators host verified public storefront data for openTILL merchants. Nodes use outbound HTTPS and require Node.js 22 or later.',
+      'DUC estimates depend on eligible net USD processing during verified service. Payment requires review and funding.'],
+    [link('/userguide','Operator guide'),link('/','About openTILL')], PUBLIC_SITE_ORIGIN+'/flock-flight.webp'),
   entry('/', 'openTILL | Point of Sale, Payments & Merchant Tools',
     'Explore openTILL POS, inventory, online ordering, payments and feature Chips. Try the public POS demo before signing up.',
     'Point of sale for your business',
@@ -115,6 +121,7 @@ export const PUBLIC_PAGE_CATALOG = Object.freeze([
 // of the index even when their route is reachable before authentication.
 export const PRIVATE_PAGE_PATHS = Object.freeze([
   '/aiassistant', '/aiwebsitegenerator', '/advertise', '/builderdashboard', '/builderonboarding',
+  '/flockdashboard',
   '/customerdisplay', '/customerportal', '/customers', '/ducvault', '/dealeradmin',
   '/dealerdashboard', '/dealerhome', '/dealerlogin', '/dealeronboarding', '/departments', '/devicemonitor',
   '/devices', '/driverdashboard', '/emaillogin', '/featurepages', '/inventory', '/invoices', '/kitchendisplay',

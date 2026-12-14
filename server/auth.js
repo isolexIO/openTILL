@@ -13,8 +13,9 @@ export function signMerchantPreviewToken(admin, merchantId, mode = 'read_only') 
   if (!impersonationRoles.has(admin.role)) throw new Error('Super Admin required');
   return jwt.sign({ sub: admin.id, typ: 'merchant_preview', merchant_id: String(merchantId), mode, jti: crypto.randomUUID() }, secret(), { expiresIn: '15m', issuer: 'opentill-smpf', audience: 'merchant-preview' });
 }
-export function signToken(user, verifiedWallet = null) {
+export function signToken(user, verifiedWallet = null, flock = null) {
   const claims = { sub: user.id, role: user.role, email: user.email };
+  if (flock) claims.flock = flock;
   if (user.role === 'customer' && verifiedWallet) claims.wallet_auth = verifiedWallet;
   return jwt.sign(claims, secret(), { expiresIn: process.env.JWT_EXPIRES_IN || '12h', issuer: 'opentill-smpf' });
 }
@@ -37,6 +38,7 @@ export async function optionalAuth(req, _res, next) {
       if (rows[0] && rows[0].status === 'active') {
         if (!preview) {
           req.user = rows[0];
+          req.flockBinding = payload.flock || null;
           if (payload.role === 'customer' && req.user.role === 'customer' && typeof payload.wallet_auth === 'string') {
             req.walletAuth = payload.wallet_auth;
           }

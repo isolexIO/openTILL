@@ -70,7 +70,7 @@ test('all registered page-map routes are classified without treating layout-publ
   const pages = [...source.matchAll(/^\s*"([A-Za-z0-9]+)":/gm)].map(match => match[1]);
   assert.ok(pages.length > 40);
   for (const page of pages) assert.equal(resolvePublicSeo({pathname: `/${page}`}).known, true, page);
-  for (const page of ['DealerDashboard', 'SuperAdmin', 'POS', 'OpenTILLPayments', 'CustomerDisplay']) assert.equal(resolvePublicSeo({pathname: `/${page}`}).indexable, false, page);
+  for (const page of ['DealerDashboard', 'FlockDashboard', 'SuperAdmin', 'POS', 'OpenTILLPayments', 'CustomerDisplay']) assert.equal(resolvePublicSeo({pathname: `/${page}`}).indexable, false, page);
 });
 
 test('feature documents use actual public contents and require the public loader result', () => {

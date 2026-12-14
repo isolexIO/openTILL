@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { normalizeWalletAddress, validWalletAddress, validWalletSignature, verifyWalletSignature } from './wallet-signature.js';
 import pool from './db.js';
 import { requireAuth, signToken, publicUser } from './auth.js';
+import { merchantBinding } from './flock-entry.js';
 import { inviteWallet, tokenHash } from './wallet-invitations.js';
 const router=Router();
 const origin=new URL(process.env.PUBLIC_APP_URL||'https://main.opentill.io').origin;
@@ -111,7 +112,7 @@ router.post('/verify',throttle,async(req,res,next)=>{
      await conn.query('UPDATE entity_records SET record_json=? WHERE entity_name=? AND id=?',[JSON.stringify(record),entity,id]);
     }
    }else{
-    if(!req.user||req.user.id!==user.id||user.status!=='active')return await reject(401,'Account session required');
+    if(!req.user||req.user.id!==user.id||user.status!=='active'||req.merchantPreview)return await reject(401,'Account session required');
     if(c.purpose==='link'){
      await conn.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES (?,?)',[address,user.id]);
     }else if(c.purpose==='clock_in'||c.purpose==='clock_out'){
@@ -147,7 +148,10 @@ router.post('/verify',throttle,async(req,res,next)=>{
   if(c.purpose==='signup'||c.purpose==='activate')await saveTermsAcceptance(conn,user,c,address,signature,tokenHash(nonce));
   await conn.query('INSERT INTO audit_logs (user_id,action,entity_name,record_id,details) VALUES (?,?,?,?,?)',[user.id,`wallet_${c.purpose}`,timeEntry?'TimeEntry':'User',timeEntry?.id||user.id,JSON.stringify({address,nonce_hash:tokenHash(nonce)})]);
   const loginWallet=['signup','activate','login'].includes(c.purpose)?address:null;
-  await conn.commit();res.json({success:true,user:publicUser(user),token:signToken(user,loginWallet),...(timeEntry?{time_entry:timeEntry}:{})});
+  const binding=merchantBinding(user);
+  if(!loginWallet && req.flockBinding && binding?.merchant!==req.flockBinding.merchant)return await reject(401,'Merchant session changed');
+  await conn.commit();
+  res.json({success:true,user:publicUser(user),token:signToken(user,loginWallet,binding),...(timeEntry?{time_entry:timeEntry}:{})});
  }catch(e){if(conn)await conn.rollback().catch(()=>{});if(e.code==='ER_DUP_ENTRY')return fail(res,409,'Wallet or account already linked');next(e);}finally{conn?.release();}
 });
 router.get('/linked',requireAuth,async(req,res,next)=>{try{const[wallets]=await pool.query('SELECT wallet_address,created_at FROM user_wallets WHERE user_id=?',[req.user.id]);res.json({wallets});}catch(e){next(e);}});

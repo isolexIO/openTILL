@@ -1,4 +1,5 @@
 import { cleanCode } from './referralEntry.js';
+import { authHref } from './canonicalAuth.js';
 
 // One destination for public merchant Get Started buttons.
 // A referral never changes the account or merchant attached to a signed-in user.
@@ -10,7 +11,7 @@ export function merchantEntryUrl(user, referral = {}) {
   const code = cleanCode(referral?.referral_code);
   if (dealer) params.set('dealer_id', dealer);
   if (code) params.set('ref', code);
-  return '/Signup?' + params.toString();
+  return authHref('/Signup?' + params.toString());
 }
 
 // Brochure editors may intentionally send visitors to a contact/demo page.

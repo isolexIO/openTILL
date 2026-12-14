@@ -55,6 +55,10 @@ import {startSocialSchedulerWorker} from './social-scheduler-service.js';
 import {assertChipAppCatalogWrite} from './chip-app-catalog-guard.js';
 import merchantSetupRoutes from './merchant-setup-routes.js';
 import publicCatalog from './public-catalog.js';
+import flockRoutes,{agentRoutes,currentAccount,hostedMerchantCard,startFlock} from './flock-routes.js';
+import {initializeFlock} from './flock-store.js';
+import {mainAuthentication, merchantRouting} from './flock-entry.js';
+import {initializeFlockPayments} from './flock-payouts.js';
 import uiTranslationRoutes from './ui-translation-routes.js';
 import featurePagesRoutes,{initializeFeaturePages,getPublicFeaturePages} from './feature-pages-routes.js';
 import taxRoutes,{initializeTaxForms} from './tax-routes.js';
@@ -172,6 +176,7 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentS
 // Opaque-sandboxed app assets are public, credential-free resources. Their
 // dedicated CORS policy runs before the authenticated application's policy.
 app.use(chipPackageAssets);
+app.use(mainAuthentication);
 app.use(cors({ origin: (origin, cb) => {
   if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return cb(null, true);
   return cb(new Error('Origin not allowed by CORS'));
@@ -183,7 +188,9 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(morgan(safeHttpLogLine));
 // Authentication responses and tenant data must not be stored by shared caches.
 app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+app.use(agentRoutes);
 app.use('/api', optionalAuth);
+app.use('/api',merchantRouting(pool));
 app.use(paymentAvailabilityRoutes);
 app.use(pizzaOrderValidation(pool));
 app.use('/api', demoSessionMiddleware(pool));
@@ -330,6 +337,7 @@ app.use(socialSchedulerRoutes);
 startChipReconciliation();
 app.use(merchantSetupRoutes);
 app.use(publicCatalog);
+app.use(flockRoutes);
 app.use(uiTranslationRoutes);
 app.use(ducMarketRoutes);
 app.use(ducOnrampRoutes);
@@ -564,7 +572,7 @@ app.post('/api/admin/merchant-session/stop', requireAuth, async (req, res, next)
     res.json({ success:true });
   } catch (error) { next(error); }
 });
-app.get('/api/auth/me', requireAuth, (req, res) => res.json(publicUser(req.user)));
+app.get('/api/auth/me', requireAuth, (req,res,next) => currentAccount(req,res).catch(next));
 app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
   let conn;
   try {
@@ -630,6 +638,11 @@ app.get('/api/entities/:entity/:id', entityReadAuth, async (req, res, next) => {
     if (!rows[0]) return res.status(404).json({ error: 'Record not found' });
     const record = effectiveStakingRecord(entity,parseJson(rows[0].record_json));
     enforceEntityAccess(req, entity, record, 'read');
+    // Only the public name card can come from a node. Always authorize the
+    // primary record above and keep the remainder of the POS response local.
+    if (entity==='Merchant' && req.flockRoute?.node && req.flockRoute.merchant===record.id) {
+      Object.assign(record,await hostedMerchantCard(req,record));
+    }
     res.json(publicEntityRecord(entity, record));
   } catch (error) { next(error); }
 });
@@ -849,6 +862,7 @@ app.post('/api/functions/getPublicMerchant', rateLimit({ windowMs: 60_000, max: 
     if (!merchant) return res.status(404).json({ success: false, error: 'Merchant not found' });
     const publicFields = ['id','business_name','display_name','referral_code'];
     const safeMerchant = Object.fromEntries(publicFields.filter(key => merchant[key] !== undefined).map(key => [key, merchant[key]]));
+    Object.assign(safeMerchant, await hostedMerchantCard(req,merchant));
     const settings = merchant.settings && typeof merchant.settings === 'object' ? { ...merchant.settings } : {};
     delete settings.payment_gateways;
     delete settings.hardware;
@@ -1068,6 +1082,8 @@ app.use((err, _req, res, _next) => {
 });
 
 await initializeDatabase();
+await initializeFlock(pool);
+await initializeFlockPayments(pool);
 await initializeSecurityMonitor();
 await initializePaymentAvailability();
 await initializeCardGateways();
@@ -1124,6 +1140,7 @@ startChipDeploymentWorker(pool);
 const stopChipWizardWorker = startChipWizardWorker(pool);
 startSocialSchedulerWorker(pool);
 const securityMonitorWorker=createSecurityMonitorWorker({root}).start();
+const stopFlock=startFlock();
 const server = app.listen(port, '0.0.0.0', () => console.log(`openTILL SMPF API listening on 0.0.0.0:${port}`));
 let shuttingDown = false;
 const shutdown = (signal) => {
@@ -1131,6 +1148,7 @@ const shutdown = (signal) => {
   shuttingDown = true;
   console.log(`${signal} received; shutting down openTILL SMPF`);
   stopChipWizardWorker();
+  stopFlock();
   const stopSecurityMonitor=securityMonitorWorker.stop();
   const stopLocalAI = Promise.resolve().then(() => globalThis.openTILLStopLocalAI?.()).catch(() => console.error('Local AI shutdown could not be confirmed'));
   server.close(async () => { try { await Promise.allSettled([stopLocalAI,stopSecurityMonitor]); await pool.end(); } finally { process.exit(0); } });

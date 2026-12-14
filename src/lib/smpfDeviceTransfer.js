@@ -1,5 +1,7 @@
+import {authOrigin} from './canonicalAuth.js';
+
 export function walletRestoreUrl(origin,address,customer=false){
- const url=new URL(customer?'/CustomerPortal':'/SMPFWalletOnboarding',origin);url.searchParams.set(customer?'wallet':'restore',customer?'restore':'1');
+ const url=new URL(customer?'/CustomerPortal':'/SMPFWalletOnboarding',authOrigin(origin));url.searchParams.set(customer?'wallet':'restore',customer?'restore':'1');
  if(address)url.searchParams.set('address',address);
  return url.href;
 }

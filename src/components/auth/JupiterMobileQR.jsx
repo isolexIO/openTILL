@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { authHref } from '@/lib/canonicalAuth';
 import { Button } from '@/components/ui/button';
 
 export default function JupiterMobileQR() {
@@ -10,11 +11,12 @@ export default function JupiterMobileQR() {
   page.pathname = '/WalletLoginPage';
   page.searchParams.delete('session');
   page.searchParams.delete('mode');
-  const loginUrl = page.toString();
+  const loginUrl = authHref(page.toString());
+  const origin = new URL(loginUrl).origin;
   const target = wallet === 'phantom'
-    ? `https://phantom.app/ul/browse/${encodeURIComponent(loginUrl)}?ref=${encodeURIComponent(page.origin)}`
+    ? `https://phantom.app/ul/browse/${encodeURIComponent(loginUrl)}?ref=${encodeURIComponent(origin)}`
     : wallet === 'solflare'
-      ? `https://solflare.com/ul/v1/browse/${encodeURIComponent(loginUrl)}?ref=${encodeURIComponent(page.origin)}`
+      ? `https://solflare.com/ul/v1/browse/${encodeURIComponent(loginUrl)}?ref=${encodeURIComponent(origin)}`
       : loginUrl;
 
   useEffect(() => {

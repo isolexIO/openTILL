@@ -400,6 +400,7 @@ export default function SMPFWallet() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
+            {user.flock_operator && <Button asChild className="bg-teal-700 hover:bg-teal-800 text-white"><a href="/FlockDashboard">Flock dashboard</a></Button>}
             {isSmpf && <Button onClick={()=>setActiveTab('keys')} className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm">Use on another device</Button>}
             <Button
               variant="outline"

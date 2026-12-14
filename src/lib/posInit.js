@@ -62,7 +62,9 @@ export async function initPOSSession({ setSettings, setStationId, setStationName
         if (urlMerchantId) params.set('merchant_id', urlMerchantId);
         const qs = params.toString();
         const next = qs ? `${createPageUrl('POS')}?${qs}` : createPageUrl('POS');
-        window.location.href = `${createPageUrl('PinLogin')}?next=${encodeURIComponent(next)}`;
+        const login = new URL(createPageUrl('PinLogin'), window.location.origin);
+        login.searchParams.set('next', next);
+        window.location.href = login.href;
         return;
       }
       // Virtual session — proceed; entity calls route through posGateway.

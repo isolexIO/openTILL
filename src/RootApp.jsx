@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import PublicSeo from './components/seo/PublicSeo';
 import PublicPageLoading from './components/seo/PublicPageLoading.js';
 import { captureReferral } from './lib/referralEntry';
+import { mainAuthTarget } from './lib/canonicalAuth';
+import MainAuthRedirect from './components/auth/MainAuthRedirect';
 
 const AccountApp = lazy(() => import('./App'));
 const POSDemo = lazy(() => import('./pages/POSDemo'));
@@ -13,8 +15,11 @@ function ReferralEntry() {
   return null;
 }
 
-export default function RootApp() {
-  return <BrowserRouter>
+function SiteRoutes() {
+  const {pathname, search, hash} = useLocation();
+  const target = mainAuthTarget(pathname + search + hash);
+  if (target) return <MainAuthRedirect target={target} />;
+  return <>
     <PublicSeo />
     <ReferralEntry />
     <Suspense fallback={<PublicPageLoading startup />}>
@@ -24,5 +29,9 @@ export default function RootApp() {
         <Route path="*" element={<AccountApp />} />
       </Routes>
     </Suspense>
-  </BrowserRouter>;
+  </>;
+}
+
+export default function RootApp() {
+  return <BrowserRouter><SiteRoutes /></BrowserRouter>;
 }

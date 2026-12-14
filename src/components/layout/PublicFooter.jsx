@@ -74,6 +74,7 @@ export default function PublicFooter() {
                   {t('footer.buildWithUs')}
                 </a>
               </li>
+              <li><a href="/flock" className="text-gray-300 hover:text-white text-sm transition-colors">Host a node · openTILL Flock</a></li>
               <li><a href={createPageUrl("Blog")} className="text-gray-300 hover:text-white text-sm transition-colors">News &amp; Insights</a></li>
             </ul>
           </div>

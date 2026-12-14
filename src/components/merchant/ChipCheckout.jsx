@@ -1,3 +1,4 @@
+import {authHref} from '@/lib/canonicalAuth';
 import DUCTopUp from '@/components/payments/DUCTopUp';
 import OpenTILLPayChipSetup from './OpenTILLPayChipSetup';
 import {chipUSDPrice} from '@/lib/ducPricing';
@@ -18,7 +19,7 @@ export default function ChipCheckout({chip}){
  useEffect(()=>{let alive=true;setLicense(null);setLicenseError('');if(order?.status==='active'){window.dispatchEvent(new Event('opentill:chip-access-changed'));openTILL.chipPurchaseFeatures().then(result=>{if(alive)setLicense(result.items?.find(item=>item.id===order.id)||null);}).catch(()=>{if(alive)setLicenseError('Refresh Motherboard to verify the current activation status.');});}return()=>{alive=false};},[order?.id,order?.status,isExtension]);
  const run=async fn=>{setBusy(true);setError('');try{await fn();}catch(e){setError(e.message||'Unable to complete this step');}finally{setBusy(false);}};
  async function approve(){let secret,key;try{assertPaymentQuoteOpen(order?.expires_at);const saved=await getWallet(order.wallet);if(!saved||saved.user_id!==user.id)throw Error('Restore this SMPF wallet in your account on this device first');const unlocked=await decryptWallet(saved.backup,password);secret=b64ToBuf(unlocked.secretKeyB64);key=Keypair.fromSecretKey(secret);if(key.publicKey.toBase58()!==order.wallet)throw Error('Wallet address mismatch');const tx=Transaction.from(bytes(order.transaction));if(tx.feePayer.toBase58()!==order.wallet)throw Error('Unexpected transaction fee payer');assertPaymentQuoteOpen(order?.expires_at);tx.partialSign(key);setOrder((await openTILL.chipPurchaseAction(order.id,'submit',{transaction:b64(tx.serialize())})).order);}finally{secret?.fill(0);key?.secretKey.fill(0);setPassword('');}}
- if(!user)return <a className="block rounded-lg bg-cyan-700 p-4 text-center font-semibold text-white" href="/Login">Sign in to get this Chip</a>;
+ if(!user)return <a className="block rounded-lg bg-cyan-700 p-4 text-center font-semibold text-white" href={authHref('/Login')}>Sign in to get this Chip</a>;
  if(user.role!=='merchant_owner'||user.is_impersonating)return <p>Sign in as the merchant owner to purchase and activate a Chip.</p>;
  const active=order?.status==='active'&&(!order.ends_at||Date.parse(order.ends_at)>Date.now());
  return <section className="w-full space-y-4 rounded-xl border border-cyan-200 bg-white p-4 text-slate-900"><h2 className="text-lg font-bold">{active?(license?.activation_status==='active'?(isExtension?'Builder extension enabled':'Chip activated'):(isExtension?'Builder extension license acquired':'Chip license acquired')):(isExtension?'Mint & activate this builder Chip':'Activate in your SMPF wallet')}</h2>
