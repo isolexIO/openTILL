@@ -3,15 +3,15 @@
   "scanned_files": 671,
   "excluded_files": 57,
   "translated_components": 526,
-  "static_text_occurrences": 8868,
-  "static_attribute_occurrences": 634,
+  "static_text_occurrences": 8871,
+  "static_attribute_occurrences": 635,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8418,
+  "unique_sources": 8422,
   "skipped": {
     "brand_only": 96,
     "code_or_input_content": 25,
     "currency_or_token": 115,
-    "empty_or_nonlinguistic": 645,
+    "empty_or_nonlinguistic": 646,
     "explicit_opt_out": 3,
     "identifier": 8,
     "implicit_option_value": 2,
@@ -843,12 +843,12 @@
     {
       "file": "src/components/flock/AgentInstall.jsx",
       "components": 2,
-      "sources": 45,
-      "text_occurrences": 38,
-      "attribute_occurrences": 8,
+      "sources": 49,
+      "text_occurrences": 41,
+      "attribute_occurrences": 9,
       "skipped": {
         "code_or_input_content": 2,
-        "empty_or_nonlinguistic": 3
+        "empty_or_nonlinguistic": 4
       }
     },
     {

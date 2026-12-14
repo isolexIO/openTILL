@@ -44,7 +44,7 @@ export function AgentInstall({node, enrollmentButton}) {
     <p className={muted+' mt-3'}>Open {shellNames[shell]}{shell==='powershell'?' 5.1 or newer':shell==='unix'?' Terminal':''} in a private folder on the computer that will host this node. Run each command separately. Use the same operating system account every time, with one node per home directory.</p>
     <div key={shell} className="mt-4 space-y-5 text-sm leading-6">
       {node.enrolled && <div className="rounded-lg border border-teal-400 bg-teal-50 p-4 text-teal-950 dark:bg-teal-950 dark:text-teal-100">
-        <strong>Already enrolled.</strong> If you have agent 1.1.0, go to <a className="font-bold underline" href="#start-flock">Start the agent</a>. To upgrade, stop the previous agent, back up its script, download and verify the new file in step 2 and skip enrollment. Keep your identity file. Generating another code disconnects the existing runner.
+        <strong>Already enrolled.</strong> Restarts and upgrades use your existing identity and need no new code. To upgrade, stop the old agent, back up its script and download and verify agent 1.1.1 in step 2. For either task, skip enrollment and go to <a className="font-bold underline" href="#start-flock">Start the agent</a>.
       </div>}
       <div>
         <h3 className="font-bold">1. Check Node.js</h3>
@@ -65,9 +65,12 @@ export function AgentInstall({node, enrollmentButton}) {
         <p className={muted+' mt-2'}>Continue only if the result is <code translate="no">true</code>. Otherwise check the folder and download a fresh copy.</p>
       </div>
       <div>
-        <h3 className="font-bold">3. Enroll once</h3>
+        <h3 className="font-bold">3. Enroll only if needed</h3>
+        <p className={muted}>Choose one command. Use the first for initial setup or a new home directory.</p>
         <Command label="Enroll the node" value={commands.enroll}/>
-        <p className={muted+' my-3'}>Wait for the hidden prompt. Generate a 10-minute code for <strong translate="no" className="break-all">{node.hostname}</strong> below, paste it at the prompt and press Enter. No characters appear as you paste. Never put the code in a command or share it.</p>
+        <p className={muted+' mt-3'}>To replace an existing identity for the <strong>same node</strong>, stop the old agent, verify agent 1.1.1 in step 2 and use this command instead.</p>
+        <Command label="Re-enroll the same node" value={commands.reenroll}/>
+        <p className={muted+' my-3'}>Wait for the hidden prompt. For re-enrollment, check that the terminal shows <strong translate="no" className="break-all">{node.hostname}</strong>. Generate a 10-minute code below if you need one. Enter it only at the prompt and press Enter. No characters appear as you type. Never put the code in a command or share it.</p>
         {enrollmentButton}
       </div>
       <div id="start-flock" className="scroll-mt-28">

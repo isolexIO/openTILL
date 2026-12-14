@@ -376,16 +376,18 @@ export async function issueCode(pool, relay, req) {
 }
 
 const validSecret = value => typeof value==='string' && /^[\w-]{43}$/.test(value);
-export async function enroll(pool, code) {
+export async function enroll(pool, code, replaceHostname) {
   const invalid=()=>fail(403,'Invalid or expired enrollment code.');
   if(!validSecret(code)) throw invalid();
   return transaction(pool,async db=>{
     const [[node]]=await db.query(`SELECT n.id,u.status,u.profile,u.role FROM flock_nodes n
       JOIN users u ON u.id=n.operator_id WHERE n.code_hash=? AND n.expires_at>UTC_TIMESTAMP(3) FOR UPDATE`,[digest(code)]);
     if(!node || !operatorAllowed(node)) throw invalid();
+    const assignedHostname=hostname(node.id);
+    if(replaceHostname!==undefined && replaceHostname!==assignedHostname) throw invalid();
     const token=credential();
     await db.query('UPDATE flock_nodes SET code_hash=NULL, expires_at=NULL, token_hash=? WHERE id=?',[digest(token),node.id]);
-    return {hostname:hostname(node.id),token};
+    return {hostname:assignedHostname,token};
   });
 }
 

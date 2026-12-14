@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {createHash, randomUUID} from 'node:crypto';
 import {join, resolve} from 'node:path';
 import {Readable} from 'node:stream';
+import * as fs from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import {createCache, nodeIdentity, readCode, runNode} from '../../scripts/flock-node.mjs';
 
 const code = 'a-_'.padEnd(43, 'A');
 const config = {hostname: 'node2.opentill.io', token: 'b-_'.padEnd(43, 'B')};
-const version = '1.1.0';
+const version = '1.1.1';
 const initial = {cpu_pct:null, rss_bytes:1000, uptime_s:1, cache_bytes:0, cache_items:0};
 const put = body => ({
   id: randomUUID(), type: 'put', body, key: createHash('sha256').update(body).digest('hex'),
@@ -26,7 +28,7 @@ function operator(response = config) {
     mkdir: async (...args) => { state.mkdir = args; },
     lstat: async path => {
       if (path === dir) return {...stats, isDirectory: () => !state.linkDir};
-      if (path !== file || state.saved === null) throw new Error('Missing');
+      if (path !== file || state.saved === null) throw Object.assign(new Error('Missing'), {code:'ENOENT'});
       return {...stats, size: state.saved.length, isFile: () => !state.linkFile, ...state.stat};
     },
     open: async (...args) => {
@@ -149,6 +151,78 @@ test('rejects linked and oversized identity files and linked operator directorie
     state.stat = stat;
     await assert.rejects(nodeIdentity(false, options), /private identity/);
   }
+});
+
+// Use a disposable private directory so the actual OS rename and permission
+// rules are exercised. The fake coordinator can never contact a real node.
+async function installed(t) {
+  const home = await fs.mkdtemp(join(tmpdir(), 'flock-enroll-'));
+  t.after(() => fs.rm(home, {recursive:true, force:true}));
+  const dir = join(home, '.opentill-flock');
+  const file = join(dir, 'identity.json');
+  await fs.mkdir(dir, {mode:0o700});
+  await fs.writeFile(file, JSON.stringify(config), {mode:0o600});
+  const next = {...config, token:'x'.repeat(43)};
+  const calls = [];
+  const options = {home, replace:true,
+    prompt:async name => { assert.equal(name,config.hostname); return code; },
+    fetchImpl:async (url, request) => {
+      calls.push(JSON.parse(request.body));
+      assert.equal(request.headers.Authorization,undefined);
+      assert.ok(!request.body.includes(config.token));
+      return Response.json(next);
+    }
+  };
+  return {dir,file,options,calls,next};
+}
+
+test('existing identity prevents a first enrollment before the hidden prompt, and only explicit same-node replacement succeeds', async t => {
+  const {dir,options,calls,next} = await installed(t);
+  await assert.rejects(nodeIdentity(true,{...options,replace:false,prompt:() => assert.fail('unnecessary prompt')}),/reenroll/);
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await nodeIdentity(true,options),next);
+  assert.deepEqual(calls,[{code,replace_hostname:config.hostname}]);
+  assert.deepEqual(await fs.readdir(dir),['identity.json']);
+  assert.deepEqual(await nodeIdentity(false,{home:options.home}),next);
+});
+
+test('failed, expired and wrong-node replacement leave the prior identity intact', async t => {
+  const {dir,options,next} = await installed(t);
+  for (const fetchImpl of [
+    async()=>{throw Error(config.token);},
+    async()=>new Response('expired',{status:403}),
+    async()=>Response.json({...next,hostname:'node3.opentill.io'}),
+    async()=>Response.json({...next,token:'invalid'}),
+    async()=>Response.json(next,{status:500})
+  ]) {
+    await assert.rejects(nodeIdentity(true,{...options,fetchImpl}),e=>e.message.startsWith('Enrollment failed')&&!e.message.includes(config.token));
+    assert.deepEqual(await nodeIdentity(false,{home:options.home}),config);
+    assert.deepEqual(await fs.readdir(dir),['identity.json']);
+  }
+  const files={...fs,rename:async()=>{throw Error('write failed');}};
+  await assert.rejects(nodeIdentity(true,{...options,files}),/Enrollment failed/);
+  assert.deepEqual(await nodeIdentity(false,{home:options.home}),config);
+  assert.deepEqual(await fs.readdir(dir),['identity.json']);
+});
+
+test('missing, malformed, locked or changed identity never allows a blind replacement', async t => {
+  const {dir,file,options,calls,next} = await installed(t);
+  const lock = join(dir,'identity.next.json');
+  await fs.writeFile(lock,'pending',{mode:0o600});
+  await assert.rejects(nodeIdentity(true,options),/already in progress/);
+  assert.equal(await fs.readFile(lock,'utf8'),'pending');
+  await fs.unlink(lock);
+  await fs.writeFile(file,'unreadable');
+  await assert.rejects(nodeIdentity(true,options),/private identity/);
+  await fs.unlink(file);
+  await assert.rejects(nodeIdentity(true,options),/first installation/);
+  assert.deepEqual(calls,[]);
+  await fs.writeFile(file,JSON.stringify(config),{mode:0o600});
+  const intervening = {...config,token:'y'.repeat(43)};
+  const fetchImpl = async()=>{await fs.writeFile(file,JSON.stringify(intervening));return Response.json(next);};
+  await assert.rejects(nodeIdentity(true,{...options,fetchImpl}),/Enrollment failed/);
+  assert.deepEqual(await nodeIdentity(false,{home:options.home}),intervening);
+  assert.deepEqual(await fs.readdir(dir),['identity.json']);
 });
 
 test('cache verifies the digest and exact UTF-8 size, accepts JSON only and treats contents as opaque bytes', () => {

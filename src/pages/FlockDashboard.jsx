@@ -64,8 +64,8 @@ function Enrollment({ node, onClose, run, busy, error }) {
       </div>
     </> : <>
       {expired && <p role="status">The code has expired. Generate another when you’re ready.</p>}
-      <p className={muted}>Run the enrollment command for your terminal and wait for the hidden prompt. Generating a code disconnects any existing agent and invalidates earlier codes. The node must pass verification again.</p>
-      <p className={muted}>For re-enrollment, stop the old agent and retire its revoked <code className="break-all" translate="no">~/.opentill-flock/identity.json</code> first.</p>
+      <p className={muted}>Wait for the hidden prompt. Use <code translate="no">enroll</code> for first setup or a new home directory. To replace an existing identity for this same node, stop the old agent and run <code translate="no">reenroll</code> with the latest verified agent.</p>
+      <p className={muted}><strong>Generating a code immediately revokes the previous enrollment</strong> and invalidates earlier codes. The node needs a new health check and approval. Restarts and upgrades need no new code.</p>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" className={action} variant="outline" disabled={busy} onClick={close}>Cancel</Button>
@@ -84,7 +84,6 @@ function Setup({ node, state }) {
         <KeyRound /> {node.enrolled ? 'Re-enroll node' : 'Get enrollment code'}
       </Button>
     } />
-    {node.enrolled && <p className={muted + ' mt-3'}>Re-enrollment revokes the current connection. Stop the old agent and retire its revoked <code translate="no" className="break-all">~/.opentill-flock/identity.json</code> before enrolling again.</p>}
     {open && <Enrollment node={node} onClose={close} run={state.run} busy={state.busy} error={state.error} />}
   </section>;
 }

@@ -496,7 +496,9 @@ Your dashboard shows only the nodes assigned to your account. **SMPF wallet** us
 
 ### Install the Flock agent from the command line
 
-Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. Use one node per home directory. To upgrade an enrolled host, stop the old agent, back up the script, download and verify version 1.1.0, then skip enrollment. Start the new script under the same computer account. Keep your existing identity file.
+Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. Use one node per home directory.
+
+**Restarts and upgrades need no new code.** Keep your identity file and use the same computer account. For a restart, go to step 5. To upgrade, stop the old agent, back up the script, download and verify version 1.1.1, then skip to step 5.
 
 **1. Check Node.js.** Run this before installing the agent.
 
@@ -529,10 +531,10 @@ curl -fsS "https://main.opentill.io/api/flock/agent/download" -o flock-node.mjs
 **3. Check the file.** In the folder containing the download, run the following command. Continue only if it prints `true`. If it prints `false` or an error, check the folder, download the current file and try again.
 
 ```text
-node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === '1ff1ff57bf94fa613d51c9193b6300fdaa295a06e450cccd8688e915e8df3c12'"
+node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === 'bb3087adaa9fae11435de94294201ea82f8548a91e29e3458535478c0144eb32'"
 ```
 
-**4. Enroll once.** On Windows include `node` before the filename. If PowerShell says the file is unrecognized, check that `Test-Path .\flock-node.mjs` returns `True` and type the whole command.
+**4. Enroll once.** Use `enroll` for first setup or a new home directory. To replace an existing identity, see **Re-enroll the same Flock node** below. On Windows include `node` before the filename. If PowerShell says the file is unrecognized, check that `Test-Path .\flock-node.mjs` returns `True` and type the whole command.
 
 Windows PowerShell or Command Prompt
 
@@ -546,7 +548,7 @@ Linux or macOS
 node flock-node.mjs enroll
 ```
 
-Wait for the hidden prompt. On the dashboard check the hostname, choose **Get enrollment code**, then **Generate 10-minute code**. Paste the code only at the prompt and press Enter. Nothing appears as you paste. Never put the code in the command or share it. The runner never needs your wallet recovery phrase.
+Wait for the hidden prompt. On the dashboard check the hostname, choose **Get enrollment code** (or **Re-enroll node** if already enrolled), then **Generate 10-minute code**. Generating a code immediately revokes any previous enrollment. Paste the code only at the prompt and press Enter. Nothing appears as you paste. Never put the code in the command or share it. The runner never needs your wallet recovery phrase.
 
 **5. Start or restart.** After enrollment succeeds, run the start command for your terminal from the same folder and operating system account.
 
@@ -566,11 +568,31 @@ Look for `Connected as` followed by your assigned hostname. Keep the terminal op
 
 If you see **Flock connection interrupted. Retrying automatically.** leave the agent running. It retries with the existing identity, waiting up to a minute between attempts. Check your internet connection and outbound HTTPS access to main.opentill.io. If the message persists, contact support with your node name and the time of the interruption. Keep your identity file and enrollment code private. You do not need to enroll again for a temporary interruption.
 
-Keep the enrollment code and `~/.opentill-flock/identity.json` private. Generating another code revokes the previous connection immediately. To replace a node, stop the previous service and retire its revoked identity file before enrolling the replacement. A replacement needs a new check and approval.
+### Re-enroll the same Flock node
+
+Use `reenroll` only to replace an existing identity for the **same node**. For first setup or a new home directory, use `enroll`. Restarts and upgrades need no new code.
+
+Stop the old agent. Download and verify agent 1.1.1 as described above. Keep `~/.opentill-flock/identity.json` private and in place. Under the same computer account, run the command for your terminal.
+
+Windows PowerShell or Command Prompt
+
+```powershell
+node .\flock-node.mjs reenroll
+```
+
+Linux or macOS
+
+```sh
+node flock-node.mjs reenroll
+```
+
+Wait for the hidden prompt. Check that the terminal and dashboard show the same hostname. If you already have a valid code for this node, use it. Otherwise, choose **Re-enroll node** (or **Get enrollment code** if shown), then **Generate 10-minute code**. **Generating a code immediately revokes the previous enrollment** and invalidates earlier codes.
+
+Enter the code only at the hidden prompt and press Enter. Nothing appears as you type. After re-enrollment succeeds, start the agent as before. The node needs a new health check and approval before it can serve storefronts again.
 
 ### Read your node’s resource usage
 
-Open **Resource usage** on the operator dashboard. With agent 1.1.0, the standard start command shares the agent’s own readings with you and platform administrators.
+Open **Resource usage** on the operator dashboard. With agent 1.1.0 or later, the standard start command shares the agent’s own readings with you and platform administrators.
 
 - **CPU** shows the agent’s recent processor use. 100% means one logical CPU, so the agent can exceed 100%. The first percentage appears after two samples. The chart shows up to 20 recent readings.
 - **Memory** shows the agent’s resident RAM. Its cache holds public data in memory, up to 32 MiB. Cache size is separate from disk space. Uptime measures how long the current agent process has run.
