@@ -86,6 +86,18 @@ function Connection({ data }) {
       <p className="font-semibold">This connection</p>
       <p className={caption}>Last poll <Timestamp at={data.contact_at} /></p>
     </div>
+    <section className="my-3 rounded-xl border border-teal-500/30 p-3">
+      <h4 className="font-semibold">Verified content delivery</h4>
+      <div className="my-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {[
+          ['Responses',number(data.delivery?.hits ?? 0)],['Payload',bytes(data.delivery?.bytes ?? 0)],
+          ['Cache misses',number(data.delivery?.misses ?? 0)],['Catalogs',number(data.delivery?.menus ?? 0)],
+          ['Product images',number(data.delivery?.images ?? 0)],['App files',number(data.delivery?.assets ?? 0)]
+        ].map(([label,reading])=><div className={tile} key={label}><div className={caption}>{label}</div><div className={value}>{reading}</div></div>)}
+      </div>
+      <p className={caption}>Current connection only. Payload excludes checks, headers and cache fills.</p>
+      <p className={caption}>{data.capacity ? <>Read-back test · {bytes(data.capacity.verified_bytes)} in {latency(data.capacity.elapsed_ms)} · <Timestamp at={data.capacity.at}/></> : 'No current read-back sample'}</p>
+    </section>
     <dl className="my-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
       {[
         [Clock3, 'Duration', uptime(data.session_s)], [Gauge, 'Round trip', latency(data.latency_ms)],

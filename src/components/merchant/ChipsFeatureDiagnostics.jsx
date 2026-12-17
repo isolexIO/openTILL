@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 
 // Read-only authenticated merchant feature checks. No activation or writes.
-const chipIds=['online_ordering','kitchen_display','customer_display','stripe_payments',
+const chipIds=['online_ordering','kitchen_display','customer_display',
  'paypal','solana_pay','doordash','uber_eats','external_terminals','ai_website_generator'];
 export default function ChipsFeatureDiagnostics({merchantId}){
  const [state,setState]=useState({loading:false,items:[],error:''});

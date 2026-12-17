@@ -11,6 +11,7 @@ import {merchantEntryUrl} from '@/lib/merchantEntry';
 import {signupReferral} from '@/lib/referralEntry';
 import {useLanguage} from '@/lib/i18n/useLanguage';
 import POSToolbar from '@/components/pos/POSToolbar';
+import POSTables, {useTableView} from '@/components/pos/POSTables';
 import POSMainLayout from '@/components/pos/POSMainLayout';
 import DepartmentGrid from '@/components/pos/DepartmentGrid';
 import OpenItemDialog from '@/components/pos/OpenItemDialog';
@@ -35,6 +36,7 @@ export default function POSDemo({signupHref}) {
   const {t}=useLanguage();
   const [state,dispatch]=useReducer(publicSessionReducer,undefined,initialPublicSession);
   const [screen,setScreen]=useState('POS');
+  const tableView=useTableView();
   const [isMobile,setIsMobile]=useState(()=>window.innerWidth<768);
   const [search,setSearch]=useState(''),[department,setDepartment]=useState('all'),[productView,setProductView]=useState('departments');
   const [table,setTable]=useState(''),[notice,setNotice]=useState(''),[info,setInfo]=useState(null);
@@ -51,11 +53,12 @@ export default function POSDemo({signupHref}) {
   useEffect(()=>{const resize=()=>setIsMobile(window.innerWidth<768);window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize);},[]);
 
   function navigate(path) {
+    tableView.setOpen(false);
     const target=path.split('?')[0];
     if(SCREEN_NAMES.includes(target)){setScreen(target);setSearch('');if(target==='Inventory')setCatalogTab('inventory');window.scrollTo({top:0});}
     else {const item=menuItems.find(p=>p.path===path||p.path?.split('?')[0]===target);setInfo({title:item?.title||target,description:item?.description||'Explore this feature in your merchant account.'});}
   }
-  function reset(){dispatch({type:'reset'});setSearch('');setDepartment('all');setProductView('departments');setTable('');setScreen('POS');setCheckoutOpen(false);setReceiptOpen(false);setProductEditor(null);setInfo(null);setOpenItem(false);setPreviewTheme('light');setMethod('card');setCashReceived('');setNotice('Demo reset. All sample changes and receipts were cleared.');}
+  function reset(){tableView.reset();dispatch({type:'reset'});setSearch('');setDepartment('all');setProductView('departments');setTable('');setScreen('POS');setCheckoutOpen(false);setReceiptOpen(false);setProductEditor(null);setInfo(null);setOpenItem(false);setPreviewTheme('light');setMethod('card');setCashReceived('');setNotice('Demo reset. All sample changes and receipts were cleared.');}
   function beginCheckout(){if(!state.cart.length)return;setCashReceived((totals.totalCents/100).toFixed(2));setCheckoutOpen(true);}
   function completeSale(){if(cashShort||!state.cart.length)return;dispatch({type:'sale.complete',method,cashReceived});setCheckoutOpen(false);setReceiptOpen(true);setNotice('Sample sale complete. No payment or order was sent.');}
   function addProduct(product){dispatch({type:'cart.add',id:product.id});setNotice(`${product.name} added to your sample order.`);}
@@ -77,6 +80,7 @@ export default function POSDemo({signupHref}) {
 
     {screen==='POS'&&<>
       <POSToolbar stationName="Demo station" cartCount={totals.itemCount} isDemo activeStaff={null} isMultiLocation={false} locations={[]}
+        tablesOpen={tableView.open} onToggleTables={tableView.setOpen}
         viewMode="pos" setViewMode={value=>navigate(value==='online_orders'?'OnlineOrders':value==='open_tickets'?'OpenTickets':'POS')} isKitchenDisplayEnabled={settings.kitchen_display.enabled}
         openTicketsCount={state.tickets.length} onLoadOpenTickets={()=>{}} pendingOnlineOrdersCount={state.onlineOrders.length} onLoadPendingOnlineOrders={()=>{}}
         onOpenCustomerDisplay={()=>state.cart.length?navigate('CustomerDisplay'):setNotice('Add products first to preview the customer display.')} onOpenKitchenDisplay={()=>navigate('OpenTickets')}
@@ -84,11 +88,13 @@ export default function POSDemo({signupHref}) {
         customers={state.customers} selectedCustomer={state.selectedCustomer} onSelectCustomer={customer=>dispatch({type:'customer.select',id:customer?.id})} onCreateCustomer={sampleCustomer}
         posMode="restaurant" tableNumber={table} onTableNumberChange={setTable} onOpenItemDialog={()=>setOpenItem(true)} isCameraScannerEnabled={false} onSendToKitchen={sendToKitchen}
         onLock={()=>setNotice('Staff PIN locking requires your authenticated merchant account.')} onClockOut={()=>setInfo({title:'Staff security',description:'Your live POS requires authorized staff and PIN locking. The public demo has no staff account, PIN or merchant session.'})} onNavigate={navigate}/>
+      {tableView.open?<POSTables demo view={tableView} tableNumber={table} onUse={number=>{setTable(number);tableView.setOpen(false);}}/>:<>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-white px-4 py-2 text-xs text-gray-500 dark:bg-gray-800"><span>{state.merchant.business_name} · sample prices in USD</span><div className="flex gap-3"><button type="button" onClick={()=>{setProductView('products');setDepartment('all');}}>All products</button><button type="button" disabled={!state.cart.length} onClick={()=>dispatch({type:'cart.clear'})}>Clear order</button></div></div>
       <POSMainLayout isMobile={isMobile} cart={cart} onUpdateQuantity={(index,quantity)=>dispatch({type:'cart.quantity',id:cart[index]?.id,quantity})} onRemoveItem={index=>dispatch({type:'cart.quantity',id:cart[index]?.id,quantity:0})}
         discountPercent={state.discountPercent} onDiscountChange={value=>dispatch({type:'discount',value})} totals={posTotals} onCheckout={beginCheckout} onSendToKitchen={sendToKitchen} selectedCustomer={state.selectedCustomer} settings={settings}
         searchTerm={search} onSearchChange={value=>{setSearch(value);if(value)setProductView('products');}} posProductView={productView} departments={departments} onSelectDepartment={name=>{setDepartment(name);setProductView('products');}}
         filteredProducts={filteredProducts} onAddToCart={addProduct} posMode="restaurant" loadComplianceRules={LOCAL_COMPLIANCE_RULES}/>
+      </>}
     </>}
 
     {screen==='SystemMenu'&&<SystemMenuView t={t} user={null} showStats setupBanner={false}

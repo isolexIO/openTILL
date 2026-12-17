@@ -1,3 +1,6 @@
+import {ChipCommissionRates} from '@/components/payment/ChipCommissions';
+import NorthCompensationPanel from '@/components/payment/NorthCompensationPanel';
+import SubAmbassadorNetworkSettings from '@/components/rootadmin/SubAmbassadorNetworkSettings';
 import FeaturePagesEditor from '../components/superadmin/FeaturePagesEditor';
 import ForumAdmin from '@/components/community/ForumAdmin';
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
@@ -81,7 +84,7 @@ export default function SuperAdminPage() {
   const navigateTab = (tab) => {
     const next=superAdminTab(tab);
     setActiveTab(next);setSidebarOpen(false);
-    const url=new URL(window.location.href);url.searchParams.set('tab',next);
+    const url=new URL(window.location.href);url.searchParams.set('tab',next);url.searchParams.delete('section');
     window.history.replaceState(window.history.state,'',url);
   };
   useEffect(()=>{
@@ -250,7 +253,8 @@ export default function SuperAdminPage() {
     {
       label: t('superAdmin.billing'),
       items: [
-        { key: 'north-payments', icon: CreditCard, label: 'Payments' },
+        { key: 'north-payments', icon: CreditCard, label: 'Payment gateways' },
+        { key: 'commissions', icon: Wallet, label: 'Commissions & referrals' },
         { key: 'subscriptions', icon: CreditCard, label: t('superAdmin.subscriptions') },
         { key: 'payouts', icon: Wallet, label: t('superAdmin.payoutsNav') },
         { key: 'vault', icon: Vault, label: t('superAdmin.vault') },
@@ -277,6 +281,7 @@ export default function SuperAdminPage() {
     {
       label: t('superAdmin.engagement'),
       items: [
+        { key: 'site-content', icon: FileText, label: 'Website & demo' },
         { key: 'ads', icon: Building2, label: t('superAdmin.ads') },
         { key: 'notifications', icon: AlertCircle, label: t('superAdmin.notifications') },
         { key: 'feedback', icon: MessageSquare, label: t('superAdmin.feedback') },
@@ -286,7 +291,7 @@ export default function SuperAdminPage() {
     {
       label: t('superAdmin.system'),
       items: [
-        { key: 'settings', icon: Settings, label: t('superAdmin.tabSettings') },
+        { key: 'settings', icon: Settings, label: 'Settings & access' },
         ...(canManageFlock(user) ? [{ key: 'flock', icon: Bird, label: 'Flock network' }] : []),
         { key: 'signup-terms', icon: FileText, label: 'Signup Terms' },
         { key: 'compliance', icon: ShieldAlert, label: t('superAdmin.compliance') },
@@ -296,7 +301,7 @@ export default function SuperAdminPage() {
   ];
 
   const tabLabels = {
-    'north-payments': 'Payments',
+    'north-payments': 'Payment gateways', commissions: 'Commissions & referrals', 'site-content': 'Website & demo',
     'signup-bonuses': '$DUC signup bonuses',
     customers: 'All customers',
     dashboard: 'Dashboard', merchants: t('superAdmin.tabMerchants'), dealers: t('superAdmin.tabDealers'),
@@ -413,6 +418,29 @@ export default function SuperAdminPage() {
         <div className="p-4 md:p-6">
           {/* Tab Content */}
           {activeTab === 'north-payments' && <PaymentSettingsManager />}
+          {activeTab === 'commissions' && <Tabs defaultValue={new URLSearchParams(window.location.search).get('section')==='chips'?'chips':'rates'} className="space-y-5">
+            <TabsList aria-label="Commission settings" className="h-auto flex flex-wrap justify-start gap-1 p-1">
+              <TabsTrigger value="rates">Card rates &amp; bonuses</TabsTrigger>
+              <TabsTrigger value="chips">Chip commissions</TabsTrigger>
+              <TabsTrigger value="batches">Referrals &amp; card batches</TabsTrigger>
+              <TabsTrigger value="network">Sub-ambassadors &amp; autopay</TabsTrigger>
+            </TabsList>
+            <TabsContent value="rates"><NorthCompensationPanel admin /></TabsContent>
+            <TabsContent value="chips"><ChipCommissionRates /></TabsContent>
+            <TabsContent value="batches"><CustomerReferralSettings /></TabsContent>
+            <TabsContent value="network"><SubAmbassadorNetworkSettings /></TabsContent>
+            <Button variant="outline" onClick={()=>navigateTab('payouts')}>Review earnings, payouts &amp; clawbacks →</Button>
+          </Tabs>}
+          {activeTab === 'site-content' && <Tabs defaultValue="home" className="space-y-5">
+            <TabsList aria-label="Website settings" className="h-auto flex flex-wrap justify-start gap-1">
+              {['Home','Features','Builders','Ambassadors','Demo menu'].map(name=><TabsTrigger key={name} value={name.toLowerCase()}>{name}</TabsTrigger>)}
+            </TabsList>
+            <TabsContent value="home"><LandingPageEditor /></TabsContent>
+            <TabsContent value="features"><FeaturePagesEditor /></TabsContent>
+            <TabsContent value="builders"><BuilderSplashEditor /></TabsContent>
+            <TabsContent value="ambassadors"><DealerLandingEditor /></TabsContent>
+            <TabsContent value="demo menu"><DemoMenuManager /></TabsContent>
+          </Tabs>}
           {activeTab === 'signup-bonuses' && <SignupBonusManager />}
           {activeTab === 'customers' && <CustomerDirectory />}
           {activeTab === 'signup-terms' && <SignupTermsManager />}
@@ -428,7 +456,7 @@ export default function SuperAdminPage() {
           )}
 
           {activeTab === 'subscriptions' && (
-            <SubscriptionManagement />
+            <Tabs defaultValue="accounts"><TabsList><TabsTrigger value="accounts">Subscriptions</TabsTrigger><TabsTrigger value="plans">Plans &amp; pricing</TabsTrigger></TabsList><TabsContent value="accounts"><SubscriptionManagement /></TabsContent><TabsContent value="plans"><SubscriptionPlansManager /></TabsContent></Tabs>
           )}
 
           {activeTab === 'devices' && (
@@ -506,6 +534,24 @@ export default function SuperAdminPage() {
 
           {activeTab === 'settings' && (
             <div className="space-y-6">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[
+                  ['commissions','Commissions & referrals','Card & Chip rates, bonuses, batches and sub-ambassadors'],
+                  ['north-payments','Payment gateways','Merchant connections, applications, terminals and wallet funding'],
+                  ['payouts','Payouts','USDC earnings, residuals, clawbacks and DUC reviews'],
+                  ['subscriptions','Subscriptions','Plans, prices and active subscriptions'],
+                  ['signup-bonuses','Wallet signup bonuses','DUC incentives for new accounts'],
+                  ['site-content','Website & demo','Home, features, public profiles and demo menu'],
+                  ['signup-terms','Signup terms','Agreements for each account type'],
+                  ['vault','Vault','Wallet and rewards configuration'],
+                  ['compliance','Compliance','Platform compliance rules']
+                ].map(([key,label,note])=><button key={key} type="button" onClick={()=>navigateTab(key)}
+                  className="rounded-xl border bg-white p-4 text-left shadow-sm transition hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-slate-900">
+                  <span className="block font-semibold text-blue-800 dark:text-blue-300">{label} →</span>
+                  <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">{note}</span>
+                </button>)}
+              </div>
+              <h3 className="text-lg font-semibold">Account access &amp; resets</h3>
               {/* PIN Reset Tool */}
               <Card>
               <CardHeader>
@@ -630,17 +676,7 @@ export default function SuperAdminPage() {
               </CardContent>
             </Card>
 
-              {/* Customer Referral Reward Settings */}
-              <CustomerReferralSettings />
 
-              {/* Other Settings components */}
-              <SubscriptionPlansManager />
-              <PaymentSettingsManager />
-              <LandingPageEditor />
-<div className="mt-10 border-t pt-8"><FeaturePagesEditor/></div>
-              <BuilderSplashEditor />
-              <DealerLandingEditor />
-              <DemoMenuManager />
             </div>
           )}
         </div>

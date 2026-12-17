@@ -8,7 +8,7 @@ export default function ChipsAccessPanel({merchantId}){
  const [result,setResult]=useState(null);
  const [loading,setLoading]=useState(false);
  const chips=['online_ordering','kitchen_display','customer_display',
-  'stripe_payments','paypal','solana_pay','doordash','uber_eats',
+  'paypal','solana_pay','doordash','uber_eats',
   'external_terminals','ai_website_generator'];
  async function check(){
   if(!merchantId)return;

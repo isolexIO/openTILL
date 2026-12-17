@@ -1,4 +1,6 @@
+import {customerOffer} from './referral-batches.js';
 import { issueCustomerBonusSession } from './signup-bonus-core.js';
+import {stripeFunding} from './stripe-wallet-funding.js';
 import {createCustomerRampProofs} from './moonpay-customer-proof.js';
 import {prepareRampForVerifiedWallet} from './moonpay-ramps.js';
 import {signupReferrer,recordAttribution} from './signup-attribution.js';
@@ -70,6 +72,7 @@ async function sendVerificationCode({ to, code }) {
 export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode, now = Date.now, prepareCustomerRamp = prepareRampForVerifiedWallet }) {
   const router = Router();
   const rampProofs = createCustomerRampProofs({now});
+  const stripeProofs = createCustomerRampProofs({now,provider:'Stripe'});
   const windows = new Map();
   function throttle(req, res, next) {
     const time = now(), key = req.ip || 'unknown';
@@ -270,7 +273,7 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
     let conn;
     try {
       const { action, customer_id: customerId, pin } = req.body || {};
-      if (!['get_portal_data','search_merchants','add_merchant','remove_merchant','wallet_bonus_session','wallet_ramp_challenge','wallet_ramp_prepare','advertising_session'].includes(action)) throw error(400, 'Unknown customer portal action.');
+      if (!['get_portal_data','search_merchants','add_merchant','remove_merchant','wallet_bonus_session','wallet_ramp_challenge','wallet_ramp_prepare','stripe_funding_challenge','stripe_funding_prepare','advertising_session'].includes(action)) throw error(400, 'Unknown customer portal action.');
       if (typeof customerId !== 'string' || customerId.length > 100) throw error(400, 'Customer ID required.');
       conn = await pool.getConnection();
       await conn.beginTransaction();
@@ -292,6 +295,22 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
         await conn.commit();
         res.set('Cache-Control','no-store, private');
         return res.json({success:true,...session});
+      }
+      if (action === 'stripe_funding_challenge' || action === 'stripe_funding_prepare') {
+        res.set('Cache-Control','no-store, private');
+        res.set('Referrer-Policy','no-referrer');
+        if (action === 'stripe_funding_challenge') {
+          const challenge=stripeProofs.issue(customer,req.body);
+          await conn.commit();
+          return res.json(challenge);
+        }
+        const proof=stripeProofs.consume(customer,req.body);
+        await conn.commit();
+        conn.release(); conn=null;
+        const fundingRequest=Object.create(req);
+        fundingRequest.body={direction:proof.direction,asset:proof.asset};
+        fundingRequest.customer=customer;
+        return res.json(await stripeFunding.prepareVerified(fundingRequest,proof.walletAddress));
       }
       if (action === 'wallet_ramp_challenge') {
         const challenge = rampProofs.issue(customer, req.body);
@@ -339,7 +358,9 @@ export function createCustomerAuthRouter({ pool, sendCode = sendVerificationCode
         await saveCustomer(conn, customer);
       }
       await conn.commit();
-      return res.json({ success: true, ...fields(publicCustomer(customer), ['referral_code','ref_clicks','ref_shares','ref_conversions','ref_duc_earned']), linked_merchants: links.map(l => fields(l, ['id','merchant_id','merchant_name','link_type','referral_status','status','created_date'])) });
+      // A temporary reporting outage must not interrupt customer sign-in or linking.
+      const referral_offer=await customerOffer(conn,customer.id).catch(()=>null);
+      return res.json({ success: true, referral_offer, ...fields(publicCustomer(customer), ['referral_code','ref_clicks','ref_shares','ref_conversions','ref_duc_earned']), linked_merchants: links.map(l => fields(l, ['id','merchant_id','merchant_name','link_type','referral_status','status','created_date'])) });
     } catch (err) {
       if (conn) await conn.rollback();
       if (err.status) return res.status(err.status).json({ success: false, error: err.message });

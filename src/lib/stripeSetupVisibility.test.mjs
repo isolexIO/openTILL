@@ -17,11 +17,12 @@ test('business address country aliases use the same policy as the server',()=>{
   assert.equal(stripeSetupVisible({status:'active',settings:{country:'AU'}},true),true);
 });
 
-test('setup controls need owner authority and provider setup; routing also needs an active Chip and payment readiness',()=>{
- const ready={eligible:true,enabled:true,configured:true,can_manage:true,connected:true,location_id:'tml_Test',ready:true,chip_active:true};
+test('setup controls need owner authority and provider setup; routing needs payment readiness without a Chip',()=>{
+ const ready={eligible:true,enabled:true,configured:true,can_manage:true,connected:true,location_id:'tml_Test',ready:true};
  assert.deepEqual(stripeSetupControls(ready),{canConnect:true,canRegister:true,canRoute:true});
  for(const key of ['eligible','enabled','configured','can_manage'])assert.deepEqual(stripeSetupControls({...ready,[key]:false}),{canConnect:false,canRegister:false,canRoute:false});
- for(const key of ['ready','chip_active'])assert.equal(stripeSetupControls({...ready,[key]:false}).canRoute,false);
+ assert.equal(stripeSetupControls({...ready,chip_active:false}).canRoute,true);
+ for(const key of ['ready','connected'])assert.equal(stripeSetupControls({...ready,[key]:false}).canRoute,false);
  assert.equal(stripeSetupControls({...ready,location_id:null}).canRegister,false);
  assert.equal(stripeSetupControls({...ready,connected:false}).canRegister,false);
  assert.deepEqual(stripeSetupControls(null),{canConnect:false,canRegister:false,canRoute:false});

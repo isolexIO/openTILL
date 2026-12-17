@@ -1,3 +1,4 @@
+import CountryMarquee from '@/components/layout/CountryMarquee';
 import PriceTicker from '@/components/vault/PriceTicker';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -204,7 +205,7 @@ export default function Layout({ children, currentPageName }) {
 
   // Full-screen POS operational screens render with no header/footer wrapper
   if (BARE_PAGES.includes(currentPageName)) {
-    return <><header data-duc-header className="sticky top-0 z-40"><PriceTicker/>{currentPageName === 'KitchenDisplay' && user && !user.is_impersonating && !user.demo_session && <div className="flex justify-end border-b border-white/10 bg-slate-950 px-4"><a href={createPageUrl('SMPFWallet')} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-white hover:text-cyan-300" aria-label="Open my wallet full screen"><Wallet className="h-4 w-4" />My wallet</a></div>}</header><div className="[&_.h-screen]:h-[calc(100dvh-40px)] [&_.min-h-screen]:min-h-[calc(100dvh-40px)]">{children}</div></>;
+    return <><header data-duc-header className="sticky top-0 z-40"><PriceTicker/><CountryMarquee/>{currentPageName === 'KitchenDisplay' && user && !user.is_impersonating && !user.demo_session && <div className="flex justify-end border-b border-white/10 bg-slate-950 px-4"><a href={createPageUrl('SMPFWallet')} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-white hover:text-cyan-300" aria-label="Open my wallet full screen"><Wallet className="h-4 w-4" />My wallet</a></div>}</header><div className="[&_.h-screen]:h-[calc(100dvh-72px)] [&_.min-h-screen]:min-h-[calc(100dvh-72px)]">{children}</div></>;
   }
 
   // Always allow public pages to render, including 'Home' if accessed directly
@@ -417,6 +418,7 @@ export default function Layout({ children, currentPageName }) {
             </div>
           </div>
           <PriceTicker/>
+          <CountryMarquee/>
         </nav>
 
         {/* Notification Banner - Below Nav */}

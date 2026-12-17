@@ -34,8 +34,8 @@ export function validateNorthCompensation(body){
 }
 export function compensationView(row){return {
  configured:!!row,enabled:!!row?.enabled,residual_percent:((row?.residual_share_bps||0)/100).toFixed(2),
- residual_basis:'agency_net_north_residuals',upfront_bonus_usd:((Number(row?.upfront_bonus_cents)||0)/100).toFixed(2),
- upfront_bonus_duc:((Number(row?.upfront_bonus_duc_hundredths)||0)/100).toFixed(2),bonus_currencies:['USD','DUC'],bonus_trigger:'north_approved_merchant_account',agreement_reference:row?.agreement_reference||'',
+ residual_basis:'agency_net_card_residuals',upfront_bonus_usd:((Number(row?.upfront_bonus_cents)||0)/100).toFixed(2),
+ upfront_bonus_duc:((Number(row?.upfront_bonus_duc_hundredths)||0)/100).toFixed(2),bonus_currencies:['USD','DUC'],bonus_trigger:'verified_card_batch_threshold',agreement_reference:row?.agreement_reference||'',
  version:Number(row?.version)||0,updated_at:row?.updated_at||null,provider_confirmed:false,payment_executed:false
 };}
 export function createNorthCompensationRouter({ambassador,noPreview,rootOnly}){
@@ -43,7 +43,7 @@ export function createNorthCompensationRouter({ambassador,noPreview,rootOnly}){
  async function defaults(db=pool,lock=false){const [[row]]=await db.query('SELECT * FROM north_default_compensation WHERE id=1'+(lock?' FOR UPDATE':''));if(!row)throw fail(503,'North default terms are unavailable');return row;}
  r.use('/api/public/north-ambassador-offer',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
  r.get('/api/public/north-ambassador-offer',route(async()=>{
-  const d=await defaults();return {success:true,offer:{enabled:!!d.enabled,residual_percent:d.enabled?(d.residual_share_bps/100).toFixed(2):null,upfront_bonus_usd:d.enabled?(Number(d.upfront_bonus_cents)/100).toFixed(2):null,upfront_bonus_duc:d.enabled?(Number(d.upfront_bonus_duc_hundredths)/100).toFixed(2):null,residual_basis:'agency_net_north_residuals',qualification:'signed_north_agreement_and_north_approved_account',version:d.version}};
+  const d=await defaults();return {success:true,offer:{enabled:!!d.enabled,residual_percent:d.enabled?(d.residual_share_bps/100).toFixed(2):null,upfront_bonus_usd:d.enabled?(Number(d.upfront_bonus_cents)/100).toFixed(2):null,upfront_bonus_duc:d.enabled?(Number(d.upfront_bonus_duc_hundredths)/100).toFixed(2):null,residual_basis:'agency_net_card_residuals',qualification:'approved_account_and_verified_card_batches',threshold_usd:1000,version:d.version}};
  }));
  r.post('/api/functions/saveNorthDefaultCompensation',requireAuth,noPreview,rootOnly,route(req=>transaction(pool,async db=>{
   const c=validateNorthCompensation(req.body),old=await defaults(db,true);if(c.version!==Number(old.version))throw fail(409,'Default compensation changed. Refresh before saving');

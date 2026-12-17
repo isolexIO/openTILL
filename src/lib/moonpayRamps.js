@@ -8,7 +8,7 @@ const problem = () => new Error('The MoonPay details could not be verified. Refr
 
 export function verifiedRampWallet(data) {
   if (data?.success !== true || data.ownership_verified !== true || data.network !== 'solana' || !addressPattern.test(data.wallet_address || '')) {
-    throw new Error('Connect and verify your own Solana wallet before continuing to MoonPay.');
+    throw new Error('Connect and verify your own Solana wallet before continuing.');
   }
   return data.wallet_address;
 }
@@ -61,13 +61,13 @@ export function validateRampResponse(data, {walletAddress, asset, direction, env
   return data.url;
 }
 
-export function validateCustomerRampChallenge(data, {customerId, walletAddress, direction, asset, now = Date.now()}) {
+export function validateCustomerRampChallenge(data, {customerId, walletAddress, direction, asset, provider = 'MoonPay', now = Date.now()}) {
   const expiresAt = Date.parse(data?.expires_at);
   if (data?.success !== true || data.wallet_address !== walletAddress || data.direction !== direction || data.asset !== asset
     || !addressPattern.test(walletAddress || '') || !['buy', 'sell'].includes(direction) || !Object.hasOwn(MOONPAY_RAMP_ASSETS, asset)
     || !/^[a-f0-9]{64}$/.test(data.nonce || '') || !Number.isFinite(expiresAt) || expiresAt <= now || expiresAt > now + 305000) throw problem();
-  const expected = customerRampMessage({customerId, walletAddress, direction, asset, nonce: data.nonce, expiresAt: data.expires_at});
-  if (data.message !== expected) throw new Error('The wallet ownership message changed. Prepare a new MoonPay link.');
+  const expected = customerRampMessage({provider, customerId, walletAddress, direction, asset, nonce: data.nonce, expiresAt: data.expires_at});
+  if (data.message !== expected) throw new Error('The wallet ownership message changed. Prepare a new link.');
   return data.message;
 }
 

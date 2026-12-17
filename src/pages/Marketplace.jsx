@@ -11,7 +11,7 @@ import { useLanguage } from '@/lib/i18n/useLanguage';
 export default function Marketplace() {
   const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState(()=>new URLSearchParams(window.location.search).get('search')||'');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState(new URLSearchParams(window.location.search).get('filter') === 'included' ? 'included' : 'all');
 
   const { data: chips = [], isLoading, error } = useQuery({
     queryKey: ['marketplace-chips'],
@@ -21,7 +21,7 @@ export default function Marketplace() {
   const filteredChips = chips.filter(chip => {
     const matchesSearch = String(chip.name||'').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          chip.short_description?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || chip.category === selectedCategory;
+    const matchesCategory = selectedCategory === 'all' || (selectedCategory === 'included' ? chip.billing_type === 'INCLUDED' : chip.category === selectedCategory);
     
     return matchesSearch && matchesCategory;
   });
@@ -31,6 +31,7 @@ export default function Marketplace() {
 
   const categories = [
     { value: 'all', label: t('marketplace.catAll') },
+    { value: 'included', label: 'Included with core' },
     { value: 'analytics', label: t('marketplace.catAnalytics') },
     { value: 'payments', label: t('marketplace.catPayments') },
     { value: 'integrations', label: t('marketplace.catIntegrations') },
@@ -69,7 +70,7 @@ export default function Marketplace() {
 
         {/* Search and Filters */}
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          <div className="relative w-full md:w-96">
+          <div className="relative w-full shrink-0 md:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <Input
               placeholder={t('marketplace.searchPh')}
@@ -78,10 +79,10 @@ export default function Marketplace() {
               className="pl-10 h-12"
             />
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-2 w-full md:w-auto">
+          <div className="flex min-w-0 flex-wrap gap-2 pb-2 w-full md:w-auto">
             {categories.map(cat => (
               <Button
-                key={cat.value}
+                key={cat.value} aria-pressed={selectedCategory === cat.value}
                 variant={selectedCategory === cat.value ? 'default' : 'outline'}
                 onClick={() => setSelectedCategory(cat.value)}
                 className="whitespace-nowrap"

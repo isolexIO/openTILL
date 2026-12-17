@@ -90,8 +90,8 @@ export default function DealerLandingEditor() {
             {
               icon: "Shield",
               icon_color: "#3b82f6",
-              title: "Secure & Compliant",
-              description: "PCI-DSS Level 1, SOC 2 Type II, and full EBT/SNAP compliance."
+              title: "Card payment security",
+              description: "Use supported terminals and processor-hosted checkout for card payments."
             },
             {
               icon: "TrendingUp",

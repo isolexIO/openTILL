@@ -41,10 +41,37 @@ function textOf(node){if(Array.isArray(node))return node.map(textOf).join(' ');i
 function render(name,props){globalThis.__publicDemoHooks.effects=[];return components[name](props);}
 async function effects(){for(const effect of globalThis.__publicDemoHooks.effects)effect();await new Promise(resolve=>setImmediate(resolve));}
 
-test('actual Cart effect uses the supplied local compliance loader without touching API',async()=>{
+test('openTILL PAY cart shows the base price without querying rules or estimating a fee', async () => {
+  const settings={currency:'USD',pricing_and_surcharge:{enable_dual_pricing:true,show_dual_prices:true,cc_surcharge_percent:12,flat_fee_amount:4}};
+  const cart=[{id:'sample',name:'Coffee',quantity:1,itemTotal:10,modifiers:[]}];
+  const totals={subtotal:10,discountAmount:1,taxAmount:0.75,cashTotal:9.75,cardTotal:12.75,surchargeAmount:3,surchargeLabel:'Legacy fee'};
   let reads=0;
-  render('Cart',{cart:[],totals:{subtotal:'0.00',discountAmount:'0.00',taxAmount:'0.00'},settings:{currency:'USD',pricing_and_surcharge:{enable_dual_pricing:false}},loadComplianceRules:async()=>{reads++;return [];}});
-  await effects();assert.equal(reads,1);
+  for (const cardProvider of ['stripe',null]) {
+    const tree=render('Cart',{cart,totals:{...totals,cardProvider},settings,loadComplianceRules:async()=>{reads++;return [];}});
+    await effects();
+    assert.equal(reads,0);
+    assert.match(textOf(tree),/USD\s*9\.75/);
+    assert.doesNotMatch(textOf(tree),/12\.75|Legacy fee|surcharge|may apply/i);
+  }
+  const north=render('Cart',{cart,totals:{...totals,cardProvider:'north'},settings});
+  assert.match(textOf(north),/USD\s*9\.75/);
+  assert.match(textOf(north),/USD\s*12\.75/);
+});
+
+test('customer screens show the saved order total once with no local fee or double charge', async () => {
+  const settings={currency:'USD',pricing_and_surcharge:{enable_dual_pricing:true,show_dual_prices:true,cc_surcharge_percent:12,flat_fee_amount:4}};
+  for(const component of ['ApprovalScreen','PaymentMethodSelectionScreen']) {
+    const order={currency:'USD',subtotal:20,discount_amount:5,tax_amount:1.1,tip_amount:3,total:19.1,items:[]};
+    const before=textOf(render(component,{order,settings}));
+    await effects();
+    assert.match(before,/USD\s*19\.10/);
+    assert.doesNotMatch(before,/surcharge|cash price|card price|may apply|12%/i);
+    const after=textOf(render(component,{order:{...order,total:19.4,surcharge_amount:0.3,surcharge_label:'Credit card surcharge'},settings}));
+    assert.equal(after.match(/USD\s*19\.40/g)?.length,1);
+    assert.equal(after.match(/Credit card surcharge/g)?.length,1);
+    assert.equal(after.match(/USD\s*0\.30/g)?.length,1);
+    assert.doesNotMatch(after,/19\.70|12%/);
+  }
 });
 
 test('actual CustomerSelector create handler stays on the local callback',async()=>{

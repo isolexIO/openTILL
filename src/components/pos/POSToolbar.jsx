@@ -39,6 +39,8 @@ export default function POSToolbar({
   onSwitchLocation,
   viewMode,
   setViewMode,
+  tablesOpen=false,
+  onToggleTables,
   isKitchenDisplayEnabled,
   openTicketsCount,
   onLoadOpenTickets,
@@ -67,7 +69,7 @@ export default function POSToolbar({
   return (
     <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-3 md:p-4 sticky top-0 z-10">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
-        <div className="flex items-center gap-2 md:gap-4">
+        <div className="flex flex-wrap items-center gap-2 md:gap-4">
           <CreditCard className="w-5 h-5 md:w-6 md:h-6 text-blue-600" />
           <h1 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white">{t('pos.title')}</h1>
           <Badge variant="outline" className="text-xs">
@@ -92,14 +94,24 @@ export default function POSToolbar({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant={viewMode === 'pos' ? 'default' : 'outline'}
+            variant={viewMode === 'pos' && !tablesOpen ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setViewMode('pos')}
+            onClick={() => {onToggleTables?.(false);setViewMode('pos');}}
             className="flex-1 sm:flex-none"
           >
             <CreditCard className="w-4 h-4 mr-2" />
             POS
           </Button>
+
+          {onToggleTables && posMode==='restaurant' && <button type="button" role="switch" aria-checked={tablesOpen}
+            aria-controls={tablesOpen?'pos-tables':undefined}
+            className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-blue-500 '+(tablesOpen?'border-blue-700 bg-blue-700 text-white':'border-slate-300 bg-white text-slate-900')}
+            onClick={()=>onToggleTables(!tablesOpen)}>
+            Tables
+            <span aria-hidden="true" className={'flex h-5 w-9 items-center rounded-full p-0.5 '+(tablesOpen?'bg-white':'bg-slate-500')}>
+              <span className={'h-4 w-4 rounded-full transition-transform '+(tablesOpen?'translate-x-4 bg-blue-700':'bg-white')}/>
+            </span>
+          </button>}
 
           {isKitchenDisplayEnabled && (
             <Button
@@ -159,7 +171,7 @@ export default function POSToolbar({
             </Button>
           )}
 
-          {viewMode === 'pos' && (
+          {viewMode === 'pos' && !tablesOpen && (
             <>
               {posProductView === 'products' && (
                 <Button variant="outline" size="sm" onClick={onBackToDepartments}>

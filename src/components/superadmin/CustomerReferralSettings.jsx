@@ -1,114 +1,95 @@
-import React, { useState, useEffect } from 'react';
-import { openTILL } from '@/api/openTILLClient';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Coins, CheckCircle, AlertCircle } from 'lucide-react';
+import React, {useEffect,useState} from 'react';
+import {openTILL} from '@/api/openTILLClient';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {referralThresholdCents,referralGateways} from '../../../shared/referral-gateways';
 
-const SETTING_KEY = 'customer_referral_rewards';
-const DEFAULTS = { reward_duc: 50, threshold_usd: 100 };
+const money=cents=>(cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const panel='space-y-4 rounded-xl border bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-slate-100';
+const select='mt-1 w-full rounded-lg border bg-white p-2 text-slate-900';
+const empty={gateway:'',reference:'',settled_on:'',net_usd:'',verified:false};
+const key='customer_referral_rewards';
 
-export default function CustomerReferralSettings() {
-  const [reward, setReward] = useState(String(DEFAULTS.reward_duc));
-  const [threshold, setThreshold] = useState(String(DEFAULTS.threshold_usd));
-  const [settingId, setSettingId] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-
-  useEffect(() => { load(); }, []);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const settings = await openTILL.entities.PlatformSettings.filter({ setting_key: SETTING_KEY });
-      if (settings && settings.length > 0) {
-        const s = settings[0];
-        setSettingId(s.id);
-        const v = s.setting_value || {};
-        setReward(String(v.reward_duc ?? DEFAULTS.reward_duc));
-        setThreshold(String(v.threshold_usd ?? DEFAULTS.threshold_usd));
-      }
-    } catch {
-      setError('Could not load current settings.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSave = async () => {
-    const reward_duc = parseFloat(reward);
-    const threshold_usd = parseFloat(threshold);
-    if (isNaN(reward_duc) || reward_duc < 0) { setError('Reward must be a positive number.'); return; }
-    if (isNaN(threshold_usd) || threshold_usd <= 0) { setError('Threshold must be greater than 0.'); return; }
-
-    setSaving(true); setError(''); setMessage('');
-    try {
-      const value = { reward_duc, threshold_usd };
-      if (settingId) {
-        await openTILL.entities.PlatformSettings.update(settingId, { setting_value: value });
-      } else {
-        const created = await openTILL.entities.PlatformSettings.create({
-          setting_key: SETTING_KEY,
-          setting_value: value,
-          description: 'Customer referral reward ($DUC) and processing threshold (USD)',
-          category: 'general',
-        });
-        if (created) setSettingId(created.id);
-      }
-      setMessage(`Saved. Customers will earn ${reward_duc} $DUC when a referred merchant processes $${threshold_usd}.`);
-    } catch (e) {
-      setError(e.message || 'Failed to save settings.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Coins className="w-5 h-5" />
-          Customer Referral Rewards
-        </CardTitle>
-        <CardDescription>
-          Set the $DUC bonus a customer earns when a merchant they referred processes the threshold amount via openTILL Payments.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {error && (
-          <Alert className="bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800">
-            <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-            <AlertDescription className="text-red-800 dark:text-red-300">{error}</AlertDescription>
-          </Alert>
-        )}
-        {message && (
-          <Alert className="bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800">
-            <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-            <AlertDescription className="text-green-800 dark:text-green-300">{message}</AlertDescription>
-          </Alert>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="ref-reward">Reward Amount ($DUC)</Label>
-            <Input id="ref-reward" type="number" min="0" step="1" value={reward} onChange={(e) => setReward(e.target.value)} disabled={loading || saving} />
-            <p className="text-sm text-gray-500">$DUC credited per successful referral</p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ref-threshold">Processing Threshold (USD)</Label>
-            <Input id="ref-threshold" type="number" min="0" step="1" value={threshold} onChange={(e) => setThreshold(e.target.value)} disabled={loading || saving} />
-            <p className="text-sm text-gray-500">Referred merchant must process this much to trigger the reward</p>
-          </div>
-        </div>
-
-        <Button onClick={handleSave} disabled={loading || saving}>
-          {saving ? 'Saving...' : (loading ? 'Loading...' : 'Save Settings')}
-        </Button>
-      </CardContent>
-    </Card>
-  );
+export default function CustomerReferralSettings(){
+ const [reward,setReward]=useState(''),[setting,setSetting]=useState(null),[rows,setRows]=useState([]);
+ const [busy,setBusy]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [id,setId]=useState(''),[form,setForm]=useState(empty);
+ const selected=rows.find(r=>r.id===id);
+ async function request(work){
+   setBusy(true);setError('');setMessage('');
+   try{await work();}catch(e){setError(e.response?.data?.error||e.message||'Review could not be completed.');}
+   finally{setBusy(false);}
+ }
+ async function load(){
+   const {data}=await openTILL.functions.invoke('getReferralBatchReview',{});
+   if(!data.success||data.threshold_cents!==referralThresholdCents)throw Error('Refresh to load current commission rules.');
+   setRows(data.merchants);
+   const values=await openTILL.entities.PlatformSettings.filter({setting_key:key});
+   if(values.length>1)throw Error('Reconcile duplicate referral settings.');
+   setSetting(values[0]||{});setReward(String(values[0]?.setting_value?.reward_duc??50));
+ }
+ useEffect(()=>{request(load);},[]);
+ function saveReward(){
+   request(async()=>{
+     if(!/^\d{1,10}(?:\.\d{1,2})?$/.test(reward))throw Error('Enter a nonnegative DUC amount to two decimal places.');
+     const setting_value={...setting.setting_value,reward_duc:Number(reward),threshold_usd:referralThresholdCents/100};
+     if(setting.id)await openTILL.entities.PlatformSettings.update(setting.id,{setting_value});
+     else await openTILL.entities.PlatformSettings.create({setting_key:key,setting_value,category:'general'});
+     await load();setMessage('Customer reward saved.');
+   });
+ }
+ function submit(e){
+   e.preventDefault();
+   request(async()=>{
+     const {data}=await openTILL.functions.invoke('recordReferralCardBatch',{...form,merchant_id:id,currency:'USD',environment:'live',tender:'credit_debit',status:'settled'});
+     if(!data.success)throw Error(data.error||'Settlement was not recorded.');
+     setForm(empty);
+     setRows(list=>list.map(r=>r.id===id?{...r,...data}:r));
+     setMessage('Batch recorded. No payout was created or sent.');
+   });
+ }
+ const field=key=>({value:form[key],onChange:e=>setForm({...form,[key]:e.target.value,verified:false}),required:true});
+ return <div className="space-y-5">
+   <section className={panel}>
+     <h3 className="text-xl font-bold">Merchant referral bonuses</h3>
+     <p>Each referred merchant needs <strong>{money(referralThresholdCents)} USD</strong> in cumulative net settled credit/debit batches for a customer, merchant or ambassador bonus. Count the merchant once across gateways. Residuals follow verified agency statements separately.</p>
+     <div className="flex flex-wrap items-end gap-3">
+       <label className="text-sm font-semibold">Customer reward per qualifying merchant (DUC)
+         <Input value={reward} disabled={busy||!setting} inputMode="decimal" onChange={e=>setReward(e.target.value)}/>
+       </label>
+       <Button disabled={busy||!setting} onClick={saveReward}>Save customer reward</Button>
+     </div>
+   </section>
+   <section className={panel}>
+     <div className="flex flex-wrap items-center justify-between gap-2">
+       <h3 className="text-xl font-bold">Verified card batches</h3>
+       <Button variant="outline" disabled={busy} onClick={()=>request(load)}>Refresh</Button>
+     </div>
+     {error&&<p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+     {message&&<p role="status" className="text-green-700 dark:text-green-300">{message}</p>}
+     <p className="text-sm">Enter each settled processor batch once. Deduct refunds, reversals and chargebacks. Exclude pending payments, tests, self-payments, cash, EBT, wallet payments, PayPal and MoonPay. Never enter card numbers.</p>
+     {!rows.length?<p>{busy?'Loading referrals…':'No active referred merchants yet.'}</p>:<label className="block text-sm font-semibold">Referred merchant
+       <select className={select} disabled={busy} value={id} onChange={e=>{setId(e.target.value);setForm(empty);setMessage('');setError('');}}>
+         <option value="">Choose a merchant</option>
+         {rows.map(r=><option key={r.id} value={r.id}>{r.name} · {r.programs.join(' + ')} · {r.met?'Threshold met':money(r.remaining_cents)+' to go'} · {r.id.slice(-6)}</option>)}
+       </select></label>}
+     {selected&&<form onSubmit={submit} className="space-y-4">
+       <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-900 dark:bg-slate-800 dark:text-white">
+         <strong className="block text-lg">{money(selected.net_cents)} / {money(referralThresholdCents)}</strong>
+         {selected.met?'Volume met. Verify agreement and funding before approving a bonus.':money(selected.remaining_cents)+' remaining.'}
+         {selected.bonus_recorded&&' Ambassador upfront bonus already recorded.'}
+         {selected.referral_id&&<p className="break-all">Signup referrer ID · {selected.referral_id}</p>}
+         {selected.ambassador_id&&<p className="break-all">Ambassador ID · {selected.ambassador_id}</p>}
+       </div>
+       <fieldset disabled={busy} className="grid gap-4 text-sm font-medium sm:grid-cols-2">
+         <label>Gateway<select className={select} {...field('gateway')}><option value="">Choose a gateway</option>{referralGateways.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+         <label>Settlement date (UTC)<Input type="date" max={new Date().toISOString().slice(0,10)} {...field('settled_on')}/></label>
+         <label>Unique processor batch reference<Input maxLength={80} autoComplete="off" {...field('reference')}/></label>
+         <label>Net card amount (USD)<Input type="number" step="0.01" placeholder="Negative for a separate debit" {...field('net_usd')}/></label>
+       </fieldset>
+       <label className="flex gap-2 text-sm"><input type="checkbox" checked={form.verified} disabled={busy} onChange={e=>setForm({...form,verified:e.target.checked})}/>I verified this live USD credit/debit batch and merchant against the processor statement. No part was counted twice.</label>
+       <Button type="submit" disabled={busy||!form.verified}>Record verified batch</Button>
+     </form>}
+   </section>
+ </div>;
 }

@@ -30,13 +30,13 @@ function textOf(node){if(Array.isArray(node))return node.map(textOf).join(' ');i
 test('Super Admin renders disabled Stripe from the gateway API and uses the exact versioned availability action',async()=>{
  const data=await getCardGateways({query:async()=>[[{provider:'stripe',enabled:0,version:6}]]});
  globalThis.__adminGatewayView={query:{data,isLoading:false,isError:false},calls:[],invalidations:[]};
- const tree=CardGatewayManager();
+ const tree=CardGatewayManager({gateway:null,onSelect:()=>{}});
  const button=nodes(tree).find(node=>node.props?.role==='switch'&&node.props['aria-label']==='openTILL PAY availability');
  assert.ok(button,'disabled Stripe remains present in the admin list');
  assert.equal(button.props['aria-checked'],false);
  assert.match(textOf(tree),/In-person \+ online/);
  const chipLink=nodes(tree).find(node=>node.type==='a'&&node.props.href==='/Marketplace');
- assert.match(textOf(chipLink),/openTILL PAY Chip/);
+ assert.equal(chipLink,undefined);assert.match(textOf(tree),/No Chip required/);
  await button.props.onClick();
  assert.deepEqual(globalThis.__adminGatewayView.calls,[{name:'saveCardGateway',body:{provider:'stripe',enabled:true,version:6}}]);
  assert.ok(globalThis.__adminGatewayView.invalidations.some(key=>key[0]==='card-gateways'));

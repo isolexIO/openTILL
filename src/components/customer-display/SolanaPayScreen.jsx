@@ -13,6 +13,8 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
   const [tokenAmount, setTokenAmount] = useState(0);
+  const [feeQuote,setFeeQuote]=useState(null);
+  const fee=feeQuote?.platform_fee;
   const [tokenPrice, setTokenPrice] = useState(null);
   const [checkAttempts, setCheckAttempts] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -52,7 +54,7 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
 
       // The server derives the recipient, amount, token and network from the saved target.
       const txData = {
-        target_type: targetType,
+        target_type: targetType, fee_disclosure_version: 1,
         merchant_id: order.merchant_id || merchant?.id || settings?.merchant_id,
         ...(targetType === 'invoice' ? {invoice_id: order.id, invoice_token: invoiceToken} : {order_id: order.id}),
         ...(checkoutToken ? {checkout_token: checkoutToken} : {}),
@@ -66,6 +68,7 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
       }
 
       console.log('SolanaPay: Transaction created successfully');
+      setFeeQuote(txResult.data.platform_fee?txResult.data:null);
       setPaymentUrl(txResult.data.paymentUrl);
       setExpiresAt(txResult.data.expires_at);
       setCheckedExpired(false);
@@ -131,6 +134,7 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
             onPaymentComplete(true, {
               payment_method: 'solana_pay',
               signature: result.data.signature,
+              ...(fee?{platform_fee:fee,customer_token_amount:feeQuote.customer_amount}:{}),
               timestamp: new Date().toISOString()
             });
           }
@@ -176,6 +180,7 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
       <div className="flex flex-col items-center justify-center p-8 text-center">
         <CheckCircle className="w-20 h-20 text-green-600 mb-4 animate-bounce" />
         <h3 className="text-2xl font-bold mb-2">Payment Confirmed!</h3>
+        {fee&&<p>Paid ${(fee.total_cents/100).toFixed(2)} including the ${(fee.usd_cents/100).toFixed(2)} openTILL fee.</p>}
         <p className="text-gray-600">Your transaction has been confirmed on the Solana blockchain.</p>
       </div>
     );
@@ -186,12 +191,22 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
       <div className="text-center mb-6">
         <h2 className="text-2xl font-bold mb-2">{expired?'Payment quote expired':`Scan to Pay with ${token}`}</h2>
         <div className="space-y-1">
-          <p className="text-3xl font-bold text-green-600">
-            {tokenAmount.toLocaleString(undefined, {maximumFractionDigits: 9})} {token}
+          <p className="break-all text-3xl font-bold text-green-600">
+            {fee?feeQuote.customer_amount:tokenAmount.toLocaleString(undefined, {maximumFractionDigits: 9})} {token}
           </p>
-          <p className="text-lg text-gray-600">
-            ≈ ${order.total.toFixed(2)} USD
-          </p>
+          {fee?<div className="mx-auto max-w-sm rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-left text-sm text-indigo-950">
+            <dl className="space-y-1 tabular-nums">
+              <div className="flex justify-between gap-4"><dt>Merchant total</dt><dd>${Number(feeQuote.usd_amount).toFixed(2)}</dd></div>
+              <div className="flex justify-between gap-4"><dt>openTILL platform fee ({(fee.bps/100).toFixed(2)}%)</dt><dd>${(fee.usd_cents/100).toFixed(2)}</dd></div>
+              <div className="flex justify-between gap-4 border-t border-indigo-200 pt-1 font-bold"><dt>Customer total</dt><dd>${(fee.total_cents/100).toFixed(2)} USD</dd></div>
+            </dl>
+            <p className="mt-2 text-xs">One approval sends {feeQuote.merchant_amount} {token} to the merchant and {fee.amount} {token} to openTILL.</p>
+            {Number(fee.transfer_cost)>0&&<p className="mt-1 text-xs">The token total above includes {fee.transfer_cost} {token} in token transfer costs.</p>}
+            {token==='CUSTOM'&&<p className="mt-1 break-all font-mono text-xs">Mint {feeQuote.mint}</p>}
+            <p className="mt-1 text-xs">Use a wallet that supports Solana Pay transaction requests. Review any additional SOL costs for network fees and new token accounts before signing.</p>
+          </div>:<p className="text-lg text-gray-600">
+            ≈ ${Number(order.total).toFixed(2)} USD
+          </p>}
           {tokenPrice && token !== 'USDC' && token !== 'USDT' && (
             <p className="text-sm text-gray-500">
               1 {token} = ${tokenPrice.toLocaleString(undefined,{maximumSignificantDigits:8})}
@@ -202,7 +217,7 @@ export default function SolanaPayScreen({ order, settings, merchant, onPaymentCo
 
       {!expired && qrCode && (
         <div className="bg-white p-4 rounded-xl shadow-lg mb-6">
-          <img src={qrCode} alt="Solana Pay QR Code" className="w-64 h-64" />
+          <img src={qrCode} alt="Solana Pay QR Code" className="w-64 max-w-full h-auto" />
         </div>
       )}
 

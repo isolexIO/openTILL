@@ -1,6 +1,7 @@
 import {assertInternationalStripeMerchant} from './stripe-merchant-policy.js';
 import {reviewedChipApp} from './chip-app-policy.js';
-export const CHIP_FEATURES = new Set(['pos','customers','loyalty','online_menu','online_orders','reports','inventory','ai_assistant','ai_website','customer_display','kitchen_display','device_monitor','time_tracking','chain_link','referral','marketing','invoicing','driver','non_integrated_terminal','north_payments','solana_pay','paypal','stripe_payments','doordash','uber_eats']);
+export const commerceChipId = 'opentill-feature-moonpay_commerce';
+export const CHIP_FEATURES = new Set(['pos','customers','loyalty','online_menu','online_orders','reports','inventory','ai_assistant','ai_website','customer_display','kitchen_display','device_monitor','time_tracking','chain_link','referral','marketing','invoicing','driver','non_integrated_terminal','north_payments','solana_pay','paypal','moonpay_commerce','stripe_payments','doordash','uber_eats']);
 const chipIdentity = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
 export function builderChipFeatureKey(chipId) { return chipIdentity(chipId) ? `builder_chip:${chipId}` : null; }
 export function builderChipIdentity(chip) {
@@ -31,7 +32,20 @@ export function assertIncludedChipAdmin(req,chip) {
  const user=req?.user;
  if(!user||!['root_admin','super_admin'].includes(user.role)||req.merchantPreview||req.merchantContext||req.demoSession||user.is_impersonating||user.demo_session)throw Object.assign(Error('Only Super Admin can assign Included core Chips'),{status:403});
 }
+// Historical payment licenses stay readable. The gateway now uses direct account setup.
+export const retiredPayOffer = chip => chip?.activation_type!=='builder_extension' &&
+  (chip?.id==='stripe_payments' || chip?.id==='opentill-feature-chain_link' ||
+   (Array.isArray(chip?.feature_flags) && chip.feature_flags.length===1 && chip.feature_flags[0]==='stripe_payments'));
+// DoorDash Marketplace partner access and store onboarding are pending.
+// Apply the same restriction to catalog records and prepared NFT transactions.
+export function isDoorDashPreview(chip) {
+ return [chip?.id,chip?.chip_id].includes('opentill-feature-doordash') ||
+  [chip?.feature_flags,chip?.features].some(flags=>Array.isArray(flags)&&flags.includes('doordash'));
+}
+export const doorDashPreviewNote='DoorDash Marketplace access and testing are pending. Subscriptions, minting and store connections are closed.';
 export function assertChipPurchaseAllowed(chip) {
+ if(isDoorDashPreview(chip))throw Object.assign(Error(doorDashPreviewNote),{status:409});
+ if(retiredPayOffer(chip))throw Object.assign(Error('Open openTILL PAY in the System Menu. No Chip purchase or renewal is required.'),{status:409});
  if(isIncludedChip(chip))throw Object.assign(Error('This Chip is included with the core system. No purchase or renewal is required.'),{status:409});
 }
 export function ownMerchantRead(req,record){let p=req.user?.profile||{};try{if(typeof p==='string')p=JSON.parse(p);}catch{return false;}const id=req.merchantContext?.merchant_id||req.user?.merchant_id||p.merchant_id||p.merchantId;return ['merchant_owner','merchant_admin','merchant_manager','staff','employee'].includes(req.user?.role)&&Boolean(id)&&String(record?.id)===String(id);}
@@ -48,6 +62,7 @@ export function chipUnits(value,decimals) {
 }
 export function chipTerms(chip,now=Date.now()) {
  if(!chip||chip.is_active!==true||String(chip.status).toUpperCase()!=='PUBLISHED')throw Error('Chip is not available');
+ if(isDoorDashPreview(chip)&&isIncludedChip(chip))throw Error(doorDashPreviewNote);
  if(chip.start_time&&(!Number.isFinite(Date.parse(chip.start_time))||Date.parse(chip.start_time)>now))throw Error('Chip is not available yet');
  if(chip.end_time&&(!Number.isFinite(Date.parse(chip.end_time))||Date.parse(chip.end_time)<=now))throw Error('Chip offer ended');
  if(chip.source==='builder_submission'&&chip.activation_type!=='builder_extension')throw Error('Builder Chip activation configuration needs administrator review');
@@ -59,6 +74,10 @@ export function chipTerms(chip,now=Date.now()) {
  if(recurring&&!['MONTHLY','YEARLY','MONTH','YEAR'].includes(String(chip.interval).toUpperCase()))throw Error('Choose a monthly or yearly Chip interval');
  const usd_amount=['FREE','INCLUDED'].includes(chip.billing_type)?'0':String((recurring?chip.recurring_price_usd:chip.price_usd)??'');
  if(!/^(0|[1-9]\d{0,8})(\.\d{1,8})?$/.test(usd_amount))throw Error('Set this Chip price in USD before enabling purchase');
+ if ((chip.id===commerceChipId || flags.includes('moonpay_commerce')) &&
+     (chip.id!==commerceChipId || flags.length!==1 || flags[0]!=='moonpay_commerce' || !recurring ||
+      !['MONTH','MONTHLY'].includes(String(chip.interval).toUpperCase()) || !(Number(usd_amount)>0)))
+   throw Error('MoonPay Commerce requires its own paid monthly Chip');
  return {features:[...new Set(flags)],usd_amount,pricing_currency:'USD',recurring,interval:recurring?String(chip.interval).toUpperCase():null,billing_type:chip.billing_type,included:isIncludedChip(chip),...(extension?{activation_type:'builder_extension',source:'builder_submission',builder_id:extension.builder_id,submission_id:extension.submission_id}:{})};
 }
 export function chipPeriodEnd(start,interval){const d=new Date(start),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+(['YEAR','YEARLY'].includes(interval)?12:1));const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString();}

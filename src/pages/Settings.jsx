@@ -1,4 +1,6 @@
 import SettingsShell from '@/components/settings/SettingsShell';
+import DoorDashSetup from '@/components/settings/DoorDashSetup';
+import OwnerStationSetup from '@/components/pos/OwnerStationSetup';
 import StripeMerchantSetup from '@/components/payment/StripeMerchantSetup';
 import {stripeSetupVisible} from '@/lib/stripeSetupVisibility';
 import usePaymentGateways from '@/hooks/usePaymentGateways';
@@ -43,7 +45,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState(['receipts','wallet-payments','payments','stripe','devices'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'general');
+  const [activeTab, setActiveTab] = useState(['receipts','wallet-payments','payments','stripe','devices','staff','doordash'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'general');
 
   useEffect(() => {
     loadData();
@@ -55,34 +57,8 @@ export default function SettingsPage() {
       setError(null);
       console.log('Settings: Starting data load...');
       
-      const pinUserJSON = openTILL.auth.isMerchantPreview() ? null : localStorage.getItem('pinLoggedInUser');
-      let currentUser = null;
-      
-      if (pinUserJSON) {
-        try {
-          currentUser = JSON.parse(pinUserJSON);
-          console.log('Settings: Loaded pinLoggedInUser:', {
-            email: currentUser.email,
-            merchant_id: currentUser.merchant_id,
-            role: currentUser.role
-          });
-        } catch (e) {
-          console.error('Settings: Error parsing pinLoggedInUser:', e);
-        }
-      }
-      
-      if (!currentUser) {
-        try {
-          currentUser = await openTILL.auth.me();
-          console.log('Settings: Loaded from auth.me():', {
-            email: currentUser?.email,
-            merchant_id: currentUser?.merchant_id,
-            role: currentUser?.role
-          });
-        } catch (e) {
-          console.error('Settings: auth.me() failed:', e);
-        }
-      }
+      // Use the same signed-in account as the System Menu and station setup.
+      const currentUser = await openTILL.auth.me();
 
       if (!currentUser) {
         throw new Error('No authenticated user found. Please log in.');
@@ -118,45 +94,8 @@ export default function SettingsPage() {
         }
       }
 
-      // Final fallback: look up by owner_email
-      if (!merchantData && currentUser.email) {
-        try {
-          const byEmail = await openTILL.entities.Merchant.filter({ owner_email: currentUser.email });
-          if (byEmail && byEmail.length > 0) {
-            merchantData = byEmail[0];
-            console.log('Settings: Loaded merchant via email fallback:', merchantData?.business_name);
-            // Update localStorage with correct merchant_id
-            const updated = { ...currentUser, merchant_id: merchantData.id };
-            localStorage.setItem('pinLoggedInUser', JSON.stringify(updated));
-            setUser(updated);
-          }
-        } catch (emailError) {
-          console.error('Settings: email fallback failed:', emailError);
-        }
-      }
-
-      // Backend function fallback: use service-role function that bypasses RLS
-      // (needed for virtual/pin-login users who have no standard account session)
-      if (!merchantData) {
-        try {
-          console.log('Settings: Trying manageMerchantAdmin backend function...');
-          const { data: adminResult } = await openTILL.functions.invoke('manageMerchantAdmin', {
-            action: 'get',
-            email: currentUser.email,
-            merchant_id: currentUser.merchant_id,
-            session_token: localStorage.getItem('pinSessionToken')
-          });
-          if (adminResult && adminResult.success && adminResult.merchant) {
-            merchantData = adminResult.merchant;
-            console.log('Settings: Loaded merchant via manageMerchantAdmin:', merchantData?.business_name);
-          }
-        } catch (adminError) {
-          console.error('Settings: manageMerchantAdmin fallback failed:', adminError);
-        }
-      }
-
-      if (!merchantData) {
-        throw new Error(`Merchant not found (ID: ${currentUser.merchant_id}). The merchant may have been deleted or you may not have access.`);
+      if (!merchantData || merchantData.id !== currentUser.merchant_id) {
+        throw new Error('Could not verify the business linked to your signed-in account.');
       }
 
       if (!merchantData.settings) {
@@ -169,7 +108,7 @@ export default function SettingsPage() {
           payment_gateways: {},
           customer_display: {},
           age_verification: { enabled: true },
-          kitchen_display: { enabled: true },
+          kitchen_display: { enabled: merchantData.is_demo === true },
           hardware: {}
         };
       }
@@ -394,6 +333,8 @@ export default function SettingsPage() {
     { id: 'pricing', label: t('settings.tabPricing'), icon: DollarSign },
     { id: 'devices', label: t('settings.tabDevices'), icon: Printer },
     { id: 'locations', label: t('settings.tabLocations'), icon: Store },
+    ...(user?.role==='merchant_owner' && !user.is_impersonating && !user.demo_session && !merchant.is_demo && merchant.status==='active'
+      ? [{id:'doordash', label:'DoorDash', icon:ShoppingBag}] : []),
     { id: 'departments', label: t('settings.tabDepartments'), icon: Layers },
     { id: 'display', label: t('settings.tabDisplay'), icon: Monitor },
     { id: 'web3identity', label: t('settings.tabWeb3'), icon: Globe },
@@ -413,7 +354,10 @@ export default function SettingsPage() {
                   <WalletPaymentsTab merchant={merchant} onSave={handleSave} />
                 )}
                 {visibleActiveTab === 'staff' && (
-                  <StaffManagementTab merchant={merchant} />
+                  <div className="space-y-6">
+                    <OwnerStationSetup key={merchant.id} merchant={merchant} />
+                    <StaffManagementTab merchant={merchant} />
+                  </div>
                 )}
                 {visibleActiveTab === '2fa' && (
                   <TwoFactorTab />
@@ -426,7 +370,9 @@ export default function SettingsPage() {
                   />
                 )}
                 {visibleActiveTab === 'pricing' && (
-                  <PricingTab settings={merchant.settings} onSave={handleUpdateSettings} />
+                  <PricingTab settings={merchant.settings} onSave={handleUpdateSettings}
+                    stripeSetupAvailable={stripeSetupVisible(merchant,paymentGateways.enabled('stripe'))}
+                    northAvailable={paymentGateways.enabled('north')} />
                 )}
                 {visibleActiveTab === 'devices' && (
                   <DevicesTab 
@@ -437,6 +383,7 @@ export default function SettingsPage() {
                     onUpdateHardware={(hardware) => handleSave({ settings: { hardware } })}
                   />
                 )}
+                {visibleActiveTab === 'doordash' && <DoorDashSetup key={merchant.id} merchantId={merchant.id}/>}
                 {visibleActiveTab === 'locations' && (
                   <LocationsManager merchant={merchant} />
                 )}

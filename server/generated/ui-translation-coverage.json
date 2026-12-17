@@ -1,22 +1,22 @@
 {
   "version": 1,
-  "scanned_files": 671,
+  "scanned_files": 689,
   "excluded_files": 57,
-  "translated_components": 526,
-  "static_text_occurrences": 8871,
-  "static_attribute_occurrences": 635,
+  "translated_components": 551,
+  "static_text_occurrences": 9338,
+  "static_attribute_occurrences": 674,
   "existing_dictionary_keys": 954,
-  "unique_sources": 8422,
+  "unique_sources": 8857,
   "skipped": {
     "brand_only": 96,
-    "code_or_input_content": 25,
+    "code_or_input_content": 28,
     "currency_or_token": 115,
-    "empty_or_nonlinguistic": 646,
+    "empty_or_nonlinguistic": 686,
     "explicit_opt_out": 3,
     "identifier": 8,
     "implicit_option_value": 2,
-    "outside_react_function": 6,
-    "url_or_email": 68
+    "outside_react_function": 13,
+    "url_or_email": 69
   },
   "limitations": [
     "Only compile-time static JSX text, display attributes and literal text branches in recognized React function components are included.",
@@ -303,12 +303,12 @@
     {
       "file": "src/components/customer-display/ApprovalScreen.jsx",
       "components": 1,
-      "sources": 12,
-      "text_occurrences": 12,
+      "sources": 11,
+      "text_occurrences": 11,
       "attribute_occurrences": 0,
       "skipped": {
         "brand_only": 1,
-        "empty_or_nonlinguistic": 5
+        "empty_or_nonlinguistic": 2
       }
     },
     {
@@ -332,12 +332,12 @@
     {
       "file": "src/components/customer-display/PaymentMethodSelectionScreen.jsx",
       "components": 1,
-      "sources": 20,
-      "text_occurrences": 20,
+      "sources": 17,
+      "text_occurrences": 17,
       "attribute_occurrences": 0,
       "skipped": {
         "brand_only": 1,
-        "empty_or_nonlinguistic": 2
+        "empty_or_nonlinguistic": 1
       }
     },
     {
@@ -353,12 +353,12 @@
     {
       "file": "src/components/customer-display/SolanaPayScreen.jsx",
       "components": 1,
-      "sources": 19,
-      "text_occurrences": 19,
+      "sources": 32,
+      "text_occurrences": 32,
       "attribute_occurrences": 1,
       "skipped": {
-        "currency_or_token": 1,
-        "empty_or_nonlinguistic": 6
+        "currency_or_token": 2,
+        "empty_or_nonlinguistic": 10
       }
     },
     {
@@ -843,8 +843,8 @@
     {
       "file": "src/components/flock/AgentInstall.jsx",
       "components": 2,
-      "sources": 49,
-      "text_occurrences": 41,
+      "sources": 51,
+      "text_occurrences": 43,
       "attribute_occurrences": 9,
       "skipped": {
         "code_or_input_content": 2,
@@ -876,11 +876,12 @@
     {
       "file": "src/components/flock/NodeResources.jsx",
       "components": 6,
-      "sources": 42,
-      "text_occurrences": 42,
+      "sources": 47,
+      "text_occurrences": 47,
       "attribute_occurrences": 1,
       "skipped": {
-        "code_or_input_content": 1
+        "code_or_input_content": 1,
+        "empty_or_nonlinguistic": 1
       }
     },
     {
@@ -938,8 +939,8 @@
     {
       "file": "src/components/home/PaymentGatewayChips.jsx",
       "components": 1,
-      "sources": 20,
-      "text_occurrences": 23,
+      "sources": 23,
+      "text_occurrences": 26,
       "attribute_occurrences": 0,
       "skipped": {}
     },
@@ -990,13 +991,21 @@
       "skipped": {}
     },
     {
+      "file": "src/components/layout/CountryMarquee.jsx",
+      "components": 1,
+      "sources": 2,
+      "text_occurrences": 0,
+      "attribute_occurrences": 2,
+      "skipped": {}
+    },
+    {
       "file": "src/components/layout/PublicFooter.jsx",
       "components": 1,
-      "sources": 20,
-      "text_occurrences": 19,
+      "sources": 25,
+      "text_occurrences": 25,
       "attribute_occurrences": 1,
       "skipped": {
-        "brand_only": 2,
+        "brand_only": 3,
         "empty_or_nonlinguistic": 1,
         "url_or_email": 1
       }
@@ -1032,8 +1041,8 @@
     {
       "file": "src/components/marketplace/ChipMarketCard.jsx",
       "components": 1,
-      "sources": 7,
-      "text_occurrences": 7,
+      "sources": 9,
+      "text_occurrences": 9,
       "attribute_occurrences": 0,
       "skipped": {
         "empty_or_nonlinguistic": 1
@@ -1042,8 +1051,8 @@
     {
       "file": "src/components/marketplace/IntegrationCard.jsx",
       "components": 1,
-      "sources": 11,
-      "text_occurrences": 11,
+      "sources": 14,
+      "text_occurrences": 14,
       "attribute_occurrences": 0,
       "skipped": {}
     },
@@ -1146,22 +1155,32 @@
       "skipped": {}
     },
     {
-      "file": "src/components/merchant/OpenTILLPayChipSetup.jsx",
+      "file": "src/components/merchant/MerchantMarketingTools.jsx",
       "components": 1,
       "sources": 12,
       "text_occurrences": 11,
+      "attribute_occurrences": 1,
+      "skipped": {
+        "code_or_input_content": 1,
+        "empty_or_nonlinguistic": 1
+      }
+    },
+    {
+      "file": "src/components/merchant/OpenTILLPayChipSetup.jsx",
+      "components": 1,
+      "sources": 10,
+      "text_occurrences": 9,
       "attribute_occurrences": 1,
       "skipped": {}
     },
     {
       "file": "src/components/merchant/ReferralDashboard.jsx",
       "components": 1,
-      "sources": 36,
-      "text_occurrences": 33,
+      "sources": 37,
+      "text_occurrences": 34,
       "attribute_occurrences": 3,
       "skipped": {
-        "currency_or_token": 2,
-        "empty_or_nonlinguistic": 1
+        "currency_or_token": 2
       }
     },
     {
@@ -1466,14 +1485,24 @@
       }
     },
     {
+      "file": "src/components/payment/AmbassadorRecoveryPanel.jsx",
+      "components": 3,
+      "sources": 34,
+      "text_occurrences": 34,
+      "attribute_occurrences": 0,
+      "skipped": {
+        "empty_or_nonlinguistic": 3
+      }
+    },
+    {
       "file": "src/components/payment/AmbassadorStripePanel.jsx",
       "components": 1,
-      "sources": 35,
-      "text_occurrences": 34,
+      "sources": 41,
+      "text_occurrences": 40,
       "attribute_occurrences": 1,
       "skipped": {
         "currency_or_token": 1,
-        "empty_or_nonlinguistic": 2
+        "empty_or_nonlinguistic": 3
       }
     },
     {
@@ -1524,6 +1553,17 @@
       "text_occurrences": 27,
       "attribute_occurrences": 1,
       "skipped": {}
+    },
+    {
+      "file": "src/components/payment/ChipCommissions.jsx",
+      "components": 2,
+      "sources": 26,
+      "text_occurrences": 27,
+      "attribute_occurrences": 0,
+      "skipped": {
+        "currency_or_token": 1,
+        "empty_or_nonlinguistic": 6
+      }
     },
     {
       "file": "src/components/payment/DemoIntegrationLab.jsx",
@@ -1577,10 +1617,12 @@
     {
       "file": "src/components/payment/MoonPayCommerceOnboarding.jsx",
       "components": 1,
-      "sources": 36,
-      "text_occurrences": 34,
+      "sources": 43,
+      "text_occurrences": 41,
       "attribute_occurrences": 2,
-      "skipped": {}
+      "skipped": {
+        "empty_or_nonlinguistic": 2
+      }
     },
     {
       "file": "src/components/payment/MoonPayCommerceReport.jsx",
@@ -1593,20 +1635,20 @@
     {
       "file": "src/components/payment/MoonPayCommerceSettings.jsx",
       "components": 1,
-      "sources": 42,
-      "text_occurrences": 40,
+      "sources": 48,
+      "text_occurrences": 46,
       "attribute_occurrences": 2,
       "skipped": {}
     },
     {
       "file": "src/components/payment/NorthAmbassadorOffer.jsx",
       "components": 1,
-      "sources": 15,
-      "text_occurrences": 14,
+      "sources": 17,
+      "text_occurrences": 16,
       "attribute_occurrences": 1,
       "skipped": {
         "currency_or_token": 2,
-        "empty_or_nonlinguistic": 1
+        "empty_or_nonlinguistic": 2
       }
     },
     {
@@ -1717,8 +1759,8 @@
     {
       "file": "src/components/payment/NorthSubagentPanel.jsx",
       "components": 2,
-      "sources": 42,
-      "text_occurrences": 41,
+      "sources": 43,
+      "text_occurrences": 42,
       "attribute_occurrences": 1,
       "skipped": {}
     },
@@ -1795,8 +1837,8 @@
     {
       "file": "src/components/payment/StripeMerchantSetup.jsx",
       "components": 1,
-      "sources": 70,
-      "text_occurrences": 70,
+      "sources": 65,
+      "text_occurrences": 65,
       "attribute_occurrences": 1,
       "skipped": {
         "brand_only": 3
@@ -1821,10 +1863,18 @@
       "skipped": {}
     },
     {
+      "file": "src/components/payment/StripeSurchargeSetup.jsx",
+      "components": 1,
+      "sources": 18,
+      "text_occurrences": 17,
+      "attribute_occurrences": 1,
+      "skipped": {}
+    },
+    {
       "file": "src/components/payment/StripeTerminalPayment.jsx",
       "components": 1,
-      "sources": 11,
-      "text_occurrences": 11,
+      "sources": 17,
+      "text_occurrences": 17,
       "attribute_occurrences": 0,
       "skipped": {
         "empty_or_nonlinguistic": 1
@@ -1832,17 +1882,17 @@
     },
     {
       "file": "src/components/payments/DUCOnrampSetup.jsx",
-      "components": 1,
-      "sources": 44,
-      "text_occurrences": 44,
+      "components": 2,
+      "sources": 50,
+      "text_occurrences": 50,
       "attribute_occurrences": 0,
       "skipped": {}
     },
     {
       "file": "src/components/payments/DUCTopUp.jsx",
       "components": 2,
-      "sources": 25,
-      "text_occurrences": 25,
+      "sources": 28,
+      "text_occurrences": 28,
       "attribute_occurrences": 0,
       "skipped": {
         "currency_or_token": 3,
@@ -1852,12 +1902,12 @@
     {
       "file": "src/components/payments/MoonPayRamps.jsx",
       "components": 1,
-      "sources": 28,
-      "text_occurrences": 26,
+      "sources": 29,
+      "text_occurrences": 27,
       "attribute_occurrences": 3,
       "skipped": {
-        "brand_only": 1,
-        "currency_or_token": 1
+        "currency_or_token": 1,
+        "empty_or_nonlinguistic": 1
       }
     },
     {
@@ -1921,8 +1971,8 @@
     {
       "file": "src/components/portal/CustomerReferralCard.jsx",
       "components": 1,
-      "sources": 6,
-      "text_occurrences": 5,
+      "sources": 7,
+      "text_occurrences": 6,
       "attribute_occurrences": 1,
       "skipped": {}
     },
@@ -2020,6 +2070,14 @@
       }
     },
     {
+      "file": "src/components/pos/OwnerStationSetup.jsx",
+      "components": 1,
+      "sources": 14,
+      "text_occurrences": 14,
+      "attribute_occurrences": 1,
+      "skipped": {}
+    },
+    {
       "file": "src/components/pos/PaymentChoiceDialog.jsx",
       "components": 1,
       "sources": 23,
@@ -2068,10 +2126,18 @@
       }
     },
     {
+      "file": "src/components/pos/POSTables.jsx",
+      "components": 1,
+      "sources": 14,
+      "text_occurrences": 13,
+      "attribute_occurrences": 2,
+      "skipped": {}
+    },
+    {
       "file": "src/components/pos/POSToolbar.jsx",
       "components": 1,
-      "sources": 2,
-      "text_occurrences": 2,
+      "sources": 3,
+      "text_occurrences": 3,
       "attribute_occurrences": 0,
       "skipped": {
         "empty_or_nonlinguistic": 1
@@ -2120,8 +2186,8 @@
     {
       "file": "src/components/pos/StaffLockScreen.jsx",
       "components": 1,
-      "sources": 3,
-      "text_occurrences": 3,
+      "sources": 4,
+      "text_occurrences": 4,
       "attribute_occurrences": 0,
       "skipped": {
         "empty_or_nonlinguistic": 2
@@ -2173,6 +2239,38 @@
       "attribute_occurrences": 2,
       "skipped": {
         "currency_or_token": 1
+      }
+    },
+    {
+      "file": "src/components/reports/CloseoutActivity.jsx",
+      "components": 1,
+      "sources": 31,
+      "text_occurrences": 31,
+      "attribute_occurrences": 0,
+      "skipped": {
+        "empty_or_nonlinguistic": 7,
+        "outside_react_function": 7
+      }
+    },
+    {
+      "file": "src/components/reports/DayCloseout.jsx",
+      "components": 4,
+      "sources": 80,
+      "text_occurrences": 67,
+      "attribute_occurrences": 17,
+      "skipped": {
+        "code_or_input_content": 2,
+        "empty_or_nonlinguistic": 7
+      }
+    },
+    {
+      "file": "src/components/reports/DrawerCounter.jsx",
+      "components": 1,
+      "sources": 13,
+      "text_occurrences": 13,
+      "attribute_occurrences": 0,
+      "skipped": {
+        "empty_or_nonlinguistic": 2
       }
     },
     {
@@ -2246,8 +2344,8 @@
     {
       "file": "src/components/rootadmin/DealerManagement.jsx",
       "components": 1,
-      "sources": 105,
-      "text_occurrences": 98,
+      "sources": 106,
+      "text_occurrences": 99,
       "attribute_occurrences": 9,
       "skipped": {
         "brand_only": 1,
@@ -2311,8 +2409,8 @@
     {
       "file": "src/components/settings/CustomDomainTab.jsx",
       "components": 1,
-      "sources": 41,
-      "text_occurrences": 42,
+      "sources": 39,
+      "text_occurrences": 40,
       "attribute_occurrences": 0,
       "skipped": {
         "identifier": 1
@@ -2349,6 +2447,16 @@
       }
     },
     {
+      "file": "src/components/settings/DoorDashSetup.jsx",
+      "components": 1,
+      "sources": 73,
+      "text_occurrences": 69,
+      "attribute_occurrences": 4,
+      "skipped": {
+        "empty_or_nonlinguistic": 8
+      }
+    },
+    {
       "file": "src/components/settings/GeneralTab.jsx",
       "components": 1,
       "sources": 64,
@@ -2369,16 +2477,16 @@
     {
       "file": "src/components/settings/MarketplaceTab.jsx",
       "components": 2,
-      "sources": 20,
-      "text_occurrences": 12,
-      "attribute_occurrences": 8,
+      "sources": 22,
+      "text_occurrences": 16,
+      "attribute_occurrences": 6,
       "skipped": {}
     },
     {
       "file": "src/components/settings/PaymentGatewaysTab.jsx",
       "components": 1,
-      "sources": 66,
-      "text_occurrences": 61,
+      "sources": 65,
+      "text_occurrences": 60,
       "attribute_occurrences": 6,
       "skipped": {
         "brand_only": 1
@@ -2386,12 +2494,13 @@
     },
     {
       "file": "src/components/settings/PricingTab.jsx",
-      "components": 1,
-      "sources": 51,
-      "text_occurrences": 51,
-      "attribute_occurrences": 0,
+      "components": 2,
+      "sources": 34,
+      "text_occurrences": 33,
+      "attribute_occurrences": 4,
       "skipped": {
-        "empty_or_nonlinguistic": 9
+        "brand_only": 1,
+        "empty_or_nonlinguistic": 1
       }
     },
     {
@@ -2415,8 +2524,8 @@
     {
       "file": "src/components/settings/SecurityTab.jsx",
       "components": 1,
-      "sources": 58,
-      "text_occurrences": 59,
+      "sources": 50,
+      "text_occurrences": 51,
       "attribute_occurrences": 0,
       "skipped": {
         "code_or_input_content": 1,
@@ -2446,9 +2555,9 @@
     {
       "file": "src/components/settings/StaffManagementTab.jsx",
       "components": 4,
-      "sources": 36,
-      "text_occurrences": 29,
-      "attribute_occurrences": 8,
+      "sources": 31,
+      "text_occurrences": 25,
+      "attribute_occurrences": 6,
       "skipped": {
         "empty_or_nonlinguistic": 1,
         "url_or_email": 1
@@ -2494,8 +2603,8 @@
     {
       "file": "src/components/settings/WalletPaymentsTab.jsx",
       "components": 2,
-      "sources": 41,
-      "text_occurrences": 37,
+      "sources": 43,
+      "text_occurrences": 39,
       "attribute_occurrences": 4,
       "skipped": {
         "brand_only": 2,
@@ -2632,10 +2741,20 @@
       }
     },
     {
+      "file": "src/components/smpf/JupiterQuote.jsx",
+      "components": 1,
+      "sources": 11,
+      "text_occurrences": 11,
+      "attribute_occurrences": 1,
+      "skipped": {
+        "empty_or_nonlinguistic": 1
+      }
+    },
+    {
       "file": "src/components/smpf/LegacyBackupScreen.jsx",
       "components": 1,
-      "sources": 14,
-      "text_occurrences": 14,
+      "sources": 16,
+      "text_occurrences": 16,
       "attribute_occurrences": 0,
       "skipped": {}
     },
@@ -2815,8 +2934,8 @@
     {
       "file": "src/components/smpf/WalletTransferPanel.jsx",
       "components": 1,
-      "sources": 19,
-      "text_occurrences": 17,
+      "sources": 22,
+      "text_occurrences": 20,
       "attribute_occurrences": 3,
       "skipped": {}
     },
@@ -2917,9 +3036,9 @@
     },
     {
       "file": "src/components/superadmin/CardGatewayManager.jsx",
-      "components": 2,
-      "sources": 38,
-      "text_occurrences": 39,
+      "components": 3,
+      "sources": 41,
+      "text_occurrences": 42,
       "attribute_occurrences": 0,
       "skipped": {
         "brand_only": 2,
@@ -2986,10 +3105,13 @@
     {
       "file": "src/components/superadmin/CustomerReferralSettings.jsx",
       "components": 1,
-      "sources": 9,
-      "text_occurrences": 9,
-      "attribute_occurrences": 0,
-      "skipped": {}
+      "sources": 25,
+      "text_occurrences": 24,
+      "attribute_occurrences": 1,
+      "skipped": {
+        "currency_or_token": 1,
+        "empty_or_nonlinguistic": 4
+      }
     },
     {
       "file": "src/components/superadmin/DealerLandingEditor.jsx",
@@ -3083,6 +3205,14 @@
       }
     },
     {
+      "file": "src/components/superadmin/JupiterSwapControl.jsx",
+      "components": 1,
+      "sources": 12,
+      "text_occurrences": 10,
+      "attribute_occurrences": 2,
+      "skipped": {}
+    },
+    {
       "file": "src/components/superadmin/LandingPageEditor.jsx",
       "components": 1,
       "sources": 66,
@@ -3122,18 +3252,27 @@
     {
       "file": "src/components/superadmin/MoonPayCommerceOnboardingQueue.jsx",
       "components": 2,
-      "sources": 25,
-      "text_occurrences": 26,
+      "sources": 37,
+      "text_occurrences": 38,
       "attribute_occurrences": 0,
       "skipped": {
-        "code_or_input_content": 1
+        "code_or_input_content": 1,
+        "url_or_email": 1
       }
+    },
+    {
+      "file": "src/components/superadmin/NorthCertifiedCheckouts.jsx",
+      "components": 1,
+      "sources": 14,
+      "text_occurrences": 13,
+      "attribute_occurrences": 1,
+      "skipped": {}
     },
     {
       "file": "src/components/superadmin/NorthMerchantManager.jsx",
       "components": 1,
-      "sources": 49,
-      "text_occurrences": 49,
+      "sources": 54,
+      "text_occurrences": 54,
       "attribute_occurrences": 1,
       "skipped": {
         "empty_or_nonlinguistic": 2,
@@ -3174,13 +3313,11 @@
     },
     {
       "file": "src/components/superadmin/PaymentSettingsManager.jsx",
-      "components": 1,
-      "sources": 8,
-      "text_occurrences": 7,
+      "components": 2,
+      "sources": 10,
+      "text_occurrences": 9,
       "attribute_occurrences": 1,
-      "skipped": {
-        "brand_only": 2
-      }
+      "skipped": {}
     },
     {
       "file": "src/components/superadmin/PayoutControl.jsx",
@@ -3246,6 +3383,14 @@
       "sources": 10,
       "text_occurrences": 10,
       "attribute_occurrences": 0,
+      "skipped": {}
+    },
+    {
+      "file": "src/components/superadmin/SolanaFeeControl.jsx",
+      "components": 1,
+      "sources": 20,
+      "text_occurrences": 18,
+      "attribute_occurrences": 2,
       "skipped": {}
     },
     {
@@ -3607,10 +3752,11 @@
     {
       "file": "src/pages/ChipDetail.jsx",
       "components": 1,
-      "sources": 26,
-      "text_occurrences": 26,
+      "sources": 38,
+      "text_occurrences": 38,
       "attribute_occurrences": 0,
       "skipped": {
+        "brand_only": 1,
         "empty_or_nonlinguistic": 1
       }
     },
@@ -3746,8 +3892,8 @@
     {
       "file": "src/pages/DeviceMonitor.jsx",
       "components": 1,
-      "sources": 16,
-      "text_occurrences": 15,
+      "sources": 19,
+      "text_occurrences": 18,
       "attribute_occurrences": 1,
       "skipped": {}
     },
@@ -3795,11 +3941,11 @@
     {
       "file": "src/pages/DUCVault.jsx",
       "components": 1,
-      "sources": 34,
-      "text_occurrences": 33,
-      "attribute_occurrences": 1,
+      "sources": 25,
+      "text_occurrences": 25,
+      "attribute_occurrences": 0,
       "skipped": {
-        "currency_or_token": 8,
+        "currency_or_token": 5,
         "empty_or_nonlinguistic": 2
       }
     },
@@ -3826,22 +3972,22 @@
     {
       "file": "src/pages/FlockDashboard.jsx",
       "components": 3,
-      "sources": 26,
-      "text_occurrences": 24,
-      "attribute_occurrences": 3,
+      "sources": 37,
+      "text_occurrences": 34,
+      "attribute_occurrences": 5,
       "skipped": {
         "brand_only": 1,
         "code_or_input_content": 2,
-        "empty_or_nonlinguistic": 1,
+        "empty_or_nonlinguistic": 3,
         "explicit_opt_out": 1
       }
     },
     {
       "file": "src/pages/Home.jsx",
       "components": 1,
-      "sources": 7,
+      "sources": 8,
       "text_occurrences": 20,
-      "attribute_occurrences": 0,
+      "attribute_occurrences": 1,
       "skipped": {
         "brand_only": 1
       }
@@ -3946,8 +4092,8 @@
     {
       "file": "src/pages/MerchantSetup.jsx",
       "components": 1,
-      "sources": 42,
-      "text_occurrences": 41,
+      "sources": 45,
+      "text_occurrences": 44,
       "attribute_occurrences": 1,
       "skipped": {
         "empty_or_nonlinguistic": 2
@@ -3977,9 +4123,7 @@
       "sources": 18,
       "text_occurrences": 18,
       "attribute_occurrences": 0,
-      "skipped": {
-        "brand_only": 1
-      }
+      "skipped": {}
     },
     {
       "file": "src/pages/MoonPayCommerceCheckout.jsx",
@@ -3992,8 +4136,8 @@
     {
       "file": "src/pages/Motherboard.jsx",
       "components": 1,
-      "sources": 35,
-      "text_occurrences": 35,
+      "sources": 38,
+      "text_occurrences": 38,
       "attribute_occurrences": 0,
       "skipped": {}
     },
@@ -4077,8 +4221,8 @@
     {
       "file": "src/pages/POS.jsx",
       "components": 1,
-      "sources": 22,
-      "text_occurrences": 24,
+      "sources": 23,
+      "text_occurrences": 26,
       "attribute_occurrences": 0,
       "skipped": {
         "brand_only": 1
@@ -4166,8 +4310,8 @@
     {
       "file": "src/pages/SMPFWallet.jsx",
       "components": 1,
-      "sources": 90,
-      "text_occurrences": 92,
+      "sources": 87,
+      "text_occurrences": 89,
       "attribute_occurrences": 4,
       "skipped": {
         "brand_only": 2,
@@ -4230,11 +4374,11 @@
     {
       "file": "src/pages/SuperAdmin.jsx",
       "components": 1,
-      "sources": 5,
-      "text_occurrences": 3,
-      "attribute_occurrences": 2,
+      "sources": 15,
+      "text_occurrences": 11,
+      "attribute_occurrences": 4,
       "skipped": {
-        "empty_or_nonlinguistic": 1,
+        "empty_or_nonlinguistic": 2,
         "url_or_email": 2
       }
     },
@@ -4252,8 +4396,8 @@
     {
       "file": "src/pages/SystemMenu.jsx",
       "components": 1,
-      "sources": 1,
-      "text_occurrences": 1,
+      "sources": 3,
+      "text_occurrences": 3,
       "attribute_occurrences": 0,
       "skipped": {}
     },
@@ -4278,11 +4422,12 @@
     {
       "file": "src/pages/TermsOfService.jsx",
       "components": 1,
-      "sources": 175,
-      "text_occurrences": 176,
+      "sources": 181,
+      "text_occurrences": 182,
       "attribute_occurrences": 0,
       "skipped": {
-        "brand_only": 1,
+        "brand_only": 2,
+        "empty_or_nonlinguistic": 1,
         "url_or_email": 3
       }
     },

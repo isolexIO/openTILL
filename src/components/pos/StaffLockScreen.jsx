@@ -5,7 +5,7 @@ import { Loader2, Lock, AlertCircle } from 'lucide-react';
 /**
  * Full-screen fast-switch lock screen for POS terminals.
  *
- * Verifies a staff PIN against the station's merchant (authenticatePinUser)
+ * Verifies a staff PIN against the signed-in merchant's registered station
  * and calls onUnlock(user) on success. The underlying station session stays
  * intact — only the active cashier changes.
  */
@@ -15,21 +15,22 @@ export default function StaffLockScreen({ merchantId, stationId, stationName, on
   const [error, setError] = useState('');
 
   const submit = async () => {
-    if (pin.length < 4 || loading) return;
+    if (pin.length !== 6 || !stationId || loading) return;
     setLoading(true);
     setError('');
     try {
-      const { data } = await openTILL.functions.invoke('authenticatePinUser', {
+      const { data } = await openTILL.functions.invoke('unlockPOSStation', {
         pin,
         merchant_id: merchantId,
-        ...(stationId?{station_id:stationId}:{}),
+        station_id: stationId,
       });
-      if (!data.success) {
-        setError(data.error || 'Invalid PIN. Please try again.');
+      if (!data?.success || !data.user?.id || data.user.merchant_id !== merchantId ||
+          typeof data.stripe_staff_proof !== 'string' || !data.stripe_staff_proof) {
+        setError('This station could not verify the staff PIN. Please try again.');
         setPin('');
         return;
       }
-      onUnlock(data.user,data.stripe_staff_proof||null);
+      onUnlock(data.user,data.stripe_staff_proof);
       setPin('');
     } catch (err) {
       setError(err.message || 'Authentication failed. Please try again.');
@@ -46,14 +47,14 @@ export default function StaffLockScreen({ merchantId, stationId, stationName, on
 
   return (
     <div className="fixed inset-0 z-[100] bg-gray-900/95 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6">
+      <div className="w-full max-w-sm max-h-full overflow-y-auto bg-white text-gray-900 rounded-2xl shadow-2xl p-5">
         <div className="text-center mb-5">
           <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
             <Lock className="w-7 h-7 text-white" />
           </div>
           <h2 className="text-xl font-bold text-gray-900">Terminal Locked</h2>
           <p className="text-sm text-gray-500 mt-1">
-            {stationName ? `${stationName} — ` : ''}Enter staff PIN to continue
+            {stationName ? `${stationName} — ` : ''}Enter your six-digit staff PIN
           </p>
         </div>
 
@@ -101,12 +102,13 @@ export default function StaffLockScreen({ merchantId, stationId, stationName, on
           <button
             type="button"
             onClick={submit}
-            disabled={loading || pin.length < 4}
+            disabled={loading || pin.length !== 6 || !stationId}
             className="h-16 rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center text-lg font-semibold"
           >
             {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : 'OK'}
           </button>
         </div>
+        <p className="mt-4 text-center text-sm text-gray-600">Need a PIN? The business owner can set it in Settings → Staff.</p>
       </div>
     </div>
   );

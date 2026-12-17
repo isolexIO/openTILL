@@ -198,11 +198,11 @@ export function systemMenuItems(t, {hasWebsite = false} = {}) {
     {
       id: 'moonpay_ramps',
       category: 'payments',
-      icon: <div className="max-w-full rounded-lg bg-white px-3 py-2"><img src="/moonpay-logo.svg" alt="MoonPay" className="h-9 w-full max-w-[170px] object-contain sm:h-12" /></div>,
+      icon: <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-lg font-bold text-indigo-800"><CreditCard className="h-6 w-6"/>Stripe</div>,
       artwork: true,
-      title: 'Buy & sell crypto',
-      description: 'Buy SOL or USDC for your own wallet, or sell supported crypto through MoonPay',
-      path: 'MoonPay',
+      title: 'Fund wallet',
+      description: 'Buy SOL or USDC with Stripe for your Solana wallet',
+      path: 'FundWallet',
       color: 'from-violet-600 to-indigo-700',
       permission: null
     },

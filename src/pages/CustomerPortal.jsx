@@ -113,6 +113,7 @@ function CustomerPortalSession({ platformUser, logout }) {
           ref_shares: data.ref_shares,
           ref_conversions: data.ref_conversions,
           ref_duc_earned: data.ref_duc_earned,
+          referral_offer: data.referral_offer,
         } : prev);
         setLinkedMerchants(data.linked_merchants || []);
       }

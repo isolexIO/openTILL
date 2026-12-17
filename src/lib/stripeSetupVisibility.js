@@ -8,5 +8,5 @@ export function stripeSetupVisible(merchant, enabled) {
 
 export function stripeSetupControls(status) {
   const canConnect=status?.eligible===true&&status?.enabled===true&&status?.configured===true&&status?.can_manage===true;
-  return {canConnect,canRegister:canConnect&&status.connected===true&&!!status.location_id,canRoute:canConnect&&status.ready===true&&status.chip_active===true};
+  return {canConnect,canRegister:canConnect&&status.connected===true&&!!status.location_id,canRoute:canConnect&&status.connected===true&&status.ready===true};
 }

@@ -1,10 +1,13 @@
-// Commands operate only in the operator's current directory. No node ID,
-// wallet, code or agent credential may ever be interpolated into a command.
-export const runnerSHA256 = 'bb3087adaa9fae11435de94294201ea82f8548a91e29e3458535478c0144eb32';
+// Only a validated integer may enter shell commands. Never use a hostname,
+// wallet, code or agent credential supplied as text.
+export const runnerSHA256 = '1fdfe08d7dc418eda8b667e23d978f8b79536e3b1d7e03418f095e7c9e333877';
 export const downloadURL = 'https://main.opentill.io/api/flock/agent/download';
 export const shellNames = {powershell:'PowerShell', cmd:'Windows CMD', unix:'Linux / macOS'};
 
-export function installCommands(shell) {
+export function installCommands(shell, nodeId = null) {
+  if (nodeId !== null && (!Number.isSafeInteger(nodeId) || nodeId < 2 || nodeId > 20))
+    throw new Error('Invalid Flock node number.');
+  const profile = nodeId === null ? '' : ' --node node' + nodeId;
   const windows = shell === 'powershell' || shell === 'cmd';
   const file = windows ? '.\\flock-node.mjs' : 'flock-node.mjs';
   return {
@@ -14,9 +17,9 @@ export function installCommands(shell) {
       ? "Invoke-WebRequest -UseBasicParsing -Uri '"+downloadURL+"' -OutFile "+file+" -ErrorAction Stop"
       : (windows?'curl.exe':'curl')+' -fsS "'+downloadURL+'" -o '+file,
     verify:'node -p "require(\'node:crypto\').hash(\'sha256\', require(\'node:fs\').readFileSync(\'flock-node.mjs\')) === \''+runnerSHA256+'\'"',
-    enroll:'node '+file+' enroll',
-    reenroll:'node '+file+' reenroll',
-    start:'node '+file,
-    host:'node '+file+' --host-stats'
+    enroll:'node '+file+' enroll'+profile,
+    reenroll:'node '+file+' reenroll'+profile,
+    start:'node '+file+profile,
+    host:'node '+file+' --host-stats'+profile
   };
 }

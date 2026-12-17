@@ -11,8 +11,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Users, Plus, Mail, Shield, Edit, Trash2, CheckCircle,
-  AlertCircle, Loader2, ChevronDown, ChevronUp, UserPlus, Key, Clock
+  Users, Plus, Shield, Edit, Trash2, CheckCircle,
+  AlertCircle, Loader2, ChevronDown, ChevronUp, UserPlus, Clock
 } from 'lucide-react';
 
 // ── Role definitions ────────────────────────────────────────────────────────
@@ -253,27 +253,24 @@ function PermissionEditor({ permissions, onChange }) {
 function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
   const isEdit = !!employee;
   const [form, setForm] = useState({
-    full_name: '', email: '', pin: '', role: 'cashier',
+    full_name: '', email: '', role: 'cashier',
     employee_id: '', hourly_rate: 0, permissions: [...(ROLE_DEFAULTS.cashier)],
   });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
-  const [inviteByEmail, setInviteByEmail] = useState(!isEdit);
 
   useEffect(() => {
     if (employee) {
       setForm({
         full_name: employee.full_name || '',
         email: employee.email || '',
-        pin: employee.pin || '',
         role: employee.role || 'cashier',
         employee_id: employee.employee_id || '',
         hourly_rate: employee.hourly_rate || 0,
         permissions: employee.permissions || [...(ROLE_DEFAULTS.cashier)],
       });
     } else {
-      setForm({ full_name: '', email: '', pin: '', role: 'cashier', employee_id: '', hourly_rate: 0, permissions: [...(ROLE_DEFAULTS.cashier)] });
-      setInviteByEmail(true);
+      setForm({ full_name: '', email: '', role: 'cashier', employee_id: '', hourly_rate: 0, permissions: [...(ROLE_DEFAULTS.cashier)] });
     }
     setMsg(null);
   }, [employee, isOpen]);
@@ -285,9 +282,6 @@ function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.email) { setMsg({ type: 'error', text: 'Email is required' }); return; }
-    if (!isEdit && !inviteByEmail && form.pin.length < 4) {
-      setMsg({ type: 'error', text: 'PIN must be at least 4 digits' }); return;
-    }
     setSaving(true);
     const session_token = localStorage.getItem('pinSessionToken');
     try {
@@ -298,7 +292,6 @@ function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
           data: {
             full_name: form.full_name,
             role: form.role,
-            pin: form.pin || undefined,
             employee_id: form.employee_id,
             hourly_rate: form.hourly_rate,
             permissions: form.permissions,
@@ -306,10 +299,8 @@ function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
         });
         if (!data?.success) throw new Error(data?.error || 'Failed to update');
         setMsg({ type: 'success', text: 'Staff member updated!' });
-      } else if (inviteByEmail) {
-        // Invite via platform so the staff member gets an email invitation,
-        // then create the server-side User record (with PIN) via manageEmployee.
-        await openTILL.users.inviteUser(form.email, form.role === 'merchant_admin' ? 'admin' : 'user');
+      } else {
+        // The merchant workflow creates the staff account and issues its wallet invitation.
         const { data } = await openTILL.functions.invoke('manageEmployee', {
           action: 'create', merchant_id: currentUser.merchant_id, session_token,
           data: {
@@ -323,13 +314,6 @@ function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
         });
         if (!data?.success) throw new Error(data?.error || 'Failed to create staff record');
         setMsg({ type: 'success', text: `Invitation sent to ${form.email}!` });
-      } else {
-        const { data } = await openTILL.functions.invoke('manageEmployee', {
-          action: 'create', merchant_id: currentUser.merchant_id, session_token,
-          data: { ...form }
-        });
-        if (!data?.success) throw new Error(data?.error || 'Failed to create staff member');
-        setMsg({ type: 'success', text: `Staff member created! PIN: ${data.pin}` });
       }
       setTimeout(() => { onSave(); onClose(); }, 1200);
     } catch (err) {
@@ -349,54 +333,20 @@ function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5 mt-2">
-          {/* Add method toggle (new only) */}
-          {!isEdit && (
-            <div className="flex gap-2 p-1 bg-slate-100 dark:bg-gray-700 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setInviteByEmail(true)}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all ${inviteByEmail ? 'bg-white dark:bg-gray-600 shadow text-slate-800 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'}`}
-              >
-                <Mail className="w-4 h-4" /> Invite by Email
-              </button>
-              <button
-                type="button"
-                onClick={() => setInviteByEmail(false)}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all ${!inviteByEmail ? 'bg-white dark:bg-gray-600 shadow text-slate-800 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'}`}
-              >
-                <Key className="w-4 h-4" /> Create with PIN
-              </button>
-            </div>
-          )}
-
-          {/* Basic info */}
+          {!isEdit && <p className="text-sm text-slate-600 dark:text-slate-300">
+            We’ll email a wallet invitation. Once the employee activates their account, the owner can set their six-digit PIN in POS staff PIN.
+          </p>}
           <div className="grid grid-cols-2 gap-3">
-            {!inviteByEmail && (
-              <div className="col-span-2">
-                <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name</Label>
-                <Input value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-                  placeholder="Jane Smith" className="mt-1 dark:bg-gray-700 dark:border-gray-600" />
-              </div>
-            )}
-            {inviteByEmail && (
-              <div>
-                <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name (optional)</Label>
-                <Input value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-                  placeholder="Jane Smith" className="mt-1 dark:bg-gray-700 dark:border-gray-600" />
-              </div>
-            )}
-            <div className={inviteByEmail ? '' : 'col-span-2'}>
+            <div>
+              <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name</Label>
+              <Input value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
+                placeholder="Jane Smith" className="mt-1 dark:bg-gray-700 dark:border-gray-600" />
+            </div>
+            <div>
               <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Email *</Label>
               <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
                 placeholder="staff@example.com" required className="mt-1 dark:bg-gray-700 dark:border-gray-600" />
             </div>
-            {!inviteByEmail && (
-              <div>
-                <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">PIN (4-6 digits)</Label>
-                <Input value={form.pin} onChange={e => setForm(f => ({ ...f, pin: e.target.value.replace(/\D/, '').slice(0, 6) }))}
-                  placeholder="Auto-generate if empty" className="mt-1 font-mono dark:bg-gray-700 dark:border-gray-600" />
-              </div>
-            )}
             <div>
               <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Employee ID</Label>
               <Input value={form.employee_id} onChange={e => setForm(f => ({ ...f, employee_id: e.target.value }))}
@@ -446,7 +396,7 @@ function StaffFormDialog({ isOpen, onClose, employee, onSave, currentUser }) {
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={onClose} className="dark:border-gray-600 dark:text-white">Cancel</Button>
             <Button type="submit" disabled={saving} className="bg-blue-600 hover:bg-blue-700">
-              {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving…</> : isEdit ? 'Save Changes' : inviteByEmail ? 'Send Invite' : 'Create Staff'}
+              {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving…</> : isEdit ? 'Save Changes' : 'Send Invite'}
             </Button>
           </div>
         </form>
@@ -470,7 +420,7 @@ export default function StaffManagementTab({ merchant }) {
   const loadData = async () => {
     setLoading(true);
     try {
-      const u = JSON.parse(localStorage.getItem('pinLoggedInUser')) || await openTILL.auth.me();
+      const u = await openTILL.auth.me();
       setCurrentUser(u);
       const session_token = localStorage.getItem('pinSessionToken');
       let list = [];

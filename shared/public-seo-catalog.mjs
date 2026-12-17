@@ -124,7 +124,7 @@ export const PRIVATE_PAGE_PATHS = Object.freeze([
   '/flockdashboard', '/flocklogin',
   '/customerdisplay', '/customerportal', '/customers', '/ducvault', '/dealeradmin',
   '/dealerdashboard', '/dealerhome', '/dealerlogin', '/dealeronboarding', '/departments', '/devicemonitor',
-  '/devices', '/driverdashboard', '/emaillogin', '/featurepages', '/inventory', '/invoices', '/kitchendisplay',
+  '/devices', '/driverdashboard', '/emaillogin', '/featurepages', '/fundwallet', '/inventory', '/invoices', '/kitchendisplay',
   '/login', '/loyaltyprogram', '/magiclogin', '/merchantchips', '/merchantonboarding', '/merchantpayments',
   '/merchantsetup', '/modifiers', '/moonpay', '/moonpaycommercecheckout', '/motherboard', '/onlinemenu',
   '/onlineorders', '/onlinereservations', '/opentillpayments', '/orders', '/payinvoice', '/paypalcheckout', '/stripecheckout',

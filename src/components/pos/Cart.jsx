@@ -15,9 +15,6 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from "lucide-react";
-import { useState, useEffect } from "react";
-import { openTILL } from "@/api/openTILLClient";
-import { buildPricing, FUNDING } from "@/lib/pricing";
 import { useLanguage } from "@/lib/i18n/useLanguage";
 
 export default function Cart({
@@ -33,7 +30,6 @@ export default function Cart({
   isMobile,
   settings,
   currency,
-  loadComplianceRules,
 }) {
   const { t } = useLanguage();
   const catalogCurrency=currency===undefined?merchantCurrency({settings}):currency;
@@ -54,53 +50,13 @@ export default function Cart({
   const hasAgeRestrictedItems = cart.some(item => item?.age_restricted);
   const isKitchenDisplayEnabled = settings?.kitchen_display?.enabled !== false;
 
-  // State-aware fee engine: load the applicable compliance rule (fail closed),
-  // then compute dual/cash/card prices with integer-cents inverse gross-up.
-  const [rule, setRule] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const region = settings?.pricing_and_surcharge?.region || 'US';
-        const query = { jurisdiction_country: region, status: 'active' };
-        const rules = await (loadComplianceRules ? loadComplianceRules(query) : openTILL.entities.ComplianceRule.filter(query));
-        if (cancelled) return;
-        const now = Date.now();
-        const valid = (rules || []).filter(r =>
-          r.legal_review_status === 'approved' &&
-          (!r.effective_date || new Date(r.effective_date).getTime() <= now) &&
-          (!r.expiration_date || new Date(r.expiration_date).getTime() >= now)
-        );
-        valid.sort((a, b) => (a.maximum_state_pct ?? Infinity) - (b.maximum_state_pct ?? Infinity));
-        setRule(valid[0] || null);
-      } catch (e) {
-        setRule(null);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [settings?.pricing_and_surcharge?.region, loadComplianceRules]);
-
-  const subtotalNum = parseFloat(totals.subtotal) || 0;
-  const discountNum = parseFloat(totals.discountAmount) || 0;
-  const taxNum = parseFloat(totals.taxAmount) || 0;
-  const taxable = Math.max(0, subtotalNum - discountNum);
-  const pricing = buildPricing({
-    settings, rule, cardFundingType: FUNDING.UNKNOWN,
-    subtotalDollars: taxable, taxDollars: taxNum, tipDollars: 0,
-  });
-  const surchargeAmt = parseFloat(pricing.surchargeAmount) || 0;
-  const pendingSurchargeAmt = parseFloat(pricing.pendingSurcharge) || 0;
-  const engineCash = taxable + taxNum;
-  const program = !settings?.pricing_and_surcharge?.enable_dual_pricing
-    ? 'standard'
-    : (settings?.pricing_and_surcharge?.pricing_mode === 'cash_discount' ? 'dual_pricing' : 'surcharge');
-  // For a surcharge program the card funding type is unknown at cart time, so the
-  // engine discloses the would-be surcharge (pendingSurcharge) rather than
-  // applying it. Dual pricing applies the adjustment to all cards up front.
-  const surchargeLine = surchargeAmt > 0 ? surchargeAmt : (program === 'surcharge' ? pendingSurchargeAmt : 0);
-  const engineCard = engineCash + (surchargeAmt > 0 ? surchargeAmt : surchargeLine);
-  const showDualPrices = (program === 'dual_pricing' && surchargeAmt > 0) || (program === 'surcharge' && surchargeLine > 0);
-  const surchargeLabelText = pricing.surchargeLabel || (program === 'dual_pricing' ? 'Card Price Adjustment' : 'Credit Card Surcharge');
+  // Only North supplies separate cart totals. The reader quotes openTILL
+  // PAY after card verification, so display the base here, even after rerouting.
+  const cashTotal = Number(totals.cashTotal ?? totals.cardTotal ?? 0);
+  const northPricing = totals.cardProvider === 'north';
+  const surchargeLine = northPricing ? Number(totals.surchargeAmount || 0) : 0;
+  const cardTotal = northPricing ? Number(totals.cardTotal ?? cashTotal) : cashTotal;
+  const showDualPrices = surchargeLine > 0 && cardTotal > cashTotal;
 
   return (
     <div className="flex flex-col h-full">
@@ -245,9 +201,9 @@ export default function Cart({
               <span>{t('pos.tax')}</span>
               <span>{money(totals.taxAmount)}</span>
             </div>
-            {surchargeLine > 0 && (
+            {showDualPrices && (
               <div className="flex justify-between text-sm">
-                <span>{surchargeLabelText}{program === 'surcharge' ? ' (may apply)' : ''}</span>
+                <span>{totals.surchargeLabel || 'Card Price Adjustment'}</span>
                 <span>{money(surchargeLine)}</span>
               </div>
             )}
@@ -258,22 +214,22 @@ export default function Cart({
                  <div className="space-y-2">
                     <div className="flex justify-between text-lg font-bold text-green-600">
                         <span>{t('pos.cashPrice')}</span>
-                        <span>{money(engineCash,true)}</span>
+                        <span>{money(cashTotal,true)}</span>
                     </div>
                      <div className="flex justify-between text-xl font-bold">
                         <span>{t('pos.cardPrice')}</span>
-                        <span>{money(engineCard,true)}</span>
+                        <span>{money(cardTotal,true)}</span>
                     </div>
                 </div>
             ) : (
                  <div className="flex justify-between text-2xl font-bold">
                  <span>{t('pos.total')}</span>
-                    <span>{money(parseFloat(totals.cardTotal)||engineCard,true)}</span>
+                    <span>{money(cashTotal,true)}</span>
                 </div>
             )}
           </div>
 
-          {catalogCurrency==='USD'&&merchantAcceptsDUC(settings)&&<div className="mt-3 rounded-lg border border-cyan-200 bg-cyan-50 p-3 text-cyan-950"><p className="text-sm font-semibold">Solana Pay estimate</p><DUCPrice usd={totals.cashTotal ?? engineCash}/><p className="mt-1 text-xs">Final DUC quote and token/network fees are confirmed at checkout.</p></div>}
+          {catalogCurrency==='USD'&&merchantAcceptsDUC(settings)&&<div className="mt-3 rounded-lg border border-cyan-200 bg-cyan-50 p-3 text-cyan-950"><p className="text-sm font-semibold">Solana Pay estimate</p><DUCPrice usd={cashTotal}/><p className="mt-1 text-xs">Final DUC quote and token/network fees are confirmed at checkout.</p></div>}
           <div className="mt-4 grid grid-cols-1 gap-2">
             {onSendToKitchen && isKitchenDisplayEnabled && (
               <Button

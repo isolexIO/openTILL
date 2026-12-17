@@ -19,7 +19,6 @@ export default function SecurityTab({ settings, onSave }) {
     require_pin_change: false,
     pin_change_interval_days: 90,
     audit_logging_enabled: true,
-    pci_dss_mode: false,
     ip_whitelist_enabled: false,
     ip_whitelist: [],
     failed_login_notification: true,
@@ -113,21 +112,10 @@ export default function SecurityTab({ settings, onSave }) {
         checks.critical.push({
           issue: 'Audit Logging Disabled',
           description: 'Without audit logs, security incidents cannot be tracked',
-          fix: 'Enable Enhanced Audit Logging in PCI-DSS Compliance settings'
+          fix: 'Review the logging preference under Payment security and verify the audit trail'
         });
       } else {
         checks.passed.push('Audit Logging Enabled');
-      }
-
-      // Check 5: PCI-DSS Mode
-      if (!securitySettings.pci_dss_mode) {
-        checks.warnings.push({
-          issue: 'PCI-DSS Mode Not Enabled',
-          description: 'Payment Card Industry compliance mode provides additional security',
-          fix: 'Enable PCI-DSS Mode in PCI-DSS Compliance settings if processing cards'
-        });
-      } else {
-        checks.passed.push('PCI-DSS Compliance Mode Active');
       }
 
       // Check 6: Failed Login Notifications
@@ -182,14 +170,10 @@ export default function SecurityTab({ settings, onSave }) {
     updatedSettings.failed_login_notification = true;
     updatedSettings.require_pin_change = true;
     updatedSettings.pin_change_interval_days = 90;
-    updatedSettings.pci_dss_mode = true;
     
     setSecuritySettings(updatedSettings);
     
-    // Show success and re-run check
-    setTimeout(() => {
-      runSecurityCheck();
-    }, 500);
+    setSecurityCheck(null);
   };
 
   return (
@@ -204,9 +188,9 @@ export default function SecurityTab({ settings, onSave }) {
             <div className="flex items-start gap-3">
               <Shield className="w-6 h-6 text-blue-600 mt-1" />
               <div>
-                <h3 className="font-semibold text-blue-900 mb-1">Security Compliance Check</h3>
+                <h3 className="font-semibold text-blue-900 mb-1">Security settings review</h3>
                 <p className="text-sm text-blue-700 mb-3">
-                  Run a comprehensive security audit to identify potential vulnerabilities
+                  Review the selected settings and this page’s HTTPS connection. A passing result does not establish PCI DSS compliance.
                 </p>
                 {securityCheck && (
                   <div className="flex gap-4 text-sm">
@@ -228,14 +212,14 @@ export default function SecurityTab({ settings, onSave }) {
                 variant="outline"
                 className="bg-white"
               >
-                {checkingCompliance ? 'Checking...' : 'Run Security Check'}
+                {checkingCompliance ? 'Checking...' : 'Review settings'}
               </Button>
               {securityCheck && (securityCheck.warnings.length > 0 || securityCheck.critical.length > 0) && (
                 <Button 
                   onClick={fixAllIssues}
                   className="bg-green-600 hover:bg-green-700"
                 >
-                  Fix All Issues
+                  Suggest settings
                 </Button>
               )}
             </div>
@@ -292,7 +276,7 @@ export default function SecurityTab({ settings, onSave }) {
       <Tabs defaultValue="general" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="general">General Security</TabsTrigger>
-          <TabsTrigger value="pci">PCI-DSS Compliance</TabsTrigger>
+          <TabsTrigger value="pci">Payment security</TabsTrigger>
           <TabsTrigger value="audit">Audit Logs</TabsTrigger>
         </TabsList>
 
@@ -485,59 +469,28 @@ export default function SecurityTab({ settings, onSave }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Shield className="w-5 h-5" />
-                PCI-DSS Compliance Mode
+                Card data protection
               </CardTitle>
-              <CardDescription>
-                Enable additional security controls for PCI-DSS compliance
-              </CardDescription>
+              <CardDescription>These safeguards apply across openTILL. They cannot certify a business or its payment environment.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-md">
-                <div>
-                  <Label className="text-base">Enable PCI-DSS Mode</Label>
-                  <p className="text-sm text-gray-600 mt-1">
-                    Activates enhanced security controls and logging
-                  </p>
-                </div>
-                <Switch
-                  checked={securitySettings.pci_dss_mode}
-                  onCheckedChange={(checked) =>
-                    setSecuritySettings({ ...securitySettings, pci_dss_mode: checked })
-                  }
-                />
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-slate-900">
+                <h3 className="font-semibold">Where to enter card details</h3>
+                <p className="mt-2 text-sm leading-6">Use a supported payment terminal in person or the processor’s secure fields or hosted checkout online. The shared API rejects recognized raw card fields and likely card numbers in notes.</p>
+                <p className="mt-2 text-sm leading-6">Never put card numbers, card PINs, security codes or card photos in notes, messages, receipts, imports or uploads. If that happens, stop and report the record reference without copying the card details.</p>
               </div>
-
-              {securitySettings.pci_dss_mode && (
-                <div className="space-y-4">
-                  <div className="p-4 bg-green-50 border border-green-200 rounded-md">
-                    <h4 className="font-medium text-green-900 mb-2">✓ Active Security Controls:</h4>
-                    <ul className="space-y-1 text-sm text-green-800">
-                      <li>• Enhanced audit logging for all transactions</li>
-                      <li>• Automatic session timeout after 15 minutes</li>
-                      <li>• Masked card data display (last 4 digits only)</li>
-                      <li>• Encrypted data transmission (TLS 1.2+)</li>
-                      <li>• No card data stored in database</li>
-                      <li>• Quarterly vulnerability scans required</li>
-                    </ul>
-                  </div>
-
-                  <div className="p-4 bg-yellow-50 border border-yellow-300 rounded-md">
-                    <h4 className="font-medium text-yellow-900 mb-2">⚠️ Compliance Requirements:</h4>
-                    <ul className="space-y-1 text-sm text-yellow-800">
-                      <li>• Annual PCI-DSS assessment required</li>
-                      <li>• Use only PCI-compliant payment terminals</li>
-                      <li>• Regular security training for all staff</li>
-                      <li>• Maintain firewall and antivirus protection</li>
-                      <li>• Physical security for card processing areas</li>
-                    </ul>
-                  </div>
-                </div>
-              )}
-
+              <div className="space-y-2 text-sm leading-6">
+                <h3 className="font-semibold">Merchant PCI DSS responsibilities</h3>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li>Confirm validation requirements with your acquirer for every location and payment channel.</li>
+                  <li>Inspect readers for tampering or substitution and restrict staff access by role.</li>
+                  <li>Keep software updated, review provider coverage annually and train staff to report incidents.</li>
+                </ul>
+              </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Enhanced Audit Logging</Label>
-                  <p className="text-sm text-gray-500">Log all payment-related activities</p>
+                  <Label>Audit logging preference</Label>
+                  <p className="text-sm text-gray-500">Verify recorded events in Audit Logs. This setting does not change card data protection.</p>
                 </div>
                 <Switch
                   checked={securitySettings.audit_logging_enabled}

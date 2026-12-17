@@ -1,4 +1,5 @@
 import { initializeSignupTerms } from './signup-terms.js';
+import { initializeCloseouts } from './merchant-closeout.js';
 import 'dotenv/config';
 import mysql from 'mysql2/promise';
 
@@ -105,6 +106,7 @@ export async function initializeDatabase() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
   await initializeSignupTerms(pool);
+  await initializeCloseouts(pool);
 }
 
 export default pool;

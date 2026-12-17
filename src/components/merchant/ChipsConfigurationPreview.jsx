@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-const chips=['online_ordering','kitchen_display','customer_display','stripe_payments',
+const chips=['online_ordering','kitchen_display','customer_display',
  'paypal','solana_pay','doordash','uber_eats','external_terminals','ai_website_generator'];
 export default function ChipsConfigurationPreview({merchantId}){
  const [chipId,setChipId]=useState('kitchen_display');

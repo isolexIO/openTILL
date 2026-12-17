@@ -1,10 +1,12 @@
+import {accrueChipCommission} from './chip-commissions.js';
 import {Router} from 'express';import crypto from 'node:crypto';import bs58 from 'bs58';
 import {getDUCMarketPrice} from './duc-market-price.js';
 import {assertDUCQuoteSubmission} from './duc-quote-policy.js';
 import pool from './db.js';import {requireAuth} from './auth.js';
 import {merchantFeatureScope,merchantChipAccess,loadBuilderChips} from './chip-access.js';
 import {get,list,put,transaction,audit,parse,route,throttle,fail} from './workflow-store.js';
-import {merchantOwner,chipTerms,activePurchase,chipPeriodEnd,assertChipPurchaseAllowed,assertChipMerchantEligibility,builderChipFeatureKey,matchesBuilderChipPurchase} from '../shared/chip-policy.js';
+import {requireCommerceChipEligibility} from './moonpay-commerce-config.js';
+import {commerceChipId,merchantOwner,chipTerms,activePurchase,chipPeriodEnd,assertChipPurchaseAllowed,assertChipMerchantEligibility,builderChipFeatureKey,matchesBuilderChipPurchase} from '../shared/chip-policy.js';
 import {chipRPC,buildChipTransaction,signedChipTransaction,chipReceiptMatches} from './chip-chain.js';
 const router=Router();let schema;
 router.use('/api/merchant/chip-purchases',(_req,res,next)=>{res.set('Cache-Control','no-store');next();});
@@ -29,6 +31,7 @@ export async function reconcile(db,req,q,c){
   // Lock the merchant before this call. Activation and receipt are committed atomically.
   q.status='active';q.signature=signature;q.activated_at=new Date().toISOString();q.ends_at=q.recurring?chipPeriodEnd(Math.max(Date.now(),Date.parse(q.previous_end)||0),q.interval):null;
   await save(db,q);
+  await accrueChipCommission(db,req,q);
   if(!q.renewal){const chip=await get(db,'Chip',q.chip_id,true);if(chip)await put(db,'Chip',{...chip,mints_count:Number(chip.mints_count||0)+1},true);}
   const installId='chip-'+crypto.createHash('sha256').update(q.merchant_id+':'+q.chip_id).digest('hex').slice(0,40),old=await get(db,'MotherboardInstall',installId,true);
   await put(db,'MotherboardInstall',{...old,id:installId,merchant_id:q.merchant_id,owner_type:'merchant',owner_id:q.merchant_id,chip_id:q.chip_id,is_active:true,source:'verified_chip_nft',purchase_id:q.id,expires_at:q.ends_at},!!old);
@@ -65,6 +68,7 @@ router.post('/api/merchant/chip-purchases/prepare',requireAuth,throttle(8),route
  await ensureChipSchema();return transaction(pool,async db=>{
   const m=await merchant(db,req,true),chipId=String(req.body?.chip_id||''),wallet=String(req.body?.wallet||'');
   const chip=await get(db,'Chip',chipId,true);assertChipPurchaseAllowed(chip);assertChipMerchantEligibility(chip,m);await assertReviewedBuilderChip(db,chip);
+  if(chipId===commerceChipId)await requireCommerceChipEligibility(db,m);
   const {PublicKey}=await import('@solana/web3.js');try{if(!PublicKey.isOnCurve(new PublicKey(wallet).toBytes()))throw Error();}catch{throw fail(400,'Choose a valid SMPF wallet');}
   const c=chipRPC(),existing=(await orders(db,m.id)).filter(q=>q.chip_id===chipId);
   for(const q of existing.filter(q=>['prepared','submitted'].includes(q.status))){const updated=await reconcile(db,req,q,c);if(['prepared','submitted'].includes(updated.status))return {order:view(updated)};}
@@ -80,7 +84,13 @@ router.post('/api/merchant/chip-purchases/prepare',requireAuth,throttle(8),route
  });
 }));
 router.post('/api/merchant/chip-purchases/:id/submit',requireAuth,throttle(10),route(async req=>{
- await ensureChipSchema();const q=await transaction(pool,async db=>{const m=await merchant(db,req,true),q=(await orders(db,m.id)).find(x=>x.id===req.params.id);if(!q)throw fail(404,'Purchase not found');if(q.status!=='prepared')return q;const chip=await get(db,'Chip',q.chip_id,true);assertChipPurchaseAllowed(chip);assertChipMerchantEligibility(chip,m);await assertReviewedBuilderChip(db,chip,q);assertDUCQuoteSubmission(q);let tx;try{tx=signedChipTransaction(q,req.body?.transaction);}catch(e){throw fail(400,e.message);}q.signature=bs58.encode(tx.signature);q.signed_transaction=tx.serialize().toString('base64');q.status='submitted';await save(db,q);return q;});
+ await ensureChipSchema();const q=await transaction(pool,async db=>{const m=await merchant(db,req,true),q=(await orders(db,m.id)).find(x=>x.id===req.params.id);if(!q)throw fail(404,'Purchase not found');if(q.status!=='prepared')return q;const chip=await get(db,'Chip',q.chip_id,true);assertChipPurchaseAllowed(chip);assertChipMerchantEligibility(chip,m);await assertReviewedBuilderChip(db,chip,q);
+  if(q.chip_id===commerceChipId){
+    let current;try{current=chipTerms(chip);}catch(e){throw fail(409,e.message);}
+    if(current.usd_amount!==q.usd_amount || current.interval!==q.interval)throw fail(409,'Commerce pricing changed. Request a new quote.');
+    await requireCommerceChipEligibility(db,m);
+  }
+  assertDUCQuoteSubmission(q);let tx;try{tx=signedChipTransaction(q,req.body?.transaction);}catch(e){throw fail(400,e.message);}q.signature=bs58.encode(tx.signature);q.signed_transaction=tx.serialize().toString('base64');q.status='submitted';await save(db,q);return q;});
  if(q.status==='submitted'){try{await chipRPC().sendRawTransaction(Buffer.from(q.signed_transaction,'base64'),{skipPreflight:false,maxRetries:2});}catch{/* Keep the exact signed transaction for reconciliation; never create a second payment. */}}
  return {order:view(q)};
 }));

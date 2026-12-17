@@ -4,14 +4,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Download, ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react';
-import { encryptWallet, b64ToBuf, bufToB64, verifyBackupFile } from '@/lib/smpfCrypto';
+import { encryptWallet, b64ToBuf, verifyBackupFile } from '@/lib/smpfCrypto';
+import { downloadBackup } from '@/lib/smpfDeviceTransfer';
+import { isNativeWebShell } from '@/lib/mobileLaunch';
 import { saveWallet, getCurrentUserId } from '@/lib/smpfWalletStore';
 
 export default function BackupScreen({ secretKeyB64, address, onDone, onBack, userId }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [prepared, setPrepared] = useState(null);
   const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,23 +28,23 @@ export default function BackupScreen({ secretKeyB64, address, onDone, onBack, us
     const secretBytes=b64ToBuf(secretKeyB64);
     try {
       const backup = await encryptWallet(secretBytes, password, address);
-      const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `opentill-smpf-wallet-${address.slice(0, 8)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
       const uid = userId !== undefined ? userId : await getCurrentUserId();
       await saveWallet(address, backup, uid);
-      setSaved(true);
+      setPrepared(backup);
     } catch (e) {
       setError('Could not create encrypted backup: ' + (e.message || e));
     } finally {
       secretBytes.fill(0);
       setBusy(false);
+    }
+  }
+
+  function handleDownload() {
+    setError('');
+    try {
+      downloadBackup(prepared, address);
+    } catch (e) {
+      setError(e.message || 'Could not start the download. Please try again.');
     }
   }
 
@@ -53,6 +55,7 @@ export default function BackupScreen({ secretKeyB64, address, onDone, onBack, us
     setBusy(true);
     let recovered;
     try {
+      if (file.size > 65536) throw new Error('Choose the encrypted SMPF backup file smaller than 64 KB.');
       const text = await file.text();
       recovered = await verifyBackupFile(text, password);
       if (recovered.address !== address || recovered.secretKeyB64 !== secretKeyB64) {
@@ -67,7 +70,7 @@ export default function BackupScreen({ secretKeyB64, address, onDone, onBack, us
     }
   }
 
-  const canFinish = saved && verified && acknowledged;
+  const canFinish = prepared && verified && acknowledged;
 
   return (
     <div className="space-y-6">
@@ -83,11 +86,11 @@ export default function BackupScreen({ secretKeyB64, address, onDone, onBack, us
         <CardContent className="p-6 space-y-4">
           <div>
             <Label className="text-white">Wallet password (min 8 characters)</Label>
-            <Input type="password" value={password} onChange={(e) => { setPassword(e.target.value); setSaved(false); setVerified(false); }} className="mt-1 bg-white/10 border-white/20 text-white" />
+            <Input type="password" value={password} disabled={busy} onChange={(e) => { setPassword(e.target.value); setPrepared(null); setVerified(false); }} className="mt-1 bg-white/10 border-white/20 text-white" />
           </div>
           <div>
             <Label className="text-white">Confirm password</Label>
-            <Input type="password" value={confirm} onChange={(e) => { setConfirm(e.target.value); setSaved(false); setVerified(false); }} className="mt-1 bg-white/10 border-white/20 text-white" />
+            <Input type="password" value={confirm} disabled={busy} onChange={(e) => { setConfirm(e.target.value); setPrepared(null); setVerified(false); }} className="mt-1 bg-white/10 border-white/20 text-white" />
           </div>
 
           <label className="flex items-start gap-3 p-3 rounded-lg bg-black/20 cursor-pointer">
@@ -98,23 +101,27 @@ export default function BackupScreen({ secretKeyB64, address, onDone, onBack, us
             </span>
           </label>
 
-          <Button onClick={handleEncrypt} disabled={busy || !acknowledged || !password || password !== confirm} className="w-full bg-white text-purple-700 hover:bg-gray-100">
+          <Button type="button" onClick={prepared ? handleDownload : handleEncrypt} disabled={busy || !acknowledged || !password || password !== confirm} className="w-full bg-white text-purple-700 hover:bg-gray-100">
             {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            Create &amp; download encrypted backup
+            {prepared ? 'Download backup file' : 'Prepare encrypted backup'}
           </Button>
 
-          {saved && (
+          {prepared && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-emerald-300 text-sm">
-                <ShieldCheck className="w-4 h-4" /> Backup saved. Now verify it can be restored.
-              </div>
+              <p role="status" className="text-sm text-white/90">
+                {isNativeWebShell()
+                  ? 'Tap Download backup file, choose a folder in Android and tap Save. If you cancel, tap Download backup file again.'
+                  : 'Download the encrypted backup and keep it in a safe place.'}
+              </p>
               <div>
-                <Label className="text-white">Re-upload your backup file to verify</Label>
+                <Label htmlFor="verify-created-backup" className="text-white">Choose the saved file to verify it on this device</Label>
                 <Input
+                  id="verify-created-backup"
                   type="file"
-                  accept="application/json"
+                  accept="application/json,.json"
+                  disabled={busy}
                   className="mt-1 bg-white/10 border-white/20 text-white file:text-white"
-                  onChange={(e) => handleVerifyFile(e.target.files?.[0])}
+                  onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; handleVerifyFile(file); }}
                 />
               </div>
               {verified && (
@@ -125,7 +132,7 @@ export default function BackupScreen({ secretKeyB64, address, onDone, onBack, us
             </div>
           )}
 
-          {error && <p className="text-sm text-red-300">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
           <div className="flex gap-3 pt-2">
             <Button variant="outline" className="flex-1 border-white/30 text-white bg-transparent" onClick={onBack} disabled={busy}>

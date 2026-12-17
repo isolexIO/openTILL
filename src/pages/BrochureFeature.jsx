@@ -53,9 +53,9 @@ const PITCH = {
   },
   sec_dual: {
     lead:
-      "Processing fees shouldn't quietly erode your margins. openTILL SMPF's dual pricing puts you in control with a compliant cash-vs-card pricing model that surfaces the true cost of every transaction — and lets you recover it.",
+      "Show customers the total before they pay. Eligible openTILL PAY locations can request a cost-limited credit card surcharge on approved readers.",
     body:
-      "Choose cash-discount or surcharge mode, set a flat fee or percentage, and let the surcharge auto-sync to your actual openTILL Payments rate plus the platform fee. Region-aware rules keep you compliant across US and Canadian jurisdictions, and dual prices appear clearly on receipts and the customer display so there are never surprises at the counter.",
+      "The customer can review the separate fee and choose another payment method. The merchant can set a lower limit. Debit, prepaid, unverified cards and online payments carry no openTILL PAY surcharge. Availability depends on processor approval, verified costs and local rules.",
   },
   sec_payments: {
     lead:
@@ -173,9 +173,9 @@ const PITCH = {
   },
   sec_marketplaces_int: {
     lead:
-      "Third-party marketplaces bring volume — and chaos. openTILL SMPF pulls DoorDash, Grubhub, Uber Eats, and Takeout7 orders into one unified POS so every channel flows through a single queue.",
+      "Plan your DoorDash setup in openTILL. Restaurant and retail owners can review their catalog and inventory, prepare hours and offers, and practice picking an order.",
     body:
-      "Configure per-marketplace store IDs, toggle auto-accept, and monitor last-synced status per gateway. Orders arrive where your staff already works, with no extra tablets to babysit. More revenue, fewer screens.",
+      "Open Settings and choose DoorDash to save a draft for each location. Live store connections, product updates, incoming orders, Drive delivery and report downloads still require partner access, store authorization and testing. Keep using your existing DoorDash tools.",
   },
   sec_security: {
     lead:

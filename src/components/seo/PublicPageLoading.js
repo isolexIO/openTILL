@@ -42,7 +42,7 @@ export default function PublicPageLoading({message='Loading interactive page…'
     return h('main',{className:'grid min-h-screen place-items-center bg-slate-950 text-white'},
       h('div',{className:'space-y-5 text-center'},
         h('img',{src:'/duc-token.png',alt:'openTILL',className:'mx-auto h-20 w-20 object-contain'}),
-        h('p',{role:'status'},'Opening openTILL…'),
+        h('p',{role:'status'},'Starting openTILL…'),
         home ? h(SignInLink) : null));
   }
   if (!failed && /^\/(?:login|emaillogin)\/?$/i.test(location.pathname)) message = 'Opening wallet sign-in…';

@@ -113,7 +113,7 @@ import walletLinkWorkflows from './wallet-link-workflows.js';
 import merchantAccountWorkflows from './merchant-account-workflows.js';
 import domainWorkflows from './domain-workflows.js';
 import mobileWorkflows from './mobile-workflows.js';
-import solanaPayWorkflows from './solana-pay-workflows.js';
+import solanaPayWorkflows,{solanaWalletRequests} from './solana-pay-workflows.js';
 import checkoutWorkflows from './checkout-workflows.js';
 import signupTermsRoutes from './signup-terms-routes.js';
 import { profileUpdates, mergeProfile } from './profile-updates.js';
@@ -165,6 +165,8 @@ import { optionalAuth, requireAuth, requireAdmin, signToken, signMerchantPreview
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
+import {cardDataGuard, safePaymentParseErrors, marketingMetrics} from './payment-card-protection.js';
+import {hasPaymentCardData, CARD_INPUT_MESSAGE} from '../shared/payment-card-policy.js';
 const app = express();
 app.use(securityEventBuffer.middleware);
 app.use(stripeRetirement);
@@ -178,6 +180,7 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentS
 // dedicated CORS policy runs before the authenticated application's policy.
 app.use(chipPackageAssets);
 app.use(mainAuthentication);
+app.use(solanaWalletRequests);
 app.use(cors({ origin: (origin, cb) => {
   if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return cb(null, true);
   return cb(new Error('Origin not allowed by CORS'));
@@ -186,9 +189,12 @@ app.use(cors({ origin: (origin, cb) => {
 app.post('/api/webhooks/moonpay-commerce',express.raw({type:'application/json',limit:'256kb'}),commerceWebhook);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+app.use(safePaymentParseErrors);
 app.use(morgan(safeHttpLogLine));
 // Authentication responses and tenant data must not be stored by shared caches.
 app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+app.use('/api', cardDataGuard);
+app.get('/opentill-site-metrics', marketingMetrics);
 app.use(agentRoutes);
 app.use('/api', optionalAuth);
 app.use('/api',merchantRouting(pool));
@@ -794,6 +800,7 @@ const upload = multer({
   dest: uploadDir,
   limits: { fileSize: Number(process.env.MAX_UPLOAD_BYTES || 10485760), files: 1 },
   fileFilter: (_req, file, cb) => {
+    if (hasPaymentCardData(file.originalname, {text:true})) return cb(Object.assign(new Error(CARD_INPUT_MESSAGE), {status:400}));
     const blocked = new Set(['text/html', 'image/svg+xml', 'application/javascript', 'text/javascript', 'application/x-msdownload']);
     if (blocked.has(String(file.mimetype || '').toLowerCase())) return cb(Object.assign(new Error('This file type is not allowed'), { status: 415 }));
     cb(null, true);

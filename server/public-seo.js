@@ -140,6 +140,12 @@ export function createPublicSeoMiddleware({ staticDir, readFeatures, readChip, r
     if (unavailable) meta = { ...meta, status: 503, indexable: false, title: 'Temporarily unavailable | openTILL', description: 'This public page is temporarily unavailable. Please try again shortly.', content: [] };
     try {
       const template = await fs.readFile(indexFile, 'utf8');
+      // Independent response policy. Do not loosen this when editing the HTML template.
+      res.set('Content-Security-Policy', [
+        "object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "script-src-attr 'none'",
+        "script-src 'self' https://accounts.google.com https://*.paypal.com https://*.paypalobjects.com https://checkout.north.com https://metrics.north.com",
+        "worker-src 'self' blob:",
+      ].join('; '));
       res.status(meta.status).type('html').set('Cache-Control', 'no-store').set('X-Robots-Tag', publicRobotsValue(meta));
       if (unavailable) res.set('Retry-After', '60');
       return res.send(renderPublicSeoHtml(chipWorkspaceDocument(template, pathname), meta));

@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
 import {stripeMerchantRequest} from '@/lib/stripeMerchantClient';
 
-export default function StripePOSPINSetup({merchantId, request = stripeMerchantRequest, provider = 'stripe'}) {
+export default function StripePOSPINSetup({merchantId, request = stripeMerchantRequest, provider = 'stripe', children}) {
   const [data, setData] = useState(null), [selected, setSelected] = useState(''), [pin, setPin] = useState(''), [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   async function refresh() {
@@ -42,5 +42,6 @@ export default function StripePOSPINSetup({merchantId, request = stripeMerchantR
       </div>
       <button disabled={busy || !selected || pin.length !== 6 || confirmation !== pin} className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? 'Saving PIN…' : employee?.has_pin ? 'Reset staff PIN' : 'Set staff PIN'}</button>
     </form>}
+    {data?.employees.some(person => person.has_pin && person.can_authorize_stripe) && children}
   </section>;
 }

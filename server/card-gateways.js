@@ -14,6 +14,8 @@ export async function initializeCardGateways(db=northStore){
     enabled BOOLEAN NOT NULL DEFAULT TRUE,version INT UNSIGNED NOT NULL DEFAULT 0,
     updated_by CHAR(36) NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query('CREATE TABLE IF NOT EXISTS solana_pay_fee_config (id TINYINT PRIMARY KEY, enabled BOOLEAN NOT NULL DEFAULT FALSE, fee_bps SMALLINT UNSIGNED NOT NULL DEFAULT 0, wallet VARCHAR(44) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT \'\', version INT UNSIGNED NOT NULL DEFAULT 0, updated_by VARCHAR(100) NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB');
+  await db.query('INSERT IGNORE INTO solana_pay_fee_config (id) VALUES (1)');
   for(const p of PAYMENT_GATEWAYS)await db.query('INSERT IGNORE INTO card_gateway_availability (provider,enabled) VALUES (?,?)',[p.id,p.default_enabled!==false]);
 }
 export async function getCardGateways(db=northStore){

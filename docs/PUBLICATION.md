@@ -1,6 +1,6 @@
 # Public source publication
 
-Publication date: December 10, 2026. The machine-readable omission record is [source-publication.json](../source-publication.json).
+Updated December 17, 2026. The machine-readable omission record is [source-publication.json](../source-publication.json).
 
 This is a curated source snapshot for the public `isolexIO/openTILL` repository. It is source-visible proprietary material under [LICENSE](../LICENSE), with the exceptions in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). GitHub viewing/forking rights remain available; public visibility does not prevent downloading or supply general reuse and deployment permission.
 
@@ -75,6 +75,14 @@ Synthetic provider identifiers under `server/tests/` are isolated test fixtures,
 Do not bypass merchant ownership, Chip entitlement, staff PINs, wallet confirmation, webhook verification or reconciliation checks to make an unconfigured deployment appear functional. Existing payment records and uncertain attempts must be reconciled through their original workflows.
 
 ## Documentation and validation
+
+### December 17 changes
+
+The [updated guide](opentill-user-guide.md) covers the country flag row, direct sub-ambassador recruitment, eligible referral volume, paid Chip commissions and Solana Pay fees. The [Terms of Service](https://main.opentill.io/TermsOfService) explain the optional customer fee. Built-in role agreements advance to version 4. The update preserves earlier acceptances and separately published custom agreements.
+
+Solana Pay fees default to off. When enabled, a compatible wallet must approve a transaction that pays both the merchant and the platform in the quoted asset. The checkout tests use simulated wallet and blockchain responses. Publishing this snapshot does not enable fees or establish that a payment service is available in a particular country.
+
+### Earlier validation
 
 The December 10, 2026 publication copy was validated with Node 24.23.0:
 locked root and Chip runtime installs completed with dependency lifecycle

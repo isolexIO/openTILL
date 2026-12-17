@@ -256,7 +256,7 @@ export default function PaymentGatewaysTab({ gateways, onUpdateGateways, stripeS
 
       <PaymentAvailabilityNotice merchantOnly/>
 
-      {stripeSetupAvailable&&activeGateways.enabled('stripe')&&<Card><CardHeader><CardTitle>openTILL PAY</CardTitle><CardDescription>Stripe-powered card payments for eligible businesses in the US and other supported countries. Activate the openTILL PAY Chip, connect your own account and register supported internet card readers.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-3"><Button asChild><a href="/Settings?tab=stripe">Connect account &amp; readers</a></Button><Button variant="outline" asChild><a href="/Marketplace?search=openTILL%20PAY">Find openTILL PAY Chip</a></Button></CardContent></Card>}
+      {stripeSetupAvailable&&activeGateways.enabled('stripe')&&<Card><CardHeader><CardTitle>openTILL PAY</CardTitle><CardDescription>Stripe-powered card payments for eligible businesses in the US and other supported countries. Connect your own Stripe account and register supported internet card readers.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-3"><Button asChild><a href="/Settings?tab=stripe">Connect account &amp; readers</a></Button></CardContent></Card>}
 
       {activeGateways.enabled('solana_pay') && <Button variant="outline" onClick={()=>window.location.href='/Settings?tab=wallet-payments'}>Configure Solana Pay</Button>}
 

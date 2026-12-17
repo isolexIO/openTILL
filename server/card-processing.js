@@ -74,11 +74,15 @@ export async function submitCardApplication(req,db=pool){
   });
 }
 export async function listCardApplications(req,db=pool){
-  strictKeys(req.body||{},['merchant_id','page','status']);const u=await freshActor(req,db);const b=req.body||{};
+  strictKeys(req.body||{},['merchant_id','page','status','provider']);const u=await freshActor(req,db);const b=req.body||{};
   const page=b.page??1;if(!Number.isSafeInteger(page)||page<1||page>10000)throw fail(400,'Invalid page');
   const where=[],values=[];
   if(b.merchant_id){const id=recordId(b.merchant_id);await ownMerchant(db,u,id,{allowAmbassador:true});where.push('merchant_id=?');values.push(id);if(!superRole(u)&&ambassadorRole(u)){where.push('submitted_by=?');values.push(u.id);}}
   else if(!superRole(u)){if(!ambassadorRole(u))throw fail(403,'A merchant ID is required');await ownAmbassador(db,u);where.push('submitted_by=?');values.push(u.id);}
+  if(b.provider!==undefined){
+    if(!superRole(u)||!['cardpointe','shift4'].includes(b.provider))throw fail(403,'Invalid administrator provider filter');
+    where.push('provider=?');values.push(b.provider);
+  }
   if(b.status){if(!['submitted','in_review','needs_information','handed_off','closed'].includes(b.status))throw fail(400,'Invalid application status');where.push('status=?');values.push(b.status);}
   const [rows]=await db.query('SELECT * FROM card_processing_applications'+(where.length?' WHERE '+where.join(' AND '):'')+' ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET '+((page-1)*50),values);
   return {success:true,applications:rows.slice(0,50).map(r=>({...applicationView(r),can_edit:r.submitted_by===u.id})),page,has_more:rows.length>50};

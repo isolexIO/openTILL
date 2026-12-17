@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {transformSync} from 'esbuild';
+import {checkoutKeyIssue} from '../../shared/north-checkout-key.mjs';
 
 const read=name=>fs.readFileSync(new URL('../../src/'+name,import.meta.url),'utf8');
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
@@ -14,6 +15,7 @@ function moduleFor(name,react,invoke,{northEnabled=true}={}){
  const createElement=(type,props,...children)=>({type,props:{...props,children}});
  const context=vm.createContext({module,exports:module.exports,createElement,Fragment:'Fragment',Intl,Date,console,require:id=>{
   if(id==='react')return react;
+  if(id==='../../../shared/north-checkout-key.mjs')return {checkoutKeyIssue};
   if(id==='@/hooks/usePaymentGateways')return {__esModule:true,default:()=>({enabled:id=>id==='north'&&northEnabled,ready:true,isLoading:false,isError:false})};
   if(id==='@/api/openTILLClient')return {openTILL:{functions:{invoke},auth:{me:async()=>({id:'report-owner',role:'merchant_owner',merchant_id:'merchant-a'}),isMerchantPreview:()=>false}}};
   if(id==='@/components/payment/NorthAttributionConfirmation')return {__esModule:true,default:'NorthAttributionConfirmation',attributionMatches:()=>false};
@@ -157,6 +159,28 @@ test('pending approval or enabled checkout cannot expose the manual attribution 
 });
 
 const manager='components/superadmin/NorthMerchantManager.jsx';
+test('production registration stops a copied Key Prefix locally and clears the key after a confirmed save',async()=>{
+ const calls=[];
+ const h=harness('components/superadmin/NorthCertifiedCheckouts.jsx',{data:{checkouts:[]},reload:async()=>{}},async name=>{calls.push(name);return {data:{success:true}};});
+ const field=label=>find(h.tree,n=>n.type==='label'&&n.props.children.includes(label)).props.children[1].props;
+ const enter=(label,value)=>{field(label).onChange({target:{value}});h.render();};
+ const confirm=()=>{find(h.tree,n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked:true}});h.render();};
+ const save=()=>find(h.tree,n=>n.type==='Button').props;
+ enter('Certified checkout ID','00000000-0000-4000-8000-000000000001');
+ enter('Certification reference','synthetic approval');
+ enter('Production private API key','abcd1234...');confirm();
+ assert.equal(save().disabled,true);
+ assert.equal(field('Production private API key')['aria-invalid'],true);
+ assert.match(find(h.tree,n=>n.props?.id==='north-production-key-help').props.children[0],/Key Prefix/);
+ await save().onClick();
+ assert.deepEqual(calls,[]);
+ enter('Production private API key','synthetic-credential-for-tests');
+ assert.equal(save().disabled,true);
+ confirm();assert.equal(save().disabled,false);
+ await save().onClick();h.render();
+ assert.deepEqual(calls,['registerNorthCertifiedCheckout']);
+ assert.equal(field('Production private API key').value,'');
+});
 test('failed initial merchant overview provides a retry action',async()=>{
  let calls=0;
  const h=harness(manager,{},async()=>{calls++;if(calls===1)throw new Error('Temporarily offline');return {data:{success:true,merchants:[]}};});

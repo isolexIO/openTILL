@@ -1,3 +1,6 @@
+import {stripeFunding} from './stripe-wallet-funding.js';
+import {jupiterSwapStatus,openJupiterPair,saveJupiterSwap} from './jupiter-swap-policy.js';
+import {jupiterQuote} from './jupiter-wallet-quotes.js';
 import {Router} from 'express';
 import {requireAuth} from './auth.js';
 import {route, throttle} from './workflow-store.js';
@@ -11,4 +14,10 @@ router.post('/api/functions/getMoonPayRampConfiguration', requireAuth, privateRe
 router.post('/api/functions/getMoonPayRampWallet', requireAuth, privateResponse, throttle(30), route(req => getMoonPayRampWallet(req, {db:pool})));
 router.post('/api/functions/prepareMoonPayRamp', requireAuth, privateResponse, throttle(6), route(req => prepareMoonPayRamp(req, {db:pool})));
 router.post('/api/functions/prepareMoonPayRampSandbox', requireAuth, privateResponse, throttle(3), route(req => prepareMoonPayRampSandbox(req, {db:pool})));
+router.post('/api/functions/getStripeFundingStatus',privateResponse,throttle(60),route(()=>stripeFunding.status()));
+router.post('/api/functions/prepareStripeWalletFunding',requireAuth,privateResponse,throttle(6),route(req=>stripeFunding.prepare(req,pool)));
+router.post('/api/functions/getJupiterSwapStatus',privateResponse,throttle(180),route(()=>jupiterSwapStatus()));
+router.post('/api/functions/saveJupiterSwap',requireAuth,privateResponse,throttle(20),route(req=>saveJupiterSwap(req)));
+router.get('/api/wallet/jupiter/swap/:from/:to',privateResponse,throttle(45),openJupiterPair());
+router.post('/api/functions/getJupiterWalletQuote',privateResponse,throttle(15),route(jupiterQuote));
 export default router;

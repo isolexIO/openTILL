@@ -54,7 +54,7 @@ router.post('/dealerAuth', async (req, res, next) => {
     }
     if(action==='get_downline' || action==='get_recruitment_info'){
       const permission=await recruitmentPermission(pool,dealer);
-      const [rows]=await pool.query("SELECT e.id,e.record_json,r.created_at FROM signup_referrals r JOIN entity_records e ON e.entity_name='Ambassador' AND e.id=r.account_id WHERE r.referrer_type='Ambassador' AND r.referrer_id=? AND r.account_type='ambassador' ORDER BY r.created_at DESC",[dealer.id]);
+      const [rows]=await pool.query("SELECT e.id,e.record_json,r.created_at FROM signup_referrals r JOIN entity_records e ON e.entity_name='Ambassador' AND CAST(e.id AS BINARY)=CAST(r.account_id AS BINARY) WHERE r.referrer_type='Ambassador' AND CAST(r.referrer_id AS BINARY)=CAST(? AS BINARY) AND r.account_type='ambassador' ORDER BY r.created_at DESC",[dealer.id]);
       const downline=rows.map(r=>{const a=json(r.record_json);return {id:r.id,name:a.name,status:a.status,recruited_at:r.created_at,owner_email:a.owner_email,total_merchants:a.total_merchants};});
       if(action==='get_downline')return res.json({success:true,downline,...permission});
       return res.json({success:true,...permission,referral_code:permission.can_recruit_sub_ambassadors?dealer.id:null,

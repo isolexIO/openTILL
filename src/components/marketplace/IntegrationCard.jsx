@@ -93,7 +93,7 @@ export default function IntegrationCard({ app, onUpdate }) {
         { key: 'api_key', label: 'API Key', type: 'password' },
         { key: 'store_id', label: 'Store/Merchant ID', type: 'text' }
       ];
-    } else if (integrationKey.includes('doordash') || integrationKey.includes('grubhub')) {
+    } else if (integrationKey.includes('grubhub')) {
       return [
         { key: 'api_key', label: 'API Key', type: 'password' },
         { key: 'store_id', label: 'Store ID', type: 'text' }
@@ -111,6 +111,13 @@ export default function IntegrationCard({ app, onUpdate }) {
     ];
   };
   
+  if (/door\s*dash/i.test(name)) return (
+    <Card>
+      <CardHeader><CardTitle>DoorDash <Badge variant="secondary">Coming soon</Badge></CardTitle></CardHeader>
+      <CardContent><a className="font-semibold underline" href="/ChipDetail?id=opentill-feature-doordash">View the DoorDash Chip</a></CardContent>
+    </Card>
+  );
+
   return (
     <>
       <Card className="flex flex-col">
@@ -173,7 +180,7 @@ export default function IntegrationCard({ app, onUpdate }) {
                   </div>
                 ))}
                 
-                {(name.includes('DoorDash') || name.includes('Grubhub') || name.includes('Uber')) && (
+                {(name.includes('Grubhub') || name.includes('Uber')) && (
                   <div className="flex items-center justify-between p-3 border rounded-lg">
                     <div>
                       <Label htmlFor="auto-accept">Auto-Accept Orders</Label>

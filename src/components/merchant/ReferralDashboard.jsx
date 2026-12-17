@@ -50,9 +50,8 @@ export default function ReferralDashboard() {
           }
 
           // Get referrals
-          const referralData = await openTILL.entities.MerchantReferral.filter({
-            referrer_merchant_id: merchantId
-          });
+          const {data} = await openTILL.functions.invoke('getMerchantReferralProgress',{});
+          const referralData = data?.referrals || [];
           setReferrals(referralData || []);
 
           const total = referralData?.length || 0;
@@ -179,7 +178,7 @@ export default function ReferralDashboard() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Active Referrals</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">Volume Met</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">{stats.active_referrals}</div>
@@ -218,7 +217,7 @@ export default function ReferralDashboard() {
           <CardDescription>
             {userType === 'ambassador'
               ? 'Share this link with businesses — they sign up under your ambassador account.'
-              : 'Share your code with other businesses and earn rewards when they process payments.'}
+              : 'Each merchant you refer needs $1,000 in cumulative net settled USD credit/debit batches. PayPal, MoonPay and wallet payments are excluded.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -259,7 +258,7 @@ export default function ReferralDashboard() {
                 <p className="text-sm text-blue-800 dark:text-blue-300">
                   {userType === 'ambassador'
                     ? 'Every merchant that signs up through your link joins your ambassador network and earns you commission.'
-                    : 'Earn rewards every time your referred merchants earn $DUC! The more they process, the more you earn.'}
+                    : 'Meeting the volume requirement does not confirm a payout.'}
                 </p>
               </div>
             </>
@@ -304,7 +303,7 @@ export default function ReferralDashboard() {
                       {(referral.total_rewards_earned || 0).toFixed(2)} $DUC
                     </div>
                     <div className="text-sm text-gray-500">
-                      ${(referral.referred_merchant_lifetime_volume || 0).toFixed(2)} volume
+                      {referral.status==='active'?'Volume met':'Awaiting qualifying batches'}
                     </div>
                   </div>
                 </div>

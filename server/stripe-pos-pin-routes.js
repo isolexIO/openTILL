@@ -4,6 +4,7 @@ import {requireAuth} from './auth.js';
 import {route, throttle} from './workflow-store.js';
 import {createStripePOSPINService} from './stripe-pos-pin.js';
 import {staffWorkflowError} from './employee-public.js';
+import stationUnlockRoutes from './staff-pin-routes.js';
 
 export function createStripePOSPINRouter(service = createStripePOSPINService({db: pool})) {
   const router = Router(), base = '/api/merchant/stripe/pos/pin';
@@ -13,4 +14,6 @@ export function createStripePOSPINRouter(service = createStripePOSPINService({db
   router.post(base + '/setup', requireAuth, throttle(6, 15 * 60 * 1000), route(safe(req => service.setup(req))));
   return router;
 }
-export default createStripePOSPINRouter();
+const posPINRoutes = createStripePOSPINRouter();
+posPINRoutes.use(stationUnlockRoutes);
+export default posPINRoutes;

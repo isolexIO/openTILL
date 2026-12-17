@@ -162,25 +162,8 @@ export async function runStripeChipSeed(db, {apply = false, actorId = null, back
   }
 }
 
-async function main() {
-  const {values} = parseArgs({options: {apply: {type: 'boolean', default: false}, 'actor-id': {type: 'string'}, 'backup-dir': {type: 'string'}, help: {type: 'boolean'}}, allowPositionals: false});
-  if (values.help) {
-    console.log('Default: read-only dry run. Apply after code deployment: node server/scripts/seed-stripe-chip.mjs --apply --actor-id <active-super-admin-UUID> --backup-dir <absolute-directory-outside-app>');
-    return;
-  }
-  if (values.apply && (!uuid.test(values['actor-id'] || '') || !path.isAbsolute(values['backup-dir'] || ''))) throw fail('Apply requires --actor-id and an absolute --backup-dir outside the application directory.');
-  await import('dotenv/config');
-  const {default: mysql} = await import('mysql2/promise');
-  const db = await mysql.createConnection({host: process.env.MYSQL_HOST || '127.0.0.1', port: Number(process.env.MYSQL_PORT || 3306), user: process.env.MYSQL_USER, password: process.env.MYSQL_PASSWORD, database: process.env.MYSQL_DATABASE, charset: 'utf8mb4', timezone: 'Z'});
-  try {
-    const result = await runStripeChipSeed(db, {apply: values.apply, actorId: values['actor-id'], backupWriter: payload => writeStripeSeedBackup(values['backup-dir'], payload)});
-    console.log(JSON.stringify(result, null, 2));
-  } finally { await db.end(); }
-}
-
+// Retired CLI. Historical plan and migration helpers are retained for audit fixtures.
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  main().catch(error => {
-    console.error(error.safeToPrint ? error.message : 'Stripe seed failed; no credentials or query details printed. Check the connection/schema and inspect the database before retrying.');
-    process.exitCode = 1;
-  });
+  console.log('Retired. Configure openTILL PAY in Payment gateways. No Chip is required.');
+  if (process.argv.includes('--apply')) process.exitCode=1;
 }

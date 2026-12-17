@@ -2,8 +2,8 @@ import {useQuery} from '@tanstack/react-query';
 import {useState} from 'react';
 import {openTILL} from '@/api/openTILLClient';
 import CardApplicationForm,{cardPanel,paymentError} from './CardApplicationForm';
-export function useCardApplications(merchantId,admin=false,page=1,status=''){
- return useQuery({queryKey:['card-applications',merchantId||'own',admin,page,status],queryFn:async()=>{const {data}=await openTILL.functions.invoke('listCardApplications',{...(merchantId?{merchant_id:merchantId}:{}),page,...(status?{status}:{})});if(!data.success)throw Error('Applications could not be loaded.');return data;},staleTime:15000,refetchInterval:30000,retry:1});
+export function useCardApplications(merchantId,admin=false,page=1,status='',provider=''){
+ return useQuery({queryKey:['card-applications',merchantId||'own',admin,page,status,provider],queryFn:async()=>{const {data}=await openTILL.functions.invoke('listCardApplications',{...(merchantId?{merchant_id:merchantId}:{}),page,...(provider?{provider}:{}),...(status?{status}:{})});if(!data.success)throw Error('Applications could not be loaded.');return data;},staleTime:15000,refetchInterval:30000,retry:1});
 }
 export const statusLabel=s=>({submitted:'Submitted to openTILL',in_review:'Super Admin reviewing',needs_information:'Information needed',handed_off:'Handed to provider',closed:'Closed'})[s]||s;
 export default function CardApplications({merchantId}){

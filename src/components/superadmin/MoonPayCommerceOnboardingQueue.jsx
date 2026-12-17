@@ -1,3 +1,4 @@
+import usePaymentGateways from '@/hooks/usePaymentGateways';
 import {useEffect,useState} from 'react';
 import {ArrowUpRight,Loader2} from 'lucide-react';
 import {openTILL} from '@/api/openTILLClient';
@@ -34,14 +35,46 @@ function RequestCard({request,onReviewed}){
 }
 
 export default function MoonPayCommerceOnboardingQueue(){
+  const gateways=usePaymentGateways();
+  const [platform,setPlatform]=useState(null);
   const [requests,setRequests]=useState([]),[busy,setBusy]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[showLinked,setShowLinked]=useState(false),[hasMore,setHasMore]=useState(false);
   async function read(){const {data}=await openTILL.functions.invoke('getMoonPayCommerceOnboardingQueue',{});if(data?.success!==true||!Array.isArray(data.requests))throw new Error('The MoonPay onboarding queue could not be loaded.');return data;}
-  function apply(data){setRequests(data.requests);setHasMore(data.has_more===true);}
+  function apply(data){setPlatform(data.platform||null);setRequests(data.requests);setHasMore(data.has_more===true);}
   useEffect(()=>{let active=true;read().then(data=>{if(active)apply(data);}).catch(e=>{if(active)setError(message(e));}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};},[]);
   async function refresh(reviewed=false){setBusy(true);setError('');try{apply(await read());if(reviewed)setNotice('Review saved. Card approval and checkout activation are managed separately.');}catch(e){setError(message(e));}finally{setBusy(false);}}
+  const setupOpen=gateways.ready && gateways.enabled('moonpay_commerce');
   const visible=requests.filter(request=>showLinked||request.status!=='linked');
   return <section aria-labelledby="commerce-queue-heading" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-slate-900">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="commerce-queue-heading" className="text-xl font-bold">MoonPay merchant onboarding</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">Each merchant creates their own MoonPay Commerce account. Review their connection request here; settlement stays with that merchant's approved USDC wallet.</p></div><Button type="button" variant="outline" disabled={busy} onClick={()=>refresh()}>{busy?<><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true"/>Loading…</>:'Refresh requests'}</Button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="commerce-queue-heading" className="scroll-mt-36 text-xl font-bold">MoonPay merchant onboarding</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">Each merchant creates their own MoonPay Commerce account. Review their connection request here; settlement stays with that merchant's approved USDC wallet.</p></div><Button type="button" variant="outline" disabled={busy} onClick={()=>refresh()}>{busy?<><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true"/>Loading…</>:'Refresh requests'}</Button></div>
+    {platform&&!error&&<section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 className="font-semibold">Commerce platform setup</h3>
+      <p className="text-sm text-slate-600">These checks reflect server configuration. MoonPay must authorize platform access and link each merchant before its connection can be verified.</p>
+      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+        {[
+          ['Merchant setup',setupOpen,'Visible',gateways.ready?'Hidden':gateways.isError?'Unknown':'Checking…'],
+          ['Platform API credentials',platform.credentials_configured,'Configured',platform.credentials_present?'Check approval and keys':'Missing'],
+          ['Platform approval',platform.approval_recorded,'Recorded','Pending'],
+          ['Linked account creation',platform.assisted_signup,'Enabled','Portal only'],
+          ['Signed webhook',platform.webhook_configured,'Configured','Polling only'],
+          ['Settlement fee check',platform.settlement_confirmed,'Confirmed','Pending'],
+          ['Checkout switch',platform.checkout_enabled,'On','Off']
+        ].map(([name,ready,yes,no])=><div key={name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
+          <dt>{name}</dt><dd className={ready?'font-semibold text-emerald-800':'font-semibold text-amber-900'}>{ready?yes:no}</dd>
+        </div>)}
+      </dl>
+      <div className="rounded-lg bg-indigo-50 p-3 text-sm leading-6 text-indigo-950">
+        <strong>Next step</strong>
+        <p>{!gateways.ready ? 'Check the gateway switch before continuing.'
+          : !setupOpen ? 'Enable MoonPay Commerce in Payment gateways to open merchant setup.'
+          : !platform.credentials_configured ? 'Merchant setup is open. Confirm Platform API approval and configure the platform key and secret securely on the server. A merchant key cannot replace them.'
+          : !platform.settlement_confirmed ? 'Confirm fee deductions and the net USDC settlement in a controlled test before enabling checkout.'
+          : !platform.checkout_enabled ? 'After settlement testing, enable platform checkout. Verify each merchant separately.'
+          : 'Verify each merchant’s link, card approval and payout wallet before enabling their checkout.'}</p>
+        <p className="mt-2 break-words">Pay Link webhook <code className="break-all">https://main.opentill.io/api/webhooks/moonpay-commerce</code></p>
+        <p>Subscribe to regular transactions. Configure the shared token on the server only. Payment status is also checked by polling.</p>
+      </div>
+      <a className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-800 underline" href="https://dev.commerce.moonpay.com/reference/platform/partner-accounts" target="_blank" rel="noopener noreferrer">MoonPay Platform API requirements</a>
+    </section>}
     <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">A submitted Merchant ID is not proof of ownership or provider approval. MoonPay platform access and a verified merchant link are required before connection review can be completed.</p>
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{notice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showLinked} onChange={event=>setShowLinked(event.target.checked)}/>Include reviewed connections</label>

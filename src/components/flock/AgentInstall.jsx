@@ -29,7 +29,8 @@ function Command({ label, value }) {
 
 export function AgentInstall({node, enrollmentButton}) {
   const [shell,setShell]=useState(()=>/Win/i.test(globalThis.navigator?.platform || '') ? 'powershell' : 'unix');
-  const commands=installCommands(shell);
+  const [legacy,setLegacy]=useState(() => /^1\.[01]\./.test(node.version || ''));
+  const commands=installCommands(shell,legacy ? null : node.id);
   const windows=shell!=='unix';
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -41,10 +42,20 @@ export function AgentInstall({node, enrollmentButton}) {
             (shell===id?'bg-blue-700 text-white shadow-sm':'text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700')}>{name}</button>)}
       </div>
     </div>
-    <p className={muted+' mt-3'}>Open {shellNames[shell]}{shell==='powershell'?' 5.1 or newer':shell==='unix'?' Terminal':''} in a private folder on the computer that will host this node. Run each command separately. Use the same operating system account every time, with one node per home directory.</p>
-    <div key={shell} className="mt-4 space-y-5 text-sm leading-6">
+    <p className={muted+' mt-3'}>Open {shellNames[shell]}{shell==='powershell'?' 5.1 or newer':shell==='unix'?' Terminal':''} in a private folder on the computer that will host this node. Run each command separately. Use the same computer account for each restart.</p>
+    <div className="mt-4 rounded-xl border border-slate-300 p-4 text-sm dark:border-slate-700">
+      <strong className="break-all" translate="no">{node.hostname}</strong>
+      <p className={muted+' mt-1'}>{legacy
+        ? 'These commands use the original identity.json in the Flock folder. Only use them for the node you originally installed without a profile.'
+        : 'Keep --node node'+node.id+' in every enrollment and start command for this node. Run each agent in its own terminal or service.'}</p>
+      <label className="mt-2 flex cursor-pointer items-start gap-2 py-2 font-medium">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={legacy} onChange={event=>setLegacy(event.target.checked)}/>
+        Use original single-node commands (installed without --node)
+      </label>
+    </div>
+    <div key={commands.start} className="mt-4 space-y-5 text-sm leading-6">
       {node.enrolled && <div className="rounded-lg border border-teal-400 bg-teal-50 p-4 text-teal-950 dark:bg-teal-950 dark:text-teal-100">
-        <strong>Already enrolled.</strong> Restarts and upgrades use your existing identity and need no new code. To upgrade, stop the old agent, back up its script and download and verify agent 1.1.1 in step 2. For either task, skip enrollment and go to <a className="font-bold underline" href="#start-flock">Start the agent</a>.
+        <strong>Already enrolled.</strong> Restarts and upgrades use your existing identity and need no new code. To upgrade, stop the old agent, back up its script and download and verify agent 1.2.0 in step 2. For either task, skip enrollment and go to <a className="font-bold underline" href="#start-flock">Start the agent</a>.
       </div>}
       <div>
         <h3 className="font-bold">1. Check Node.js</h3>
@@ -68,7 +79,7 @@ export function AgentInstall({node, enrollmentButton}) {
         <h3 className="font-bold">3. Enroll only if needed</h3>
         <p className={muted}>Choose one command. Use the first for initial setup or a new home directory.</p>
         <Command label="Enroll the node" value={commands.enroll}/>
-        <p className={muted+' mt-3'}>To replace an existing identity for the <strong>same node</strong>, stop the old agent, verify agent 1.1.1 in step 2 and use this command instead.</p>
+        <p className={muted+' mt-3'}>To replace an existing identity for the <strong>same node</strong>, stop the old agent, verify agent 1.2.0 in step 2 and use this command instead.</p>
         <Command label="Re-enroll the same node" value={commands.reenroll}/>
         <p className={muted+' my-3'}>Wait for the hidden prompt. For re-enrollment, check that the terminal shows <strong translate="no" className="break-all">{node.hostname}</strong>. Generate a 10-minute code below if you need one. Enter it only at the prompt and press Enter. No characters appear as you type. Never put the code in a command or share it.</p>
         {enrollmentButton}

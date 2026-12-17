@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const networkSourceKinds = new Set(['platform_commission', 'north_residual', 'north_bonus']);
+export const networkSourceKinds = new Set(['platform_commission','chip_commission', 'north_residual', 'north_bonus', 'card_residual', 'card_bonus']);
 export const networkSourceStatuses = new Set(['reviewed', 'usdc_prepared', 'usdc_submitted', 'usdc_paid', 'transferred']);
 export const networkFields = ['parent_ambassador_id', 'referred_by_ambassador_id', 'sub_ambassador_terms_version', 'allow_sub_ambassadors', 'referral_commission_percent', 'network_commission_percent', 'network_autopay_enabled'];
 const problem = message => Object.assign(new Error(message), {status:400});

@@ -1,0 +1,2 @@
+RewriteEngine On
+RewriteRule ^((?:POS|OnlineMenu)-[A-Za-z0-9_-]{8,32}\.js)$ http://127.0.0.1:3006/assets/$1 [P,L]

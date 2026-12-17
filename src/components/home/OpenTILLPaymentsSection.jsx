@@ -37,7 +37,7 @@ export default function OpenTILLPaymentsSection() {
             Build the checkout your business needs.
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Choose your payment gateway Chips, connect your accounts, and see what’s available at a glance.
+            Compare payment gateways and connect your accounts from the System Menu.
           </p>
         </div>
 

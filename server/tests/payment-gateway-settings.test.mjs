@@ -13,7 +13,25 @@ function disabledDatabase(){
 }
 test('gateway migration only inserts missing defaults and never overwrites a disabled provider',async()=>{
  const existing=new Map([['paypal',false],['north',true],['non_integrated_terminal',true]]),created=[];
- await initializeCardGateways({async query(sql,args){if(sql.startsWith('CREATE TABLE'))return;if(!sql.startsWith('INSERT IGNORE'))throw Error('Mutation would overwrite existing settings');created.push(args[0]);if(!existing.has(args[0]))existing.set(args[0],args[1]);}});
+ let seededFee=false;
+ await initializeCardGateways({async query(sql,args){
+   if(sql.startsWith('CREATE TABLE')){
+     if(sql.includes('solana_pay_fee_config')){
+       assert.match(sql,/enabled BOOLEAN NOT NULL DEFAULT FALSE/);
+       assert.match(sql,/fee_bps SMALLINT UNSIGNED NOT NULL DEFAULT 0/);
+     }
+     return;
+   }
+   if(sql.startsWith('INSERT IGNORE INTO solana_pay_fee_config')){
+     assert.equal(sql,'INSERT IGNORE INTO solana_pay_fee_config (id) VALUES (1)');
+     seededFee=true;
+     return;
+   }
+   assert.match(sql,/^INSERT IGNORE INTO card_gateway_availability/);
+   created.push(args[0]);
+   if(!existing.has(args[0]))existing.set(args[0],args[1]);
+ }});
+ assert.equal(seededFee,true,'seed the separate opt-in fee without updating existing settings');
  assert.equal(existing.get('paypal'),false);assert.equal(existing.get('north'),true);
  assert.equal(existing.get('solana_pay'),true);
  assert.equal(existing.get('non_integrated_terminal'),true,'retired historical row is preserved');

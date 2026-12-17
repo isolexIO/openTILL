@@ -1,6 +1,6 @@
 # openTILL User Guide
 
-Updated 2026-12-14
+Updated 2026-12-17
 
 ## Welcome & Current Availability
 
@@ -8,7 +8,7 @@ Updated 2026-12-14
 
 This public guide covers customers, merchants and their staff, ambassadors, builders and drivers. Open **User Guide** in the site footer without signing in. Account tools still require the appropriate sign-in and permissions.
 
-Start with **Getting Started**, then choose the sections for your role. The wallet, dispenser, MoonPay and advertising sections explain services shared across account types. Visit [openTILL](https://main.opentill.io) for the platform, marketplace and community.
+Start with **Getting Started**, then choose the sections for your role. The wallet, dispenser, wallet funding and advertising sections explain services shared across account types. Visit [openTILL](https://main.opentill.io) for the platform, marketplace and community.
 
 ### How the SMPF program works
 
@@ -36,6 +36,10 @@ The existing local dictionaries cover English, Spanish, French, German, Portugue
 
 Automatic translation applies to predefined interface text. Merchant-entered product names, customer records, messages, wallet details and payment information are not sent for interface translation. The User Guide, documents, external provider screens and some operational messages may remain in their original language. Language choice does not change your legal business country, catalog currency, prices, payment eligibility or permissions. Review the displayed currency and provider readiness independently of the selected language.
 
+### Country flags in the header
+
+The flags below the $DUC price ticker show the countries and territories listed in Merchant Setup. Payment providers and features vary by location. Hover over a flag to see its name or use the pause button to stop the row. If your device prefers reduced motion, swipe or scroll horizontally to browse the flags.
+
 ### Public pages and shared links
 
 Public feature descriptions, the marketplace, Device Shop, User Guide and DUC Dispenser information can be read before signing in. News & Insights shows articles that meet the current editorial policy; an imported or previously visible article may be excluded from public listings. A short page preview keeps its heading and navigation links available while interactive tools load. Search engines and social networks may take time to refresh their saved previews. Wallet access, checkout approvals and private account tools still require their normal authorization.
@@ -48,7 +52,7 @@ Use **GitHub** in the shared community links or **View platform source** in the 
 
 Advertising supports multiple placements in one campaign, a separate image or video for each placement, and one combined DUC payment followed by final review. Purchases stay closed until prices are published for every selected placement. The DUC Dispenser works with a restored SMPF wallet or an external Solana wallet. The wallet shows supported and platform-listed custom tokens with token images when available.
 
-Ambassador tools are grouped into dashboard tabs, including Prospect mining, the MSP submission guide and Ambassador Academy. Personal MoonPay buy/sell services are separate from merchant MoonPay Commerce card acceptance. Merchant receipts support a logo and footer QR code.
+Ambassador tools are grouped into dashboard tabs, including Prospect mining, the MSP submission guide and Ambassador Academy. Personal Stripe wallet purchases and optional Jupiter quotes are separate from merchant MoonPay Commerce card acceptance. Merchant receipts support a logo and footer QR code.
 
 Rewards follow the eligibility and verification requirements shown for each program. Wallet balances, pending awards and completed transfers are separate records.
 
@@ -76,6 +80,10 @@ Complete the displayed account details, wallet proof and agreement steps. Existi
 
 Read the full agreement for your role, the Terms of Service and the Privacy Policy on the signup page. You can download the terms before signing. Check the consent box and review the short confirmation in your wallet. It says “I have read and agree with the terms, conditions and privacy policy.” The site, account role and unique reference tie your signature to this request and the version you reviewed. Signing does not move funds. You can download your signed acceptance from **Terms of Service** while signed in.
 
+### Find your current agreement and signed receipt
+
+Open [Terms of Service](https://main.opentill.io/TermsOfService), select your account role and choose **Download this version** to save the current agreement. To retrieve an earlier acceptance, sign in to the account you used and choose **Download my wallet-signed acceptance**. New terms leave previous receipts intact. Accounts created before wallet receipts were introduced may have no receipt. For customer fees, see [Solana Pay customer fees](https://main.opentill.io/TermsOfService#solana-pay-fees).
+
 ### Share an approximate location at signup
 
 When creating an account or accepting an invitation, you can share a city or country for the private openTILL map. For a new email and PIN rewards account, this choice appears with the verification code.
@@ -94,7 +102,9 @@ For **Sign in with Jupiter QR**, display the code on the device you want to sign
 
 ### Android app and wallet recovery
 
-Open the website in your phone's browser and download the signed **Android APK** from the public footer beside the community and social links. Version **1.0.0.6** (build **7**) requires **Android 9 or later**, an internet connection and a current Android System WebView. In the openTILL Android app, the download opens in your browser. Open the downloaded file on Android and follow its installation prompts. To update the same openTILL app, install over the existing version and keep your wallet backup safe. **Verify download** opens the matching SHA-256 checksum; it identifies the exact published file. The **Solana dApp Store** link opens the new openTILL package in the installed Solana dApp Store app. Inside the openTILL Android app, choose **Open store link in browser**, then tap the store link in that browser. The **Not yet available** badge means the store listing is unpublished. A downloadable APK does not mean the store has approved or published it.
+Choose **Solana dApp Store** in the public footer to open the published openTILL listing. Store version **1.0.0.5** (build **6**) is available on compatible devices. On a computer, scan the QR code with your phone and tap **Open in Solana dApp Store**. Inside the openTILL Android app, the link opens in your phone’s browser first. If the link does not open the store, search for **openTILL** in the Solana dApp Store.
+
+For a direct download, choose **Download Android APK** beside the store link. Version **1.0.0.6** (build **7**) requires **Android 9 or later**, an internet connection and a current Android System WebView. The APK and store versions can differ. In the openTILL Android app, the APK download opens in your browser. Open the downloaded file on Android and follow the installation prompts. **Verify download** opens the matching SHA-256 checksum. If you already have a newer build, keep it installed and keep your wallet backup safe.
 
 When you reopen the Android app, it checks your existing session. With a valid sign-in, merchants return to the **System Menu**, customers to the **Customer Portal**, and ambassadors and builders to their dashboards. Staff return to their assigned screen. A station may still require a staff PIN. Merchant owners can choose **Business setup** in the System Menu to finish setup. If the app cannot check your session, check your connection and tap **Retry**. You do not need to sign out first.
 
@@ -120,7 +130,7 @@ Use the device's file picker for supported uploads and wallet-backup imports; ea
 
 ### Complete merchant setup
 
-The setup wizard has four steps: **Business basics**, **Wallet & features**, **Payments**, and **Ready to trade**. Enter business/contact details, the street address, city, state/province, postal code and **Legal business country** where the business is registered. Then create or restore an SMPF wallet, review Marketplace Chips, and choose the payment methods your business wants to offer. Your country determines which payment setup options appear. Once a Stripe account is connected, country changes require Support review; do not choose a different country to access a provider.
+The setup wizard has four steps: **Business basics**, **Wallet & features**, **Payments**, and **Ready to trade**. Enter business/contact details, the street address, city, state/province, postal code and **Legal business country** where the business is registered. Review your included Chips and choose the payment methods your business wants to offer. You can create or restore your SMPF wallet for optional NFT claims and wallet features. Core Chips need no wallet transaction. Your country determines which payment setup options appear. Once a Stripe account is connected, country changes require Support review; do not choose a different country to access a provider.
 
 Account access, staff PINs, active feature Chips, subscriptions and payment-provider setup apply to the functions that require them. Complete the setup shown for each feature before using it.
 
@@ -128,7 +138,31 @@ You can finish basic setup with cash and Solana Pay while optional card applicat
 
 ### Use the System Menu
 
-System Menu groups the tools available to your merchant and role: POS, catalog, orders, customers, invoices, payments, reports, SMPF Wallet, Marketplace, Motherboard, devices and settings. Dedicated Solana Pay, MoonPay and PayPal entries lead to their setup workflows where available. **Advertise with DUC** opens the shared advertising service.
+Sign in as the active merchant owner and open **System Menu**. Your owner account includes core tools without a separate employee invitation or Chip purchase.
+
+- Under **Selling**, open **Point of Sale** to start a register or **Orders** to review orders.
+- Under **Catalog**, manage **Products**, **Departments** and **Modifiers**.
+- Under **Platform & Admin**, open **Settings**, **Employees**, **My Chips** or **Motherboard**.
+
+Staff see the tools their permissions allow. Optional features may require an active Chip. Payment setup tiles appear for available gateways. **Advertise with DUC** opens the shared advertising service.
+
+### Use tables on the POS
+
+1. Set up your floor in **System Menu → Catalog → Table Mapping**. Give each table a number, section and seat count. Leave tables enabled to show them at the register.
+2. Unlock your station with an authorized staff PIN. Turn on **Tables** beside **POS** to see tables by section and filter by status. The current cart stays in place.
+3. Use the status selector on a table to mark it **Available**, **Occupied**, **Reserved**, **Cleaning** or **Inactive**. A confirmed change updates Table Mapping. Other open registers check every 30 seconds. Choose **Refresh tables** to check immediately or after a conflicting change.
+4. Choose **Use #** to put the table number on the current order and return to selling. Inactive tables cannot be selected. Switch **Tables** off or tap **POS** to return without selecting one.
+
+Table status is independent of tickets, reservations and payment. Marking a table occupied does not open a ticket. Marking it available does not close or pay a check. Finish a pending payment before switching views. Live previews are read-only. Demo tables are for practice and reset when the demo reloads.
+
+### Open your first register
+
+1. Open **Point of Sale**. If you have no station yet, the setup panel appears there. You can return to it from **Settings → Staff**.
+2. Choose **Create Main Station** once. If a station already exists, use the existing one.
+3. Save your legal business country in **Business setup** if prompted. Under **POS staff PIN**, select **Create my owner POS profile** or your existing profile. Enter the same six-digit PIN twice and choose **Set staff PIN**. You can do this before connecting a card processor.
+4. Select **Open Main Station** or the name of another active station. Enter the six-digit PIN to unlock the register. Use the same station link when you have multiple registers.
+
+The PIN identifies the cashier within a signed-in merchant session. It cannot sign you into openTILL. A locked register stays locked until an authorized cashier enters their PIN.
 
 ## Customer Guide
 
@@ -139,6 +173,8 @@ Open **Customer Portal** in the footer. For a new account, choose **Set up walle
 If you already have rewards, use the same email during wallet setup. If you already signed up with a wallet, choose **Sign in with wallet** instead. When asked to link your existing rewards, check the wallet address, confirm your customer PIN and choose **Link wallet and sign in**. If you have never set a PIN, use the emailed code to set one first. Matching email addresses alone cannot link accounts.
 
 On your next visit, choose **Sign in with wallet** and approve the sign-in message with that linked wallet. Your dashboard opens without another email or PIN prompt. Existing PIN users can still choose **Use email or phone and PIN**. A customer PIN is separate from a staff PIN and your SMPF wallet password. Signing in does not unlock the funds in your SMPF wallet.
+
+For customer and merchant referrals, each referred merchant needs **$1,000 in cumulative net settled USD credit/debit batches** across openTILL PAY, North, Shift4 and CardPointe. PayPal, MoonPay and non-card methods are excluded. Refunds and chargebacks reduce the total. Referral signups, meeting the volume requirement and receiving a reward are separate steps. Check **My Referral Link** or the merchant **Referral Dashboard** for reviewed status.
 
 Review your orders, linked merchants, rewards and referrals. Use **My wallet** to create or restore an SMPF wallet, view tokens, open the dispenser or use available buy/sell services. **Advertising** lets you prepare an ad; opening advertising from your wallet also supplies that wallet as the intended payment wallet.
 
@@ -191,6 +227,12 @@ In demo POS, credit/debit uses a simulated in-person terminal flow, including cu
 
 Open **Solana Pay** from System Menu or **Settings → Wallet payments**. Review the merchant receiving wallet, supported assets and enabled state. Verify the destination carefully before sharing a checkout QR. Signing in with a wallet does not itself configure merchant acceptance.
 
+### Review a Solana Pay platform fee
+
+If a platform fee applies, check the merchant total, openTILL percentage, fee and final USD total above the QR code. The fee uses the full order or invoice total including taxes and tips and rounds to the nearest cent. If it rounds to zero there is no extra transfer. The merchant receives the original sale amount. This applies to Solana Pay at checkout, on a customer display, for online orders and for eligible invoices.
+
+Use a wallet that supports Solana Pay transaction requests. One approval sends two transfers in SOL, USDC, USDT, DUC or the accepted custom token. Both must verify together before checkout finishes. Check the token amount and mint. Token transfer costs can raise the quoted token total. Your wallet may also charge SOL for the network and for creating missing token accounts. Some custom tokens have incompatible transfer rules or insufficient precision. If your wallet cannot open the request, choose another supported wallet or payment method. Do not send either portion manually.
+
 ### Customer payment and confirmation
 
 Let openTILL generate the order's payment QR or wallet link so the amount, token and unique reference remain attached. The customer reviews and approves the transaction in their wallet. Keep enough SOL for network fees and any required token-account creation.
@@ -198,6 +240,16 @@ Let openTILL generate the order's payment QR or wallet link so the amount, token
 Use the existing payment-status check after approval. A QR scan or wallet return alone does not mark an order paid. If the result is delayed, preserve the original payment and signature before trying again.
 
 ## Card Payments & Terminals
+
+### Protect payment card data
+
+Use a supported reader for in-person cards. For online orders, invoices and payment links, enter card details only in the payment provider’s secure fields or hosted page. For recurring payments, use the provider’s saved payment method with customer consent. Never save security codes for later use.
+
+**Settings → Security → Payment security** explains the safeguards. The shared API screens recognized card fields and likely card numbers in notes automatically. If an entry is rejected, remove the sensitive data and retry using an order reference or the last four digits where needed. A staff sign-in PIN is separate from a customer’s card PIN.
+
+Never put card numbers, security codes, card PINs or card images into notes, support conversations, receipts, imports, uploads or AI prompts. Automated checks cannot identify every format or inspect the contents of every file. If you suspect exposure, stop using the affected channel, notify your security contact and payment provider immediately, and report only the time and record reference. Do not forward the data.
+
+Inspect readers for changes, limit access by role and maintain a current list of payment providers. Review their compliance evidence at least annually. Confirm the PCI DSS validation required for each payment channel with your acquirer. A settings review or an approved processor cannot establish compliance for your business.
 
 ### Choose the correct processing setup
 
@@ -209,17 +261,15 @@ For a terminal connection request, provide the requested non-sensitive merchant/
 
 ### openTILL PAY for eligible merchants
 
-When openTILL PAY is enabled for your account, eligible merchants in the United States and other supported countries can open **Payments → openTILL PAY**, **Settings → openTILL PAY**, or the **openTILL PAY** System Menu tile and connect their own Stripe account. Settings also links to this setup from **Payment gateways** and **Devices**. First save the real legal business country and address in Merchant Setup. Complete Stripe's business verification, activate the **openTILL PAY** Chip, and refresh the displayed readiness. Country eligibility, live credentials, account capabilities and platform availability must all pass before payments can begin. U.S. merchants can use this same account, Chip, reader and staff-PIN setup. A country appearing in Merchant Setup or a language appearing in the selector does not mean that Stripe has approved payment processing there.
+When openTILL PAY is enabled, eligible merchants in the United States and other supported countries can open **System Menu → openTILL PAY**, **Payments → openTILL PAY** or **Settings → openTILL PAY**. No Chip purchase, mint, installation, renewal or DUC subscription is required for openTILL PAY. Stripe processing fees, applicable platform fees and reader hardware costs still apply.
 
-The **openTILL PAY** Chip costs **$25 USD per month**, payable in DUC at the displayed checkout quote. Purchase and renewal require your wallet approval; connecting a wallet does not authorize future debits. The verified Chip NFT belongs to your SMPF wallet, and the subscription must remain active to use its features. Solana network fees, Stripe processing fees and reader hardware costs are separate. Review the current Marketplace terms before paying. The merchant-facing program and Chip are named **openTILL PAY**. Stripe provides account verification, payment processing and the connected reader service; its secure onboarding and dashboard retain Stripe branding.
+Sign in directly as the merchant owner. Save your legal business country and address in Merchant Setup. If prompted, choose **Complete your business details**, save your information and refresh. A country appearing in Merchant Setup or a language appearing in the selector does not mean that Stripe has approved payment processing there.
 
-After the Chip becomes active, choose **Continue openTILL PAY setup** on its Marketplace detail page, the completed checkout, **Motherboard**, or **My Chips**. This opens the same payment setup panel. Buying, minting or activating the Chip does not automatically create or connect a Stripe account. Sign in as the live merchant owner to connect the account and complete its separate verification. If your legal business country is missing, use **Complete your business details** in the panel, save your real country and address, then return and refresh.
-
-The pricing display in **openTILL PAY setup** shows the platform's Stripe Connect **Default Payments Scheme**: a **0.8% platform fee**, checked in Stripe Dashboard on **December 9, 2026**. This is a dated snapshot, not a live pricing feed or an all-in processing rate. Stripe processing and any other fees under your account agreement apply separately, as does the **$25 USD monthly** openTILL PAY Chip. Your actual Stripe account pricing and any custom pricing assignment take precedence. Confirm changes with support and your Stripe account before relying on this snapshot; displaying it does not add or override a payment fee.
+The pricing display in **openTILL PAY setup** shows the platform's Stripe Connect **Default Payments Scheme**: a **0.8% platform fee**, checked in Stripe Dashboard on **December 9, 2026**. This is a dated snapshot, not a live pricing feed or an all-in processing rate. Stripe processing and any other fees under your account agreement apply separately. Your actual Stripe account pricing and any custom pricing assignment take precedence. Confirm changes with support and your Stripe account before relying on this snapshot; displaying it does not add or override a payment fee.
 
 In openTILL PAY setup, explicitly confirm the currency your existing catalog prices already represent. This does **not** convert prices or perform foreign exchange. Supported currencies use two decimal places and must also be supported by your Stripe account and country. Reconcile pending payments before changing the catalog currency. Cash/cart totals show that currency; older orders and receipts retain their recorded currency, with legacy records treated as USD. DUC estimates and the current North, PayPal, MoonPay Commerce and Solana Pay payment integrations require a USD-priced catalog.
 
-In openTILL PAY setup, choose **Connect Stripe** or **Continue Stripe verification**, complete Stripe's account steps and return to **Refresh account & readers**. If a provider onboarding link expires or you leave before completion, return to this panel while signed in and choose **Continue Stripe verification** to generate a fresh link. Do not reuse an expired link or start a second account to resume verification. **Open Stripe dashboard** opens your connected account's provider tools. Once account verification, catalog currency and the Chip are ready, choose **Use openTILL PAY for POS & online checkout**. This explicitly selects Stripe for new checkouts; connecting an account alone does not replace an existing provider preference. Then configure the supported reader and POS staff PIN below.
+In openTILL PAY setup, choose **Connect Stripe** or **Continue Stripe verification**, complete Stripe's account steps and return to **Refresh account & readers**. If a provider onboarding link expires or you leave before completion, return to this panel while signed in and choose **Continue Stripe verification** to generate a fresh link. Do not reuse an expired link or start a second account to resume verification. **Open Stripe dashboard** opens your connected account's provider tools. Once account verification and catalog currency are confirmed and the gateway is ready, choose **Use openTILL PAY for POS & online checkout**. This explicitly selects Stripe for new checkouts; connecting an account alone does not replace an existing provider preference. Then configure the supported reader and POS staff PIN below.
 
 For in-person cards, open **Connect a card reader**, choose **Create Terminal location**, and confirm that the location belongs to your connected Stripe account and actual business country. On the supported physical reader, display its registration code; enter it in **Reader registration code** and choose **Register reader**. Refresh and check its connection status before using it at POS. The reader and merchant account must use a supported country/currency combination; a device bought for another country or provisioned by another processor is not automatically usable.
 
@@ -232,6 +282,18 @@ In openTILL PAY setup, open **POS staff PIN**. The linked merchant owner can cre
 Stripe cashier authorization lasts up to **15 minutes** and belongs to the signed-in merchant session and selected station. Unlock again when prompted, after changing stations, or after a PIN reset or permission change. A copied station link or remembered staff name does not authorize a card payment.
 
 If the reader response is delayed or you refresh the POS, choose **Resume pending Stripe reader payment**, unlock the same station if prompted, and check the original payment. The original cart and checkout reference are retained in that browser tab. Cart edits and competing tenders stay blocked while Stripe or PayPal has an unresolved checkout. Closing the payment window does not cancel it; use the reader payment's cancellation action and wait for provider confirmation. If preparation was interrupted, recover the same request before cancelling or starting another sale.
+
+### Credit card surcharge with openTILL PAY
+
+The optional reader surcharge starts off. In **Payments → openTILL PAY → In-person credit card surcharge**, a merchant owner with an approved U.S. reader location can choose a lower maximum and select **Enable surcharge**. A location needs a verified processing-cost schedule, approval for the Stripe reader flow and the required notices and refund process. If setup says review is needed, contact support before advertising a surcharge. North pricing settings do not enable this program.
+
+Post the required notices. At the register, send the original total to the reader. When **Customer approval** appears, show the customer the order amount, separate credit card surcharge and total. Obtain approval of that exact total before confirming. The customer may decline and choose another method. If the quote expires or the card is declined, select **Cancel reader payment** and wait for cancellation before trying again. Check the verified receipt for the itemized fee.
+
+The surcharge is rounded down to whole cents. It cannot exceed the verified minimum eligible cost of accepting that payment, the merchant’s limit, the provider maximum, applicable local or network limits, or 3% of the discounted merchandise subtotal. Tax, tip, the platform pricing display and the surcharge itself do not increase the calculation. For example, on $100 of merchandise with a $1.60 verified cost and a 2% merchant limit, the surcharge is at most $1.60. Lower limits still apply.
+
+Debit, prepaid, unknown cards, unreviewed readers, online orders and invoices have no openTILL PAY surcharge. If cost or eligibility cannot be established, no fee applies. A changed or expired quote requires a fresh approval. Use **Turn off surcharge** to stop collecting it. For refunds, return the entire surcharge on a full refund and the proportional share on a partial refund through the processor. Check the refund before recording it.
+
+### Online orders and invoice payments with openTILL PAY
 
 Eligible online orders and matching-currency one-time invoices use Stripe-hosted checkout. New invoices use the merchant's confirmed catalog currency, displayed read-only in the invoice form. Existing invoices keep their recorded currency; legacy invoices without a recorded currency remain USD. Stripe requires the invoice and current merchant payment currency to match and performs no currency conversion. North recurring billing remains USD-only. Review the currency and amount before paying. A browser return alone does not prove payment; check the original attempt if confirmation is delayed. This does not enable Stripe automatic recurring billing, platform subscriptions or ambassador payouts. Platform subscriptions remain payable in DUC; ambassador USD-denominated payouts remain USDC, with Stripe Identity used only for their identity verification.
 
@@ -264,6 +326,10 @@ If Simplified Enrollment is unavailable or your AppSubmit source mapping is not 
 Use **Check North status** on an existing API application. A verified North MID is linked to the merchant in openTILL while preserving the saved referring ambassador and assigned source. This local link does not establish North's residual attribution, earned commission or payment activation. Provider attribution and processing statements still need confirmation. North approval and MID linkage remain separate from each live payment channel below.
 
 ### Check each payment channel
+
+A published North checkout still requires an approved production merchant account. Your merchant ID (MID) and the Profile ID North assigns to that MID must match your business. A sandbox merchant does not qualify. If your application is approved but checkout is unavailable, give support your business name and application reference so they can verify the link. Never email an API key or card data.
+
+Once enabled, hosted checkout is for online orders, invoices and payment links. In-person POS requires a separately supported payment device. A checkout certification alone does not enable a pin pad or recurring payments.
 
 Hosted card checkout, emailed invoices, automatic recurring billing and in-person terminal payments have separate readiness requirements. New recurring billing requires both approved merchant-initiated token payments and separately certified card storage, with explicit customer consent. Terminal payments remain unavailable until the direct Ingenico SI Cloud connector, assigned device and channel are tested and approved.
 
@@ -319,13 +385,25 @@ Reader Connect eligibility must be confirmed for the merchant's country and acco
 
 ### Create and link your merchant account
 
-Open **Payments → Cards → USDC** and choose **Create your MoonPay Commerce account**. Each business creates its own account and completes MoonPay's verification, agreements and card acceptance setup. Configure the business's Solana receiving wallet for native USDC settlement.
+On the home page, **Setup available** means the business owner can start linking a MoonPay Commerce account for free. An active monthly **MoonPay Commerce Chip** is required for new merchant checkouts. Personal wallet purchases and sales do not require this Chip. If **Online checkout** says **Coming soon**, customers cannot pay through MoonPay yet. Even when checkout is available, each business needs its own verified connection and card approval.
 
-Return to openTILL, enter the Merchant ID from MoonPay **Settings → Merchant Profile** and the public receiving address, confirm business ownership, and submit the connection request. Follow any review feedback and check the resulting status. Signup or submitting an ID alone does not enable payments. Merchant account linking and provider approval must be completed before live checkout.
+Choose **Set up MoonPay** or open **Payments → Cards → USDC** as the merchant owner. Sign in to [MoonPay Commerce](https://moonpay.hel.io) with your own business account. If you already have one, use it and ask MoonPay to link it to openTILL if needed.
+
+If **Create account with MoonPay** appears, new merchants can review their business name, contact name and email, then authorize openTILL to send those details and a business reference to MoonPay. The Merchant ID fills in when you return. If creation needs confirmation, check your MoonPay account or contact support before starting again.
+
+Complete MoonPay’s verification, agreements and card acceptance setup. In **Settings → Wallets → Add payout wallet**, select your business’s Solana address for native USDC. Verify the address carefully. Each business receives its own settlement.
+
+Return to openTILL, enter the Merchant ID from MoonPay **Settings → Merchant Profile** and the public receiving address, confirm business ownership, and submit the connection request. Follow any review feedback and check the resulting status. Never enter API keys, private keys or recovery words in this form. A connection request leaves checkout disabled. Merchant account linking and provider approval must be completed before live checkout.
+
+### Activate and renew the MoonPay Commerce Chip
+
+Once the platform and your business are approved, open the [MoonPay Commerce Chip](/chipdetail?id=opentill-feature-moonpay_commerce) from the Marketplace or payment settings. Review the monthly USD price and current DUC quote. Use your merchant SMPF wallet to approve the DUC payment and NFT activation. Keep enough SOL for network fees and NFT account rent. After activation, return to **Payments → Cards → USDC** and enable checkout.
+
+Renew manually during the final seven days of the subscription. If the Chip expires, is disabled or leaves the wallet, new checkouts stop. Payments already started can still be reconciled. The Chip does not replace provider approval or processing fees.
 
 ### Accept an eligible card order
 
-An activated merchant selects MoonPay Commerce as its card provider. The customer opens hosted checkout or scans its QR. The merchant order sets the USD total, and verified settlement uses native USDC on Solana. Customers do not need to buy or swap DUC to pay the merchant.
+For online orders and invoices, an activated merchant selects MoonPay Commerce as its card provider. This is separate from in-person POS payments. The customer opens hosted checkout or scans its QR. Wait for the payment to show as paid in openTILL before fulfilling the order. Returning from checkout or receiving a notification alone does not confirm settlement. The merchant order sets the USD total, and verified settlement uses native USDC on Solana. Customers do not need to buy or swap DUC to pay the merchant.
 
 The app checks the provider result and matching finalized USDC transfer before completing the order. Return pages and QR scans do not prove payment. Keep an uncertain checkout for status checks rather than paying again. Commerce reports show attempts, verified receipts and available fee information. One-time Commerce checkout does not authorize recurring card billing.
 
@@ -407,13 +485,37 @@ Use **Customers** to search and maintain records within your business. Check the
 
 ### Invite staff and control station access
 
-On mobile, open **Staff** and choose **Add Employee**. Scroll within the form to review permissions and reach **Create Employee**. Assign only the needed role and permissions and send the current wallet invitation. Staff complete invitation and wallet proof. For eligible Stripe merchants, the owner uses **Payments → openTILL PAY → POS staff PIN** to set or reset an active staff member's six-digit station PIN, or enroll their own owner POS profile. This dedicated step does not replace staff wallet activation or change permissions. Generic staff account forms do not enroll PINs. Customer portal PINs are separate.
+On mobile, open **Staff** and choose **Add Employee**. Scroll within the form to review permissions and reach **Create Employee**. Assign only the needed role and permissions and send the wallet invitation. If you use **Settings → Staff**, choose **Send Invite**. Each employee must complete their invitation and wallet activation.
 
-Review sessions in **Device Monitor** when a device is lost, replaced or no longer needed. Use the supported disconnect/revocation controls. A device shown as online does not prove its reader or printer works.
+The owner can set or reset an active employee's six-digit station PIN in **Settings → Staff → POS staff PIN**. Eligible openTILL PAY merchants can also use **Payments → openTILL PAY → POS staff PIN**. Managers and cashiers need **Process Orders** permission to unlock a register. A PIN reset invalidates prior cashier authorizations and leaves permissions unchanged. Customer portal PINs are separate.
+
+Open **Device Monitor** to search your business’s 200 most recent sessions by name, type or station. The list refreshes every 15 seconds. Online means the device reported in the last 90 seconds. A missing heartbeat or disconnected session appears offline. A device shown as online does not prove its reader or printer works.
 
 ### Keep business settings current
 
 Check business details, timezone, tax, pricing, receipt and station settings. Payment setup belongs in its dedicated provider or wallet-payment screen. Optional tools, domains and outside services have their own availability and configuration requirements.
+
+### Close the POS day
+
+Choose **System Menu → Selling → End of day**, immediately after **Orders**. This tool is included with the POS and covers all of the merchant’s stations and locations together. Reports & Analytics is also included at no charge.
+
+To save a live closeout, sign in directly as the merchant owner or merchant administrator. **Read only** shows the daily totals and hides private counts, notes and history. In **Demo**, complete a simulated POS sale in the same session, then open End of day to count cash and choose **Finish practice closeout**. You can print the practice result. Refreshing or leaving the screen clears it. Practice runs never create a live record.
+
+1. Check the **business date and time zone**. The merchant time zone sets the day from midnight to midnight. If none is configured, the first saved closeout sets the default from that device. Use a device set to your business time zone. Earlier saved days keep their original zone.
+2. Choose **View report** in **Activity report** to see the day's collections across the POS, online orders and invoices. The report shows counts, amounts paid and returned, net collections by channel and payment method, average paid sale, split payments, refunds, reversals, tax, tips, discounts, surcharges and delivery fees. Each split sale counts once, even when it uses two payment methods. The amounts included in a sale should not be added again. **Print activity report** works before you save and labels an unsaved copy. Demo and read-only previews show POS activity only.
+3. Enter **Opening cash** and count the cash in all drawers together. Expand **Cash added or removed** for cash drops, payouts and other drawer movements. Leave sales, change and recorded refunds out of those adjustments. With zero net cash you can skip the count.
+4. Use **Enter total** or choose **Bills & coins** to enter quantities. USD drawers have preset values. For other currencies, enter each bill or coin value and quantity and use **Add bill** or **Add coin** for more rows. Leave unused rows blank or type a quantity of 0 to confirm an empty drawer. Only the selected method is saved. With a breakdown, the saved report and printout show quantities and subtotals.
+5. Compare the count with expected cash. For example, $100 opening cash plus $240 net POS cash sales less a $50 cash drop leaves $290 expected. A $285 count shows **$5 short**. Add an optional note, then select **Save closeout**.
+
+**How totals work.** The drawer uses net POS cash only. Paid online orders and customer invoices with payment dates appear separately in the activity report. Linked payment copies are skipped. Older POS sales use completion or creation time if the payment time is missing. Dated returns reduce collections on the day of the return. Open, voided, cancelled and failed records appear outside collections at their recorded values. Open records use the creation date. The other statuses use their event date when available, otherwise the creation date. Platform subscription bills, drafts, simulations and processor attempts are excluded from live collections.
+
+**Payments by method** shows paid amounts, returns, counts and net totals for cash, credit and debit cards, unspecified cards, EBT, Solana Pay, wallet, PayPal, MoonPay, online payments and Other. Standard rows appear even at zero. This does not enable those methods. Additional recorded types such as checks and gift cards appear when used. Cards without a recorded funding type stay unspecified. PayPal and MoonPay card checkouts appear under the named provider. Each split portion counts under its own method, so payment counts can exceed sale counts. The dollar totals reconcile. **POS sales summary** shows the POS portion by method.
+
+Check flagged amounts, currencies and payment dates. Unresolved POS payment errors block saving. Excluded online and invoice records can make the report incomplete. Earlier versions retain their original payment groupings. Use **Update closeout** to review current activity and save a new version with the detailed report.
+
+Choose **Print** for a paper copy or use your device’s Save as PDF option. Reopen a business date or choose a recent closeout to see who saved it and when. If another sale posts or you need to correct a count, choose **Update closeout**, recount the drawer and save a new version. Previous versions remain available. If totals change while you are counting, refresh and review them before saving.
+
+Saving a closeout leaves registers open. It does not move money, settle a processor batch, issue refunds or reset sales. Reconcile processor fees and bank deposits separately.
 
 ### Read reports in context
 
@@ -422,6 +524,21 @@ Use merchant, date, location and staff filters for sales, stock and performance 
 Historical Stripe/local records are retained separately from the current eligible merchant Stripe connection. A historical record does not enable a new payment or connect a current processing account. A payroll or commission total in a report is not itself a completed payout.
 
 ## Motherboard, Marketplace & Subscriptions
+
+### What comes with the core system?
+
+New and existing active merchants receive these 14 Chips automatically at **$0**. There is no claim, mint, network fee or renewal for core access. Open **System Menu → Motherboard** to see your access or [browse the included Chips](/Marketplace?filter=included).
+
+- **Customers**, **Loyalty Program**, **Online Menu** and **Online Orders** cover customer records, rewards and web orders.
+- **Reports & Analytics**, **Inventory Management**, **Time Tracking** and **Device Monitor** cover sales, stock, employee hours and stations. Find **Time Tracking** under **Employees**.
+- **Customer Display** and **Kitchen Display** open from the POS. Enable **Settings → General → Kitchen Display System** only if orders should go to the kitchen.
+- **AI Website Generator**, **AI Assistant**, **Referral Dashboard** and **Marketing Tools** are available from the System Menu.
+
+Staff permissions and POS PINs still apply. Inclusion does not publish a menu, switch on rewards, connect a payment processor or route sales to a kitchen. Confirm your store’s settings before taking orders. AI generation depends on an available AI service. A Chip can show active even when its service still needs setup.
+
+### Share a promotion or menu QR code
+
+Sign in as a merchant owner or administrator. Open **System Menu → Marketing Tools** and type your offer. If openTILL can verify the published menu, you can include its link, preview the menu or download a QR image. **Copy promotion** copies the preview for you to share. Keep your own copy before closing. This tool does not send messages, schedule campaigns, buy ads or change checkout prices.
 
 ### Choose and activate a Chip
 
@@ -441,7 +558,7 @@ Check the resulting installation and entitlement on **Motherboard**. For Paid an
 
 **SMPF Wallet → Chips** shows the purchasing merchant's feature NFTs, activation status and subscription end dates for the selected wallet. A finalized purchase automatically installs its feature Chip. POS access refreshes from the server after activation and periodically while the app is open. The server checks the recorded purchase, current NFT ownership, installation and subscription period; an unrelated NFT with the same name cannot unlock a feature. Moving a Chip NFT out of its purchase wallet stops its NFT-based access after the next ownership check. Receiving it in another merchant's wallet does not transfer the merchant license. Included core access is a separate non-NFT entitlement and is not evidence of a wallet asset.
 
-Use **Motherboard** to disable or re-enable a verified installed NFT Chip. Included core access has no wallet-install toggle and is not renewed or billed. An expired subscription must be renewed before its features return. If ownership cannot be checked, retry when the network is available; do not repeat the purchase. Payment-provider setup and approval remain required even when its feature Chip is active. For an active **openTILL PAY** Chip, use **Continue openTILL PAY setup** to connect or resume your Stripe account verification; Chip activation alone does not enable card processing.
+Use **Motherboard** to disable or re-enable a verified installed NFT Chip. Included core access has no wallet-install toggle and is not renewed or billed. An expired subscription must be renewed before its features return. If ownership cannot be checked, retry when the network is available; do not repeat the purchase. Payment-provider setup and approval remain required even when its feature Chip is active. For **openTILL PAY**, go directly to the System Menu to connect Stripe. No Chip is required.
 
 ### Social Scheduler
 
@@ -460,7 +577,7 @@ A verified finalized payment activates the purchased period. Subscription paymen
 
 Review **Device Shop** for actual product images, provider/MSP labels, compatibility and setup notes. Confirm the terminal model, merchant provisioning and active openTILL connector before ordering. A listed provider device and a working automatic payment connection are different statuses.
 
-Payment pin pads are under **Card Readers**, with an MSP/provider filter including **openTILL PAY**. **POS Terminals** are the workstations running openTILL. For openTILL PAY, review the model's country and network requirements, then use the linked payment setup to connect your own Stripe account and register the device. Hardware purchase does not activate the monthly Chip or approve a processing account.
+Payment pin pads are under **Card Readers**, with an MSP/provider filter including **openTILL PAY**. **POS Terminals** are the workstations running openTILL. For openTILL PAY, review the model's country and network requirements, then use the linked payment setup to connect your own Stripe account and register the device. Hardware purchase does not approve a processing account.
 
 Review the current price, seller, shipping and return terms. Some listings lead to outside retailers, whose final checkout and payment methods apply. Test the actual scanner, printer, drawer and displays before opening a register. Do not rely on retired free-reader offers.
 
@@ -478,6 +595,14 @@ Everyone signs up and signs in at [main.opentill.io](https://main.opentill.io). 
 
 Operators receive only public storefront content. Your wallet signature, login session, staff PINs and private payment records stay with openTILL. If sign-in fails, return to main.opentill.io and start a fresh sign-in. Never share a recovery phrase or enter credentials on a node address.
 
+### What Flock serves
+
+Main checks that a storefront is active and online ordering is enabled on each menu request. An assigned node can return its public products, prices, modifiers and availability for up to 10 seconds. Refresh after a change. Checkout still uses current server rules. This public availability display does not reserve inventory.
+
+Connected nodes can also cache small public product images uploaded to openTILL and the versioned Point of Sale and Online Menu application files. Main verifies the returned content and serves the original on a cache miss or timeout. Browser traffic still goes through main. The operator cannot run custom register code or authorize transactions.
+
+**Verified content delivery** on the Flock dashboard counts successful responses and the uncompressed content bytes returned by the node during this connection. It excludes cache fills and network checks. A separate 32 KiB read-back test measures a sample round trip. It cannot establish independent hosting, geographic separation or sustained capacity. Neither these counters nor the test change rewards.
+
 ### What happens during an outage
 
 New eligible merchants can be assigned to the least-loaded healthy node. That assignment is the merchant’s **home node**. If it becomes unavailable, Flock compares network round-trip times from the main server to healthy standby nodes with free capacity. It chooses the least busy standby within 50 ms of the fastest available response.
@@ -494,11 +619,22 @@ An invited operator runs a small service that stores public merchant names and o
 
 Your dashboard shows only the nodes assigned to your account. **SMPF wallet** uses that same account. Connecting a sign-in wallet does not change your payout address. **Sign out of openTILL** ends your sign-in on this browser. It does not stop an enrolled agent.
 
+### Manage multiple Flock nodes
+
+After your first node is approved and active, open the [Flock dashboard](https://main.opentill.io/FlockDashboard). Under **Your nodes**, choose **Add node** and confirm **Reserve node**. The next available hostname is assigned to your existing account. You do not need a second wallet or invitation. The network currently uses node2 through node20. You can reserve one additional node at a time while names are available.
+
+1. Check the selected hostname and choose **Set up** for that node. Download and verify agent 1.2.0. Use the commands shown for that node in a separate terminal or service. Existing agents can keep running.
+2. For example, if assigned node3, run `node .\flock-node.mjs enroll --node node3` on Windows or `node flock-node.mjs enroll --node node3` on Linux or macOS. Generate a code on the **selected node** and enter it only at the hidden prompt.
+3. Start that agent with `node .\flock-node.mjs --node node3` on Windows or `node flock-node.mjs --node node3` on Linux or macOS. Keep the same `--node node3` option on every restart, including with `--host-stats` or `reenroll`. Replace node3 with your assigned name.
+4. Refresh and check for **Healthy**. Each node needs approval before it can serve merchants. Wait for **Active** before reserving another. Switch nodes under **Your nodes** to check each connection, resource usage and reward history. If agents share a computer, the optional whole-computer measurements describe the same machine.
+
+Each named profile has its own private identity, for example `~/.opentill-flock/node3/identity.json`. Never copy an identity between nodes. Re-enrolling a node revokes only its own credential. If your original agent was installed without `--node`, select **Use original single-node commands** for that node and keep its original identity in place. Adding a node does not require you to re-enroll the original.
+
 ### Install the Flock agent from the command line
 
-Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. Use one node per home directory.
+Open **Install the Flock agent** on your [operator dashboard](https://main.opentill.io/FlockDashboard). Select **PowerShell**, **Windows CMD** or **Linux / macOS**. On the host, open a terminal in a private folder and run each command separately. For a new installation, copy the dashboard commands with your assigned `--node` option. The examples below without that option are for an original single-node installation.
 
-**Restarts and upgrades need no new code.** Keep your identity file and use the same computer account. For a restart, go to step 5. To upgrade, stop the old agent, back up the script, download and verify version 1.1.1, then skip to step 5.
+**Restarts and upgrades need no new code.** Keep your identity file and use the same computer account. For a restart, go to step 5. To upgrade, stop the old agent, back up the script, download and verify version 1.2.0, then skip to step 5.
 
 **1. Check Node.js.** Run this before installing the agent.
 
@@ -531,7 +667,7 @@ curl -fsS "https://main.opentill.io/api/flock/agent/download" -o flock-node.mjs
 **3. Check the file.** In the folder containing the download, run the following command. Continue only if it prints `true`. If it prints `false` or an error, check the folder, download the current file and try again.
 
 ```text
-node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === 'bb3087adaa9fae11435de94294201ea82f8548a91e29e3458535478c0144eb32'"
+node -p "require('node:crypto').hash('sha256', require('node:fs').readFileSync('flock-node.mjs')) === '1fdfe08d7dc418eda8b667e23d978f8b79536e3b1d7e03418f095e7c9e333877'"
 ```
 
 **4. Enroll once.** Use `enroll` for first setup or a new home directory. To replace an existing identity, see **Re-enroll the same Flock node** below. On Windows include `node` before the filename. If PowerShell says the file is unrecognized, check that `Test-Path .\flock-node.mjs` returns `True` and type the whole command.
@@ -548,7 +684,7 @@ Linux or macOS
 node flock-node.mjs enroll
 ```
 
-Wait for the hidden prompt. On the dashboard check the hostname, choose **Get enrollment code** (or **Re-enroll node** if already enrolled), then **Generate 10-minute code**. Generating a code immediately revokes any previous enrollment. Paste the code only at the prompt and press Enter. Nothing appears as you paste. Never put the code in the command or share it. The runner never needs your wallet recovery phrase.
+Wait for the hidden prompt. On the dashboard check the hostname, choose **Get enrollment code** (or **Re-enroll node** if already enrolled), then **Generate 10-minute code**. Generating a code immediately revokes any previous enrollment for the selected node. Paste the code only at the prompt and press Enter. Nothing appears as you paste. Never put the code in the command or share it. The runner never needs your wallet recovery phrase.
 
 **5. Start or restart.** After enrollment succeeds, run the start command for your terminal from the same folder and operating system account.
 
@@ -572,7 +708,7 @@ If you see **Flock connection interrupted. Retrying automatically.** leave the a
 
 Use `reenroll` only to replace an existing identity for the **same node**. For first setup or a new home directory, use `enroll`. Restarts and upgrades need no new code.
 
-Stop the old agent. Download and verify agent 1.1.1 as described above. Keep `~/.opentill-flock/identity.json` private and in place. Under the same computer account, run the command for your terminal.
+Stop only the agent you are replacing. Download and verify agent 1.2.0 as described above. For a named profile, use the dashboard command with its assigned `--node` option. For the original installation, keep `~/.opentill-flock/identity.json` private and in place. Under the same computer account, run the command for your terminal.
 
 Windows PowerShell or Command Prompt
 
@@ -586,7 +722,7 @@ Linux or macOS
 node flock-node.mjs reenroll
 ```
 
-Wait for the hidden prompt. Check that the terminal and dashboard show the same hostname. If you already have a valid code for this node, use it. Otherwise, choose **Re-enroll node** (or **Get enrollment code** if shown), then **Generate 10-minute code**. **Generating a code immediately revokes the previous enrollment** and invalidates earlier codes.
+Wait for the hidden prompt. Check that the terminal and dashboard show the same hostname. If you already have a valid code for this node, use it. Otherwise, choose **Re-enroll node** (or **Get enrollment code** if shown), then **Generate 10-minute code**. **Generating a code immediately revokes the previous enrollment** and invalidates earlier codes for that node only.
 
 Enter the code only at the hidden prompt and press Enter. Nothing appears as you type. After re-enrollment succeeds, start the agent as before. The node needs a new health check and approval before it can serve storefronts again.
 
@@ -660,7 +796,9 @@ Presets include SMPF, DUC and TiLL. Matching is case-sensitive; TiLL uses lowerc
 
 ### Back up and restore correctly
 
-Open **Backup & Devices** to create and verify an encrypted backup. Keep the recovery words or backup and its password in a safe place. A login wallet, customer PIN or processing account does not back up your SMPF wallet.
+Open **SMPF Wallet → Backup & Devices** on the device that holds your wallet. Enter your wallet password and tap **Prepare encrypted backup**, then **Download backup file**. In the Android app, choose a folder you control and tap **Save**. If you cancel or the picker closes, tap **Download backup file** again. Keep the password separate from the encrypted `.json` file.
+
+Use **Verify saved file** to select the copy you just saved. openTILL compares it with the prepared backup on this device without replacing your wallet. During custom wallet setup, you must select the saved file and pass verification before you can activate the wallet. A wallet backup must fit the 64 KB restore limit. Keep your existing recovery material until you have verified your copy. Do not uninstall the app or clear app data to troubleshoot a download.
 
 Choose **Restore an Existing Wallet**, then **Recovery phrase** or **Backup file**. Compatible 12- or 24-word Solana phrases use the supported derivation path; verify the resulting address against the wallet you intended to restore. Phrase recovery lets you choose a new device password. An encrypted file needs its original backup password. Older/custom keypair wallets must use their original recovery material; do not invent recovery words for them.
 
@@ -676,7 +814,7 @@ Verify the public address, network, token mint, amount and fees before signing. 
 
 Open **History** to see up to 50 recent transactions for the selected address. It refreshes every 30 seconds. Use **Refresh history** or **View on Solscan** to check a transaction’s signature and status. If an expected payment is missing, check the original payment screen and its signature before trying again.
 
-**Open Jupiter Swap** opens Jupiter separately. Review the wallet selected there and the quoted terms before approving any swap. Verify independent recovery before resetting local access. Never send recovery words, private keys, passwords or backup files to support.
+When enabled, **Swap on Jupiter** shows an estimate for your chosen token pair. Open Jupiter separately, confirm the wallet and review the final terms before approving a swap. Verify independent recovery before resetting local access. Never send recovery words, private keys, passwords or backup files to support.
 
 ## Tokens & DUC Prices
 
@@ -716,25 +854,30 @@ For SMPF, enter its device password to approve the exact transaction. For an ext
 
 If submission is interrupted, use **Check transaction status** and the existing Solana signature before paying again. A pending purchase is not complete. Buying DUC does not create another signup-bonus entitlement.
 
-## Buy & Sell Crypto with MoonPay
+## Fund your wallet with Stripe and swap on Jupiter
 
-### Open personal wallet services
+### Buy SOL or USDC
 
-Open **Buy & sell crypto** from the wallet, merchant System Menu, ambassador tools or Driver dashboard. Builders and other signed-in users can use the same **MoonPay** page. PIN customers use their customer wallet. Personal ramps do not require a merchant processing account or feature Chip.
+Open **SMPF Wallet** or choose **Fund wallet** in the merchant System Menu, ambassador tools or Driver dashboard. Other signed-in users can open [Wallet funding](/FundWallet). Customers using a PIN can open **My wallet** in the Customer Portal. Select your SMPF wallet on Solana mainnet. Funding is unavailable during demos and account previews.
 
-Choose **Buy** or **Sell**, then an available asset such as SOL or USDC on Solana. Each service and asset has its own availability. When setup, approval or regional support is pending, the page explains that status instead of treating the option as live.
+1. Select **USDC on Solana** or **SOL**. Compare the full receiving address with your own wallet. If they differ, stop. Check **Balance → Rewards Payout Wallet** and refresh your wallet. Only choose **Connect for Rewards** if you intend to add this address for login and payouts.
+2. Confirm wallet ownership and consent to share the public address and token with Stripe. Select **Prepare purchase on Stripe**. In the Customer Portal the unlocked wallet signs a one-time ownership message. It cannot authorize a transfer.
+3. Select **Continue to Stripe**. Stripe opens its hosted checkout on crypto.link.com. Verify the asset, network and wallet, choose the amount and check eligibility, fees and the final quote. Identity checks and payment methods depend on your location and account.
+4. Return to your wallet and refresh the balance. If a transaction is pending, check its status with Stripe before starting another. A checkout link or a successful return does not confirm delivery or pay an order.
 
-### Review the wallet and finish with MoonPay
+### Get a Jupiter quote
 
-In **SMPF Wallet**, MoonPay shows the selected SMPF address for purchases and sale refunds. Compare it with **Your SMPF wallet** at the top of the page. If the account verification points to a different wallet, buying and selling stay paused. Open **Balance → Rewards Payout Wallet** to check the link. Only choose **Connect for Rewards** if you want this address added as a sign-in option and set as your Solana payout wallet. Select **Refresh balance** to recheck the address. You do not need to reset your wallet.
+Jupiter Swap is off by default across openTILL. When available, **Swap on Jupiter** appears in the SMPF Wallet, Customer Portal wallet, Fund wallet page and DUC Vault. If the panel disappears, new quotes and links from openTILL are unavailable. A swap already open on Jupiter is separate. You can still use Jupiter to sign in and use other available wallet services.
 
-Check the receiving wallet for a purchase or refund wallet for a sale, confirm ownership, choose **Prepare**, then **Continue to MoonPay**. A PIN customer's unlocked SMPF wallet may sign a short-lived ownership message after consent; that proof authorizes no transfer. MoonPay handles its identity checks, eligibility, quotes, fees and available fiat methods.
+In **Swap on Jupiter**, select two different tokens from SOL, USDC and DUC. Enter the amount you want to trade and select **Get quote**. The estimate is short-lived and depends on available liquidity. The quote request uses the token pair and amount. It does not sign a transaction.
 
-When selling, follow MoonPay's deposit instructions and send the exact asset on the correct network yourself. The refund wallet in openTILL is not the sale's deposit destination. On return, check MoonPay's result and refresh your wallet. Returning to openTILL does not prove delivery or pay an open order.
+Open the pair on Jupiter and connect a compatible wallet that controls the intended funds. Your local SMPF wallet is not connected to Jupiter automatically. Compare the full address, token mints, amount, minimum received and fees before approving in that wallet. Never enter recovery words or private keys into a swap page. If you cannot connect the intended wallet, stop. Check your balance before retrying or requesting a fresh DUC checkout quote.
 
-### Keep merchant checkout and DUC top-ups separate
+### Wallet funding, sales and payments
 
-Personal buy/sell services are separate from MoonPay Commerce merchant card acceptance. Merchant Commerce checkout settles eligible orders in USDC; customers do not need DUC for that flow. A direct card-funded DUC top-up is offered only when its specific provider support and activation are available. Do not assume SOL/USDC ramp access guarantees a direct DUC purchase.
+Stripe wallet funding purchases SOL or USDC. Buying DUC, paying for a Chip and paying a merchant are separate actions. The **DUC Dispenser** remains available under its own terms. An optional **Sell crypto** control appears only when a supported MoonPay sale is available. Confirm the deposit instructions in MoonPay. Your displayed refund address is not the sale deposit destination.
+
+Merchants use **openTILL PAY** for supported card payments. Optional MoonPay Commerce checkout for online orders and invoices requires separate merchant setup, approval and an active monthly Chip. Personal funding does not enable merchant payments.
 
 ## Advertising with DUC
 
@@ -794,13 +937,37 @@ Use **Leads & follow-up**, **Referrals & recruitment**, and **Brochures & QR cod
 
 Brochures link back to main.opentill.io. Do not replace your assigned link with one containing an undefined ID, another ambassador's code or a fabricated application source. Referral counts and projected earnings are not completed commissions.
 
+### Chip subscription commissions
+
+Open **Payouts → Chip commissions** to see your current rate and earnings. Each verified paid Chip subscription and each paid renewal by a merchant you referred earns a separate commission. The calculation uses the USD subscription price at payment, even when the merchant pays in DUC. Your individual rate takes precedence over the default. Later rate changes apply only to future payments.
+
+For example, at 10%, a $75 monthly PayPal Chip earns **7.50 USDC** for each paid month. The merchant’s PayPal sales earn no processing residuals and do not count toward the $1,000 card threshold. The same distinction applies to MoonPay. Chip commissions do not require any minimum card volume.
+
+The system rounds each commission down to whole cents. Free, included and one-time Chips, failed payments and unpaid periods earn nothing. An unresolved referral or disputed payment needs review. An entry awaiting review is not a wallet transfer. The usual funding, identity, wallet and payout approvals still apply.
+
+### Processing activity, upfront bonuses and clawbacks
+
+A referred merchant needs **$1,000 in cumulative net settled USD credit/debit batches** for upfront bonuses. Combine eligible card activity through openTILL PAY, North, Shift4 and CardPointe. A $600 batch and a $400 batch from the same merchant meet the threshold. Two merchants processing $500 each do not. The upfront USDC and DUC bonuses apply once per merchant across all gateways, subject to approval, agreed terms and verification.
+
+PayPal, MoonPay, cash, EBT, wallet payments, self-payments, tests, voids and pending activity do not count. Refunds, reversals and chargebacks reduce qualifying volume. A POS closeout is not a processor settlement. Statement review may delay updates.
+
+Commission rates apply to the agency’s verified net processing residuals for these card gateways. Individual terms take precedence over defaults. Residuals do not require the upfront bonus threshold. North applications still use the assigned AppSubmit profile.
+
+Review **Ambassador activity and upfront bonus recovery** in [Terms of Service](/TermsOfService#ambassador-bonuses). If your signup predates these terms, you can review and accept the supplement under **Payouts → Processing bonuses and residuals**. It covers new qualifying accounts only. Earlier signed terms and earned compensation stay on record.
+
+Bring in one new processing merchant every rolling 90 days to stay eligible for new upfront USDC bonuses. Each merchant counts once, starting with its first genuine settled customer card sale. Approval alone does not count. After a lapse the next qualifying merchant restores eligibility and can itself qualify. A lapse alone does not erase residuals. Activity reflects reviewed processor records, so new sales may take time to appear.
+
+A merchant cancellation or 90 consecutive days without a qualifying sale before the first anniversary can trigger recovery of that merchant’s full paid USDC bonus. Day one of inactivity is the day after the last sale. Processor evidence and written notice are required. A missing statement alone is insufficient. DUC bonuses, platform commissions and other ambassadors’ earnings stay separate.
+
+Check **Recent balance changes** for the reference, trigger and remaining deficit. For example, recovering a $400 bonus takes a zero balance to −$400. A $150 processing residual reduces it to −$250 with no transfer. A later $300 residual clears the deficit and leaves $50 payable in USDC, subject to the usual payout checks. The deficit never debits your wallet. If an entry looks wrong, send its reference and supporting records to support. Keep private keys and card details out of messages.
+
 ### Sub-ambassador networks and commission batches
 
 Sub-ambassador recruitment must be enabled for your account. **Referrals & recruitment** shows your recruiting link when permitted, your existing direct recruits, agreed commission terms and actual network awards. Merchant referrals continue to work when sub-ambassador recruiting is disabled. An existing account cannot replace its original referrer by opening a different link.
 
 Your agreed percentage applies to a direct recruit's verified original earnings. It is an additional platform expense; the recruit keeps their full earnings. An optional fixed USDC referral bonus qualifies once on that recruit's first verified and funded original earning, if the agreement is already effective. Signup alone does not qualify. Network awards do not generate further network commissions, and new terms do not retroactively reprice historical earnings.
 
-Qualified awards enter commission batches automatically. Payment waits until the underlying sub-ambassador earning is paid. Complete identity verification and link your own USDC payout wallet in **Payouts**. Automatic network payments also require enabled agreed terms and an authorized platform budget. Check the actual pending, held and finalized payment states; a batch total is not a wallet deposit. Existing DUC signup rewards are separate.
+Qualified awards enter commission batches automatically. Payment waits until the underlying sub-ambassador earning is paid. A fully offset residual has no wallet transfer and does not trigger automatic network payments. Complete identity verification and link your own USDC payout wallet in **Payouts**. Automatic network payments also require enabled agreed terms and an authorized platform budget. Check the actual pending, held and finalized payment states; a batch total is not a wallet deposit. Existing DUC signup rewards are separate.
 
 ### Find prospects and prepare marketing
 
@@ -828,7 +995,7 @@ For **CardPointe**, record the business's non-sensitive setup needs and help the
 
 Open **Identity & payout wallet** or the payout tools. Connect your Solana payout wallet, sign its ownership message, and complete the offered Stripe Identity verification. Stripe is used for identity verification, not ambassador bank/payout onboarding.
 
-USD-denominated platform commissions, qualifying North account bonuses and agency-paid North residual shares settle as native USDC on Solana, with one USDC per USD of approved earnings. Check the current agreed compensation and actual earned, reviewed and paid states. North processing and statement reconciliation determine eligible residuals; an application or referral alone does not establish earnings. DUC bonuses are tracked separately.
+USD-denominated platform commissions, qualifying merchant bonuses and agency-paid card residual shares settle as native USDC on Solana, with one USDC per USD remaining payable after any applicable residual credits. Check the current agreed compensation and actual earned, reviewed and paid states. Processor records and statement reconciliation determine eligible residuals; an application or referral alone does not establish earnings. DUC bonuses are tracked separately.
 
 Use **Payout history** and the transaction reference to verify a finalized payment. A wallet connection, projected total or review request is not a deposit. Keep pending payouts for reconciliation instead of requesting duplicates.
 
@@ -910,6 +1077,22 @@ Physical controller adapters are not active. A real connection needs approved ve
 Use **Delivery Dashboard** for the authorized merchant's jobs and supported assignment/status controls. Drivers work from their own authorized dashboard. Verify the address, contact and order details while protecting customer information.
 
 Preparation, dispatch, delivery completion and payment are separate. Follow the current job status rather than treating a completed delivery as proof of payment. Driver wallet and personal MoonPay services do not automatically settle merchant orders.
+
+### Preview the DoorDash Integration Chip
+
+In **Marketplace**, select **Integrations** and open **DoorDash Integration** by Isolex Corporation. The planned subscription is **$20 USD per month**, displayed with a DUC estimate when pricing is available. The listing is marked **Coming soon**. You cannot subscribe, mint or connect a store yet.
+
+### Prepare a DoorDash location
+
+Sign in as the owner of an active, non-demo merchant. Open **System Menu → Settings → DoorDash** or choose **Prepare a location** on the Chip page. Choose the location and set its time zone under **Hours**. Use **Save draft** before leaving. Each location has a separate draft. **Reload draft** refreshes the catalog and discards unsaved edits after confirmation.
+
+1. **Products** checks active items from the location’s catalog. Fix missing or duplicate SKUs, prices and stock in **Products**. Weighted, open-price, age-restricted and customized items need review. Set a reserve to see how many units would be available after holding back that amount per item. This does not reserve actual stock. The preview supports up to 200 location records and 5,000 product records per merchant.
+2. **Hours** accepts one same-day interval per weekday. Unchecked days and full-day closures are closed. Choose the store’s time zone so hours and offers use local dates.
+3. **Promotions** previews percentage discounts for individual items. The end date is included. Offers for one item cannot overlap. A draft does not change register or online prices.
+4. **Orders** lets staff practice Merchant Pick while signed in as the owner. Choose an available product, accept a sample and mark it ready. No sale, customer record, payment, inventory deduction or delivery is created.
+5. **Drive** records interest in delivery for orders placed directly with your store. **Reports** saves your preferred Merchant Pick reports. Neither choice authorizes access to a store or creates a live request.
+
+DoorDash Marketplace, Retail, Drive and Reporting require separate approvals or permissions, store authorization and testing. Drafts stay in openTILL. Live menu and inventory sync, hours, offers, order import, delivery quotes, dispatch and report downloads are unavailable. Keep using your existing DoorDash tools. You do not need to enter API keys or pay a deposit.
 
 ### Check outside delivery integrations
 

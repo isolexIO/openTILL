@@ -15,7 +15,7 @@ const ALL_FEATURES = [
   { key: 'kitchen_display',  label: 'Kitchen Display',         description: 'KDS screen for kitchen staff' },
   { key: 'device_monitor',   label: 'Device Monitor',          description: 'Monitor connected POS devices' },
   { key: 'time_tracking',    label: 'Time Tracking',           description: 'Employee clock-in/out & hours' },
-  { key: 'chain_link',       label: 'Legacy payment links',    description: 'Legacy payment-link feature; separate from the Stripe openTILL PAY Chip' },
+  { key: 'chain_link',       label: 'Legacy payment links',    description: 'Legacy payment links are independent of openTILL PAY.' },
   { key: 'referral',         label: 'Referral Dashboard',      description: 'Merchant referral program' },
   { key: 'marketing',        label: 'Marketing Tools',         description: 'Campaigns & promotions' },
   { key: 'invoicing',        label: 'Invoices & Paylinks',     description: 'Send invoices and paylinks to customers' },

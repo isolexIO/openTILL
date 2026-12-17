@@ -1,9 +1,6 @@
 import useMerchantPayments from '@/hooks/useMerchantPayments';
 import {formatMoney,orderCurrency} from '../../../shared/currency.js';
-import { useState, useEffect } from 'react';
-import { openTILL } from '@/api/openTILLClient';
-import { buildPricing, FUNDING } from '@/lib/pricing';
-// Removed: Card, Button components as per new design
+import { useState } from 'react';
 import { CreditCard, Banknote, Loader2, AlertCircle, Wallet } from 'lucide-react'; // Removed Coins icon, replaced by img
 import OpenTILLPaymentsLogo from '@/components/payment/OpenTILLPaymentsLogo';
 
@@ -15,59 +12,6 @@ export default function PaymentMethodSelectionScreen({ order, settings, onMethod
   const handleMethodSelected = onMethodSelected || onPaymentMethodSelected;
   const [selecting, setSelecting] = useState(false);
   const [error, setError] = useState(null);
-  const [rule, setRule] = useState(null);
-
-  // Load the applicable compliance rule; fail closed until an approved one is found.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const region = settings?.pricing_and_surcharge?.region || 'US';
-        const rules = await openTILL.entities.ComplianceRule.filter({ jurisdiction_country: region, status: 'active' });
-        if (cancelled) return;
-        const now = Date.now();
-        const valid = (rules || []).filter(r =>
-          r.legal_review_status === 'approved' &&
-          (!r.effective_date || new Date(r.effective_date).getTime() <= now) &&
-          (!r.expiration_date || new Date(r.expiration_date).getTime() >= now)
-        );
-        valid.sort((a, b) => (a.maximum_state_pct ?? Infinity) - (b.maximum_state_pct ?? Infinity));
-        setRule(valid[0] || null);
-      } catch (e) {
-        setRule(null);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [settings?.pricing_and_surcharge?.region]);
-
-  // Dual pricing / surcharge settings — computed via the integer-cents fee engine.
-  const pricingSettings = settings?.pricing_and_surcharge || {};
-  const program = !pricingSettings.enable_dual_pricing
-    ? 'standard'
-    : (pricingSettings.pricing_mode === 'cash_discount' ? 'dual_pricing' : 'surcharge');
-
-  // Reconstruct the cash base from the order (subtotal after discount + tax).
-  // The engine grosses up this full cash base so the merchant nets exactly the
-  // cash price on a card transaction — the fee on the tax portion is recovered,
-  // not absorbed.
-  const taxable = Math.max(0, (order?.subtotal || 0) - (order?.discount_amount || 0));
-  const taxAmt = order?.tax_amount || 0;
-
-  // Funding type is unknown until the processor confirms a card, so a credit-card
-  // surcharge program fails closed here (no adjustment). Dual pricing discloses
-  // the card price up front and applies to all cards.
-  const pricing = buildPricing({
-    settings,
-    rule,
-    cardFundingType: FUNDING.UNKNOWN,
-    subtotalDollars: taxable,
-    taxDollars: taxAmt,
-    tipDollars: 0,
-  });
-  const cashPrice = parseFloat(pricing.cashTotal);
-  const cardPrice = parseFloat(pricing.cardTotal);
-  const showDualPrices = cardsAvailable && program === 'dual_pricing' && pricing.allowed && cardPrice > cashPrice;
-  const isSurchargeProgram = cardsAvailable && program === 'surcharge';
 
   // Check which payment methods are available
   const isSolanaPayEnabled = currency==='USD' && solanaPayAvailable && settings?.solana_pay?.enabled && 
@@ -233,32 +177,17 @@ export default function PaymentMethodSelectionScreen({ order, settings, onMethod
 
           {/* Total display */}
           <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-            {showDualPrices ? (
-              <div className="flex justify-around items-center">
-                <div className="text-center">
-                  <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Cash Price</p>
-                  <p className="text-4xl font-extrabold text-green-600">{money(cashPrice)}</p>
-                </div>
-                <div className="text-gray-300 text-3xl font-light">|</div>
-                <div className="text-center">
-                  <p className="text-gray-500 text-sm font-medium uppercase tracking-wide mb-1">Card Price</p>
-                  <p className="text-4xl font-extrabold text-blue-600">{money(cardPrice)}</p>
-                </div>
-              </div>
-            ) : isSurchargeProgram ? (
-              <div className="text-center">
-                <p className="text-gray-600 dark:text-gray-400 text-lg mb-2">Total</p>
-                <p className="text-4xl font-extrabold text-gray-900 dark:text-white">{money(order.total ?? cashPrice)}</p>
-                <p className="text-xs text-gray-500 mt-2">A credit-card surcharge may apply at confirmation. Debit &amp; prepaid cards are never surcharged.</p>
-              </div>
-            ) : (
-              <div className="text-center">
-                <p className="text-gray-600 dark:text-gray-400 text-lg mb-2">Order Total</p>
-                <p className="text-4xl font-extrabold text-gray-900 dark:text-white">
-                  {money(order.total ?? 0)}
+            <div className="text-center">
+              {order.surcharge_amount > 0 && (
+                <p className="text-lg text-gray-700 dark:text-gray-300">
+                  {order.surcharge_label || 'Surcharge'} {money(order.surcharge_amount)}
                 </p>
-              </div>
-            )}
+              )}
+              <p className="text-gray-600 dark:text-gray-400 text-lg mb-2">Order Total</p>
+              <p className="text-4xl font-extrabold text-gray-900 dark:text-white">
+                {money(order.total ?? 0)}
+              </p>
+            </div>
           </div>
 
         </div> {/* End of bg-white card */}

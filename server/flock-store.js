@@ -263,9 +263,9 @@ export async function overview(db, relay, req, admin) {
     const rows=nodes.filter(r=>admin || r.operator_id===req.user.id);
     const [merchants]=admin ? await conn.query(`SELECT ${merchantFields},a.node_id FROM entity_records m
       LEFT JOIN flock_assignments a ON m.id=a.merchant_id WHERE ${eligible} ORDER BY business_name, m.id`) : [[]];
-    return {policy,rows,available,routes,merchants};
+    return {policy,rows,available,routes,merchants,full:nodes.some(n=>n.id>=lastNode)};
   };
-  const {policy,rows,available,routes,merchants}=typeof db.getConnection==='function' ? await transaction(db,snapshot) : await snapshot(db);
+  const {policy,rows,available,routes,merchants,full}=typeof db.getConnection==='function' ? await transaction(db,snapshot) : await snapshot(db);
   const totals = await flockTotals(db, rows.map(r=>r.id));
   const nodes = rows.map(r=>({
     id:r.id,hostname:hostname(r.id),status:r.status,enrolled:!!r.token_hash,
@@ -277,6 +277,7 @@ export async function overview(db, relay, req, admin) {
   }));
   for (const node of nodes) Object.defineProperty(node,'reward_units',{value:totals.get(node.id)?.reward_units||0n,configurable:true});
   const result = {success:true,nodes,rate_duc:Number(policy.rate_duc),rewards_enabled:!!policy.enabled,auto_balance:true};
+  if (!admin) result.add_node_blocker=additionBlocker(rows,full);
   if (admin) {
     result.merchants = merchants.map(m => ({id:m.id,name:m.business_name||m.display_name||m.id,
       node_id:m.node_id,effective_node_id:routes.get(m.id)?.node ?? null}));
@@ -289,6 +290,40 @@ export function validateRate({rate_duc, enabled}) {
     rate_duc < 0 || rate_duc > 1000000 || (enabled && rate_duc===0) ||
     !/^\d+(\.\d{1,4})?$/.test(String(rate_duc))) throw fail(400,'Enter a valid DUC rate with up to four decimal places.');
   return rate_duc.toFixed(4);
+}
+
+// Both allocation paths hold the same policy row until the insert commits.
+async function nextNodeId(db) {
+  const [[{ highest }]]=await db.query('SELECT COALESCE(MAX(id),1) highest FROM flock_nodes');
+  if (highest>=lastNode) throw fail(409,'All 19 Flock node names are reserved.');
+  return Number(highest)+1;
+}
+
+function additionBlocker(owned, full) {
+  if (owned.some(n=>n.status==='pending')) return 'Finish setup and wait for approval of your pending node before adding another.';
+  if (!owned.some(n=>n.status==='active' && n.approved_at)) return 'You need an active, approved node before you can add another.';
+  return full ? 'All 19 Flock node names are reserved.' : null;
+}
+
+export async function addOperatorNode(pool,req) {
+  requireFlockUser(req);
+  const body=req.body || {};
+  if (body.action!=='add_node' || !validId(body.after_node_id) ||
+      Object.keys(body).some(k=>!['action','session_id','after_node_id'].includes(k)))
+    throw fail(400,'Refresh the dashboard and use Add node.');
+  return transaction(pool,async db=>{
+    if (!await lock(db)) throw fail(503,'Node allocation is temporarily unavailable.');
+    if (!await operatorMembership(db,req,true)) throw fail(403,'Connect the assigned operator wallet.');
+    const [owned]=await db.query('SELECT id,status,approved_at FROM flock_nodes WHERE operator_id=? ORDER BY id FOR UPDATE',[req.user.id]);
+    // Reject stale tabs and repeated requests even if the new node was already approved.
+    if (owned.at(-1)?.id!==body.after_node_id) throw fail(409,'Your node list changed. Refresh before adding another.');
+    const blocked=additionBlocker(owned,false);
+    if (blocked) throw fail(409,blocked);
+    const id=await nextNodeId(db);
+    await db.query('INSERT INTO flock_nodes (id,operator_id) VALUES (?,?)',[id,req.user.id]);
+    await audit(db,req,'flock.add_node','Flock',String(id),{operator_id:req.user.id,hostname:hostname(id)});
+    return {success:true,node_id:id,hostname:hostname(id)};
+  });
 }
 
 export async function manageFlock(pool, relay, req) {
@@ -305,9 +340,7 @@ export async function manageFlock(pool, relay, req) {
       if (operator && (!operatorAllowed(operator) || operator.email.toLowerCase()!==email))
         throw fail(400,invitedOperatorAllowed(operator) ? 'Resend the invitation for the existing pending node.' :
           'Choose a new email or an active non-admin merchant, customer, ambassador or builder account.');
-      const [[{ highest }]]=await db.query('SELECT COALESCE(MAX(id),1) highest FROM flock_nodes');
-      if (highest>=lastNode) throw fail(409,'All 19 Flock node names are reserved.');
-      recordId=Number(highest)+1;
+      recordId=await nextNodeId(db);
       const operatorId=operator?.id || randomUUID();
       if (!operator) {
         await db.query('INSERT INTO users (id,name,email,password_hash,role,status,profile) VALUES (?,?,?,?,?,?,?)',

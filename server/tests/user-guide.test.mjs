@@ -7,10 +7,10 @@ const markdown=fs.readFileSync(new URL('../../public/opentill-user-guide.md',imp
 const guide=parsePublicGuide(markdown),sections=guide.sections;
 
 test('public guide and download share the current complete source',()=>{
-  assert.equal(guide.updated,'2026-12-14');
+  assert.equal(guide.updated,'2026-12-17');
   assert.equal(markdown,fs.readFileSync(new URL('../../docs/opentill-user-guide.md',import.meta.url),'utf8'));
   assert.ok(sections.length>=25);
-  for(const id of ['advertising-with-duc','smpf-wallet-recovery','duc-dispenser','tokens-duc-prices','buy-sell-crypto-with-moonpay','customer-guide','builders-chip-submissions','ambassador-program-tools','delivery-driver-workflows'])assert.ok(sections.some(section=>section.id===id),id);
+  for(const id of ['advertising-with-duc','smpf-wallet-recovery','duc-dispenser','tokens-duc-prices','fund-your-wallet-with-stripe-and-swap-on-jupiter','customer-guide','builders-chip-submissions','ambassador-program-tools','delivery-driver-workflows'])assert.ok(sections.some(section=>section.id===id),id);
   for(const section of sections)for(const article of section.content)assert.ok(article.title&&article.content.length>30,article.title);
 });
 
@@ -105,7 +105,9 @@ test('merchant guide distinguishes openTILL PAY setup and supported online reade
   const matches=searchGuide(guideSections(sections,'merchant_owner'),'openTILL PAY');
   const article=matches.flatMap(section=>section.content).find(article=>article.title==='openTILL PAY for eligible merchants');
   assert.ok(article,'Merchants need the openTILL PAY setup instructions');
-  for(const text of ['Settings → openTILL PAY','Connect Stripe','Use openTILL PAY for POS & online checkout','BBPOS WisePOS E','Stripe Reader S700','Stripe Reader S710','Stripe Reader T600','$25 USD per month'])assert.ok(article.content.includes(text),text);
+  const fee=matches.flatMap(section=>section.content).find(article=>article.title==='Credit card surcharge with openTILL PAY');
+  for(const term of ['Debit, prepaid','verified minimum','Customer approval','Turn off surcharge','partial refund'])assert.ok(fee?.content.includes(term));
+  for(const text of ['Settings → openTILL PAY','Connect Stripe','Use openTILL PAY for POS & online checkout','BBPOS WisePOS E','Stripe Reader S700','Stripe Reader S710','Stripe Reader T600','No Chip purchase, mint, installation, renewal or DUC subscription is required'])assert.ok(article.content.includes(text),text);
   assert.match(article.content,/United States and other supported countries/);
   assert.match(article.content,/language appearing in the selector does not mean that Stripe has approved/);
   assert.doesNotMatch(article.content,/outside the United States|non-U.S. restriction/);
@@ -141,7 +143,9 @@ test('Android guide explains recovery, consent, export limits and conditional av
  assert.match(article.content,/separate local storage/);
  assert.match(article.content,/not copied automatically/);
  assert.match(article.content,/original recovery phrase or encrypted backup/);
- assert.match(article.content,/store has approved or published/);
+ assert.match(article.content,/Solana dApp Store/);
+ assert.match(article.content,/published openTILL listing/);
+ assert.doesNotMatch(article.content,/listing is unpublished|Not yet available/);
  assert.match(article.content,/allow the app's camera prompt/);
  assert.match(article.content,/Microphone access is not requested/);
  assert.match(article.content,/16 MiB per file/);

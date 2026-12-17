@@ -1,3 +1,4 @@
+import JupiterQuote from '@/components/smpf/JupiterQuote';
 import SignupBonusWalletCard from '@/components/smpf/SignupBonusWalletCard';
 import MoonPayRamps from '@/components/payments/MoonPayRamps';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -392,6 +393,7 @@ export default function CustomerInlineWallet({ customerKey, customerId, sessionP
       </Card>
 
       {isSmpf && address && network === 'mainnet' && <MoonPayRamps walletAddress={address} customerId={customerId} sessionPin={sessionPin} onBalanceRefresh={async()=>{await Promise.all([refreshDuc(),refreshBalance()]);}}/>}
+      {isSmpf && address && network === 'mainnet' && <JupiterQuote key={address} address={address}/>}
       {isSmpf && address && <SignupBonusWalletCard key={customerId + ':' + address} address={address} customerId={customerId} sessionPin={sessionPin} />}
       {address && <AdPlacement placement="wallet"/>}
       <Dialog open={isSmpf && showAdvertising} onOpenChange={setShowAdvertising}><DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-slate-950 border-white/20 text-white"><DialogTitle className="sr-only">Advertise with DUC</DialogTitle>{isSmpf&&showAdvertising&&<AdCampaignPanel embedded customerContext={{customerId,customerKey,sessionPin,walletAddress:address}}/>}</DialogContent></Dialog>

@@ -11,7 +11,7 @@ import {validateSourceReviewRegistry,applySourceReviews} from './security-source
 const MAX_FILES=6000,MAX_BYTES=64*1024*1024,MAX_FILE_BYTES=2*1024*1024,MAX_FINDINGS=200;
 const AUDIT_BYTES=4*1024*1024,AUDIT_TIMEOUT=90000;
 const DIRECTORIES=['server','src','shared','scripts','config','vendor'];
-const ROOT_FILES=['package.json','package-lock.json','start.cjs','vite.config.js','tailwind.config.js','postcss.config.js','jsconfig.json'];
+const ROOT_FILES=['index.html','dist/index.html','package.json','package-lock.json','start.cjs','vite.config.js','tailwind.config.js','postcss.config.js','jsconfig.json'];
 const SKIP=new Set(['node_modules','dist','uploads','.git','tests','__tests__','fixtures','__fixtures__','generated','__pycache__','.cache','backup','backups']);
 const EXTENSIONS=new Set(['.js','.cjs','.mjs','.jsx','.ts','.tsx','.json','.php','.py']);
 const ORDER={critical:0,high:1,medium:2,low:3,info:4};
@@ -48,7 +48,7 @@ async function fileInventory(root,signal){
         if(SKIP.has(name)||name.startsWith('.'))continue;
         await visit(relative+'/'+name,depth+1);
       }
-    }else if(info.isFile()&&(EXTENSIONS.has(path.extname(relative))||relative.startsWith('vendor/')&&relative.endsWith('.tgz'))&&!/\.(?:test|spec)\.[^.]+$/.test(relative)){
+    }else if(info.isFile()&&(relative==='index.html'||relative==='dist/index.html'||EXTENSIONS.has(path.extname(relative))||relative.startsWith('vendor/')&&relative.endsWith('.tgz'))&&!/\.(?:test|spec)\.[^.]+$/.test(relative)){
       // A secret-data JSON file is not source, but a credentials.js module is.
       // Naming executable code "secret" must not bypass source or integrity scans.
       if(path.extname(relative)==='.json'&&relative.split('/').some(part=>/(?:^|[-_.])(?:secret|secrets|credential|credentials|private)(?:[-_.]|$)/i.test(part)))return;

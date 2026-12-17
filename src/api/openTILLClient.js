@@ -1,3 +1,4 @@
+import {hasPaymentCardData,CARD_INPUT_MESSAGE} from '../../shared/payment-card-policy.js';
 import { walletProof } from '../lib/walletProof.js';
 import { authHref, requireMainWallet } from '../lib/canonicalAuth.js';
 
@@ -27,6 +28,17 @@ async function request(path, options = {}) {
   }
   if (path === '/api/wallet/verify' || path === '/api/auth/login') requireMainWallet('login');
   if (path === '/api/auth/register') requireMainWallet('signup');
+  // Reject accidental card entry before the common API client sends it.
+  // The server enforces the same policy independently of this client.
+  const rejectCardInput = () => {
+    throw Object.assign(new Error(CARD_INPUT_MESSAGE), {status:400, data:{code:'CARD_DATA_NOT_ALLOWED',error:CARD_INPUT_MESSAGE}});
+  };
+  if (typeof options.body === 'string' && options.body.length && hasPaymentCardData(JSON.parse(options.body))) rejectCardInput();
+  if (options.body instanceof FormData) {
+    for (const [key, value] of options.body.entries()) {
+      if (hasPaymentCardData({[key]:typeof value === 'string' ? value : value.name},{text:true})) rejectCardInput();
+    }
+  }
   const headers = new Headers(options.headers || {});
   if (!(options.body instanceof FormData) && options.body !== undefined) headers.set('Content-Type', 'application/json');
   const token = getToken();
@@ -77,6 +89,11 @@ export const openTILL = {
   chipAppService: (id,runtimeId,service,data,{preview=false}={}) => request('/api/'+(preview?'admin/chip-submissions':'merchant/chip-apps')+'/'+encodeURIComponent(id)+'/services/'+encodeURIComponent(service),{method:'POST',headers:{'X-Chip-Runtime':runtimeId},body:JSON.stringify(data)}),
   reviewChipSubmission: (id, data) => request('/api/admin/chip-submissions/'+encodeURIComponent(id)+'/review', {method:'POST',body:JSON.stringify(data)}),
   merchantSetup: data => request('/api/merchant/setup',data?{method:'POST',body:JSON.stringify(data)}:{}),
+  deliveryPrep: location => request('/api/merchant/delivery-prep'+(location===undefined?'':'?location='+encodeURIComponent(location)),{cache:'no-store'}),
+  saveDeliveryPrep: data => request('/api/merchant/delivery-prep',{method:'PUT',body:JSON.stringify(data),cache:'no-store'}),
+  previewCloseout: ({merchant_id,day,zone}) => request('/api/merchant/closeout-preview?'+new URLSearchParams({
+    merchant_id,zone,...(day?{day}:{})
+  }),{cache:'no-store'}),
   chipPurchases: () => request('/api/merchant/chip-purchases'),
   chipPurchaseFeatures: () => request('/api/merchant/chip-purchases/features', {cache:'no-store'}),
   prepareChip: data => request('/api/merchant/chip-purchases/prepare',{method:'POST',body:JSON.stringify(data)}),

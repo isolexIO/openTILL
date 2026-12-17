@@ -1,4 +1,5 @@
-import {publicChip,isPublishedChip,catalogMarket} from './public-catalog.js';
+import {getMoonPayCommerceReadiness} from './moonpay-commerce-config.js';
+import {commerceChipOpen,publicChip,isPublishedChip,catalogMarket} from './public-catalog.js';
 import {publicCatalogBuilders} from './public-builder-profile.js';
 import {Router} from 'express';
 import pool from './db.js';
@@ -16,7 +17,7 @@ const chips=Object.freeze([
  {id:'kitchen_display',name:'Kitchen Display',category:'operations'},
  {id:'customer_display',name:'Customer Display',category:'operations'},
  {id:'north_payments',name:'Card Payments',category:'payments'},
- {id:'stripe_payments',name:'Stripe',category:'payments'},
+ {id:'moonpay_commerce',name:'MoonPay Commerce',category:'payments'},
  {id:'paypal',name:'PayPal',category:'payments'},
  {id:'solana_pay',name:'Solana Pay',category:'payments'},
  {id:'doordash',name:'DoorDash',category:'integrations'},
@@ -29,7 +30,7 @@ function access(req,id){
  const profile=parse(req.user?.profile);
  return merchantRoles.has(req.user?.role)&&String(req.user?.merchant_id||profile.merchant_id||profile.merchantId||'')===id;
 }
-router.get('/api/chips/catalog',requireAuth,async(_req,res,next)=>{try{const market=await catalogMarket();const[rows]=await pool.query("SELECT id,record_json FROM entity_records WHERE entity_name='Chip'");const catalog=rows.map(r=>({...parse(r.record_json),id:r.id})).filter(isPublishedChip);const builders=await publicCatalogBuilders(pool,catalog);res.set('Cache-Control','no-store').json({success:true,items:catalog.map(r=>publicChip(r,market,builders.get(r.builder_id),{builderEligible:builders.has(r.builder_id)})),currency:'DUC',pricing_currency:'USD',market,purchase_enabled:true});}catch(e){next(e);}});
+router.get('/api/chips/catalog',requireAuth,async(_req,res,next)=>{try{const market=await catalogMarket();const[rows]=await pool.query("SELECT id,record_json FROM entity_records WHERE entity_name='Chip'");const catalog=rows.map(r=>({...parse(r.record_json),id:r.id})).filter(isPublishedChip);const builders=await publicCatalogBuilders(pool,catalog);const commerceAvailable=await commerceChipOpen(catalog);res.set('Cache-Control','no-store').json({success:true,items:catalog.map(r=>publicChip(r,market,builders.get(r.builder_id),{commerceAvailable,builderEligible:builders.has(r.builder_id)})),currency:'DUC',pricing_currency:'USD',market,purchase_enabled:true});}catch(e){next(e);}});
 router.get('/api/merchant/chips/entitlements',requireAuth,async(req,res,next)=>{
  const merchantId=String(req.query.merchant_id||'');
  if(!validId.test(merchantId))return res.status(400).json({error:'Valid merchant_id required'});
@@ -117,6 +118,8 @@ router.get('/api/merchant/chips/permissions',requireAuth,async(req,res,next)=>{
    return {chip_id:chip.id,name:chip.name,entitlement_active:entitlementActive,
     feature_enabled:false,reason:!entitlementActive?'no_active_entitlement':'integration_not_activated'};
   });
+  const commerce=await getMoonPayCommerceReadiness(merchantId);
+  Object.assign(permissions.find(p=>p.chip_id==='moonpay_commerce'),{entitlement_active:commerce.chip_active,feature_enabled:commerce.ready,reason:commerce.reason||'authorized'});
   const paypal=await getPayPalReadiness(merchantId),paypalPermission=permissions.find(p=>p.chip_id==='paypal');
   Object.assign(paypalPermission,{entitlement_active:paypal.chip_active,feature_enabled:paypal.ready,reason:paypal.reason||'authorized'});
   res.set('Cache-Control','no-store').json({success:true,merchant_id:merchantId,

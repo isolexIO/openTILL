@@ -1,10 +1,12 @@
+import {readFeeConfig,adminFeeConfig,saveFeeConfig,quoteFee,tokenUnits} from './solana-pay-fees.js';
+import {walletRequestRouter,requestUrl,splitReceived} from './solana-pay-request.js';
 import {Router} from 'express';
 import {Connection,PublicKey,Keypair,clusterApiUrl} from '@solana/web3.js';
 import crypto from 'node:crypto';
 import pool from './db.js';
 import {requireCardGateway} from './card-gateways.js';
 import {getDUCMarketPrice,usdToDUCRaw,DUC_MINT} from './duc-market-price.js';
-import {TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,getMint,getTransferFeeConfig,getEpochFee} from '@solana/spl-token';
+import {TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,getMint,getTransferFeeConfig,getEpochFee,getTransferHook,getNonTransferable} from '@solana/spl-token';
 import {grossDUCForNet} from './duc-subscription-routes.js';
 import {assertFreshDUCQuote} from './duc-quote-policy.js';
 import {requireAuth} from './auth.js';
@@ -18,6 +20,13 @@ const router=Router();
 const MINTS={USDT:'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',USDC:'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',DUC:'HduiwhPVavapx13moQDcg5Tk7YNyGoR3S8n94SZhL5o4',SOL:'So11111111111111111111111111111111111111112'};
 const address=value=>{try{return new PublicKey(value).toBase58();}catch{throw fail(400,'Invalid Solana address');}};
 function connection(network){network=network==='mainnet'?'mainnet-beta':network;if(!['mainnet-beta','devnet'].includes(network))throw fail(400,'Unsupported Solana network');const configured=(process.env.SOLANA_NETWORK||'mainnet-beta').replace(/^mainnet$/,'mainnet-beta');return new Connection(network===configured&&process.env.SOLANA_RPC_URL?process.env.SOLANA_RPC_URL:clusterApiUrl(network),'confirmed');}
+export const solanaWalletRequests=walletRequestRouter(pool,connection);
+router.post('/api/functions/getSolanaPayFeeRate',requireAuth,throttle(30),route(async()=>{
+  const config=await readFeeConfig(pool);
+  return {success:true,fee_bps:config.enabled?config.fee_bps:0};
+}));
+router.post('/api/functions/getSolanaPayFee',requireAuth,throttle(30),route(req=>adminFeeConfig(pool,req)));
+router.post('/api/functions/saveSolanaPayFee',requireAuth,throttle(10),route(req=>saveFeeConfig(pool,req,connection)));
 const quotes=new Map();
 export async function tokenPrice(token,mint){
   if(token==='DUC'||mint===DUC_MINT)return (await getDUCMarketPrice()).price_usd;
@@ -111,39 +120,68 @@ export async function createSolanaIntent(req,{dbPool=pool,rpcFor=connection,quot
     const [cardAttempts]=await db.query("SELECT id FROM north_payment_attempts WHERE target_key=? AND state IN ('creating','open','uncertain','approved','declined') LIMIT 1",[(type==='online_order'?'onlineorder':type)+':'+order.id]);
     if(cardAttempts.length)throw fail(409,'Resolve the existing card payment before choosing Solana Pay');
     const priorRef=current.solana_payment_reference,prior=priorRef?await get(db,'SolanaPaymentRequest',priorRef,true):null;
-    if(prior?.status==='pending'&&Date.parse(prior.expires_at)>Date.now()&&prior.target_type===type&&prior.order_id===order.id&&prior.merchant_id===merchant.id&&prior.recipient===recipient&&prior.mint===mint&&prior.token===token&&Number(prior.usd_amount)===usd&&prior.network===network)return intentResponse(prior,merchant);
+    if(prior?.status==='pending'&&Date.parse(prior.expires_at)>Date.now()&&prior.target_type===type&&prior.order_id===order.id&&prior.merchant_id===merchant.id&&prior.recipient===recipient&&prior.mint===mint&&prior.token===token&&Number(prior.usd_amount)===usd&&prior.network===network)return intentResponse(prior,merchant,b);
     await requireCardGateway('solana_pay',db);
+    const fee=quoteFee(usd,await readFeeConfig(db),recipient);
+    if(fee&&b.fee_disclosure_version!==1)throw fail(409,'Refresh openTILL to review the platform fee before paying.');
     const isDUC=token==='DUC'||mint===DUC_MINT;
     const market=isDUC?await marketFor():null,price=market?.price_usd||await quote(token,mint||MINTS.SOL);if(!Number.isFinite(price)||price<=0)throw fail(503,'A valid token quote is required');
-    let decimals=9,transferFee=null;
-    if(mint){const info=await rpc.getParsedAccountInfo(new PublicKey(mint));decimals=Number(info.value?.data?.parsed?.info?.decimals);if(!Number.isInteger(decimals)||decimals<0||decimals>9)throw fail(409,'Unsupported token mint precision');
-      if(isDUC){const owner=info.value?.owner;if(!owner||![TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID].some(p=>p.equals(owner)))throw fail(503,'DUC mint unavailable');if(owner.equals(TOKEN_2022_PROGRAM_ID)){const m=await getMint(rpc,new PublicKey(mint),'confirmed',owner),config=getTransferFeeConfig(m);if(config)transferFee=getEpochFee(config,BigInt((await rpc.getEpochInfo('confirmed')).epoch));}}
+    let decimals=9,transferFee=null,program=null;
+    if(mint){
+      const info=await rpc.getParsedAccountInfo(new PublicKey(mint));
+      decimals=Number(info.value?.data?.parsed?.info?.decimals);
+      if(!Number.isInteger(decimals)||decimals<0||decimals>9)throw fail(409,'Unsupported token mint precision');
+      if(isDUC||fee){
+        const owner=info.value?.owner;
+        if(!owner||![TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID].some(p=>p.equals(owner)))throw fail(503,'Token mint unavailable');
+        program=owner.toBase58();
+        if(owner.equals(TOKEN_2022_PROGRAM_ID)){
+          const m=await getMint(rpc,new PublicKey(mint),'confirmed',owner),config=getTransferFeeConfig(m);
+          if(fee&&(getTransferHook(m)||getNonTransferable(m)))throw fail(409,'This token requires a transfer type unavailable for split checkout.');
+          if(config)transferFee=getEpochFee(config,BigInt((await rpc.getEpochInfo('confirmed')).epoch));
+        }
+      }
     }
-    const numeric=isDUC?null:Math.ceil(usd/price*10**decimals);if(!isDUC&&(!Number.isSafeInteger(numeric)||numeric<1))throw fail(409,'Token amount is outside supported precision');
-    const raw=isDUC?usdToDUCRaw(usd.toFixed(2),decimals,market):BigInt(numeric),gross=grossDUCForNet(raw,transferFee);if(gross>2n**64n-1n)throw fail(409,'Token transfer exceeds supported limits');
-    const scale=10n**BigInt(decimals),fraction=(gross%scale).toString().padStart(decimals,'0'),amount=(gross/scale).toString()+(decimals?'.'+fraction:''),reference=Keypair.generate().publicKey.toBase58();
+    // Use the same decimal quote for each leg. Gross up each transfer independently
+    // because a Token-2022 fee can round or reach its cap separately on each leg.
+    const convert=amount=>usdToDUCRaw(amount.toFixed(2),decimals,market||{usd_per_duc:String(price)});
+    const raw=convert(usd),gross=grossDUCForNet(raw,transferFee);
+    const amount=tokenUnits(gross,decimals),reference=Keypair.generate().publicKey.toBase58();
+    let total=gross;
+    if(fee){
+      const net=convert(fee.usd_cents/100),cost=grossDUCForNet(net,transferFee);
+      // Do not silently round an unrepresentable fee up to an expensive whole token.
+      if(Number(tokenUnits(net,decimals))*price-fee.usd_cents/100>0.005)throw fail(409,'The token is too coarse for this fee. Choose another payment method.');
+      total+=cost;
+      Object.assign(fee,{program,raw_amount:String(net),gross_raw:String(cost),amount:tokenUnits(cost,decimals),
+        checked_fee:!!transferFee,transfer_cost:tokenUnits(total-raw-net,decimals)});
+    }
+    if(raw<1n||total>2n**64n-1n)throw fail(409,'Token transfer exceeds supported limits');
     if(market)assertFreshDUCQuote(market);
-    const intent=await put(db,'SolanaPaymentRequest',{id:reference,reference,target_type:type,order_id:order.id,merchant_id:merchant.id,recipient,mint,token,network,amount,raw_amount:String(raw),decimals,usd_amount:usd,token_price:price,usd_per_duc:market?.usd_per_duc||null,rate_source:market?.source||null,quoted_at:market?.quote_issued_at||new Date().toISOString(),rate_observed_at:market?.observed_at||null,rate_last_trade_at:market?.last_trade_at||null,rate_status:market?.price_status||null,status:'pending',expires_at:new Date(Date.now()+(market?5:10)*60000).toISOString()});
+    const intent=await put(db,'SolanaPaymentRequest',{id:reference,reference,target_type:type,order_id:order.id,merchant_id:merchant.id,recipient,mint,token,network,amount,raw_amount:String(raw),...(fee?{platform_fee:fee,gross_raw:String(gross),customer_amount:tokenUnits(total,decimals)}:{}),decimals,usd_amount:usd,token_price:price,usd_per_duc:market?.usd_per_duc||null,rate_source:market?.source||null,quoted_at:market?.quote_issued_at||new Date().toISOString(),rate_observed_at:market?.observed_at||null,rate_last_trade_at:market?.last_trade_at||null,rate_status:market?.price_status||null,status:'pending',expires_at:new Date(Date.now()+(market?5:10)*60000).toISOString()});
     await put(db,entity,{...current,solana_payment_reference:reference},true);
-    return intentResponse(intent,merchant);
+    return intentResponse(intent,merchant,b);
   });
 }
-function intentResponse(intent,merchant){
+function intentResponse(intent,merchant,body){
+  if(intent.platform_fee&&body.fee_disclosure_version!==1)throw fail(409,'Refresh openTILL to review the platform fee before paying.');
+  const amount=Number(intent.customer_amount||intent.amount);
   const params=new URLSearchParams({amount:intent.amount,reference:intent.reference,label:text(merchant.business_name||'openTILL',100),message:'openTILL payment'});if(intent.mint)params.set('spl-token',intent.mint);
-  return {success:true,paymentUrl:'solana:'+intent.recipient+'?'+params,reference:intent.reference,amount:Number(intent.amount),crypto_amount:Number(intent.amount),usd_amount:intent.usd_amount,usd_per_duc:intent.usd_per_duc,rate_source:intent.rate_source,quoted_at:intent.quoted_at,rate_observed_at:intent.rate_observed_at,rate_last_trade_at:intent.rate_last_trade_at,rate_status:intent.rate_status,token_price:intent.token_price,token:intent.token,network:intent.network,expires_at:intent.expires_at};
+  return {success:true,paymentUrl:intent.platform_fee?requestUrl(intent.reference):'solana:'+intent.recipient+'?'+params,reference:intent.reference,amount,crypto_amount:amount,...(intent.platform_fee?{platform_fee:intent.platform_fee,customer_amount:intent.customer_amount,merchant_amount:intent.amount,mint:intent.mint}:{}),usd_amount:intent.usd_amount,usd_per_duc:intent.usd_per_duc,rate_source:intent.rate_source,quoted_at:intent.quoted_at,rate_observed_at:intent.rate_observed_at,rate_last_trade_at:intent.rate_last_trade_at,rate_status:intent.rate_status,token_price:intent.token_price,token:intent.token,network:intent.network,expires_at:intent.expires_at};
 }
 router.post('/api/functions/createSolanaPayTransaction',throttle(30),route(req=>createSolanaIntent(req)));
 export function paymentMatches(intent,tx){
   if(!Number.isFinite(Date.parse(intent.created_date))||!Number.isFinite(Date.parse(intent.expires_at))||!tx?.meta||tx.meta.err||!tx.blockTime||tx.blockTime<Date.parse(intent.created_date)/1000-30||tx.blockTime>Date.parse(intent.expires_at)/1000)return false;
   const keys=tx.transaction?.message?.accountKeys||[],names=keys.map(k=>typeof k==='string'?k:k.pubkey.toBase58());
   if(!names.includes(intent.reference))return false;
+  if(intent.platform_fee)return splitReceived(intent,tx.meta,names);
   if(!intent.mint){const at=names.indexOf(intent.recipient);if(at<0)return false;return BigInt(tx.meta.postBalances[at]||0)-BigInt(tx.meta.preBalances[at]||0)>=BigInt(intent.raw_amount);}
   const pre=tx.meta.preTokenBalances||[],post=tx.meta.postTokenBalances||[];let difference=0n;
   for(const p of post.filter(p=>p.owner===intent.recipient&&p.mint===intent.mint)){const old=pre.find(x=>x.accountIndex===p.accountIndex&&x.mint===p.mint);difference+=BigInt(p.uiTokenAmount.amount)-BigInt(old?.uiTokenAmount?.amount||0);}
   return difference>=BigInt(intent.raw_amount);
 }
 export async function confirmSolanaPayment(req,{dbPool=pool,rpcFor=connection}={}){
-  liveRequest(req);const reference=address(req.body?.reference),intent=await get(dbPool,'SolanaPaymentRequest',reference);if(!intent)return {success:true,found:false,confirmed:false};
+  liveRequest(req);const reference=address(req.body?.reference),intent=await get(dbPool,'SolanaPaymentRequest',reference);if(!intent||intent.reference!==reference)return {success:true,found:false,confirmed:false};
   if(!['mainnet','mainnet-beta'].includes(intent.network))throw fail(409,'Test-network transfers cannot settle live orders');
   if(intent.status==='confirmed')return {success:true,found:true,confirmed:true,signature:intent.signature};
   const type=solanaTargetType(intent.target_type),entity=SOLANA_TARGETS[type],rpc=rpcFor(intent.network),signatures=await rpc.getSignaturesForAddress(new PublicKey(reference),{limit:10},'confirmed');
@@ -152,12 +190,13 @@ export async function confirmSolanaPayment(req,{dbPool=pool,rpcFor=connection}={
     await transaction(dbPool,async db=>{
       const current=await get(db,'SolanaPaymentRequest',reference,true),order=await get(db,entity,intent.order_id,true);if(!order||!current)throw fail(409,'Payment target unavailable');
       if(current.status==='confirmed')return;
+      if(current.reference!==reference||order.solana_payment_reference!==reference)throw fail(409,'Reconcile this superseded payment with the merchant.');
       assertSolanaSettlementTarget(intent,order,type);
       const used=await get(db,'SolanaPaymentReceipt',s.signature,true);if(used&&used.reference!==reference)throw fail(409,'Transaction was already used for another order');
       if(!used)await put(db,'SolanaPaymentReceipt',{id:s.signature,reference,order_id:order.id,target_type:type});
       await put(db,entity,settledSolanaTarget(order,type,intent,s.signature),true);
       await put(db,'SolanaPaymentRequest',{...current,status:'confirmed',signature:s.signature},true);
-      await audit(db,req,'solana.payment.verified',entity,order.id,{reference,signature:s.signature});
+      await audit(db,req,'solana.payment.verified',entity,order.id,{reference,signature:s.signature,...(intent.platform_fee?{platform_fee:intent.platform_fee}:{})});
     });
     return {success:true,found:true,confirmed:true,signature:s.signature};
   }

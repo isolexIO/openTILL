@@ -21,7 +21,7 @@ test('public output is allowlisted and never claims an individual merchant is co
   const result = publicPaymentGateways({card:'available',ebt:'available',merchant_id:'hidden-merchant'},approved,now,enabledGateways);
   assert.deepEqual(result,{
     success:true,
-    gateways:{solana_pay:{status:'available'},paypal:{status:'available'},stripe_payments:{status:'coming_soon'},moonpay_commerce:{status:'available'},north_payments:{status:'setup_required'}},
+    gateways:{solana_pay:{status:'available'},paypal:{status:'available'},stripe_payments:{status:'coming_soon'},moonpay_commerce:{merchant_setup:true,status:'available'},north_payments:{status:'setup_required'}},
     ebt:{status:'setup_required'},updated_at:'2026-11-23T20:00:00.000Z',
   });
   assert.doesNotMatch(JSON.stringify(result),/fixture|hidden-merchant|credential|secret|api_key|connected/i);
@@ -30,7 +30,7 @@ test('public output is allowlisted and never claims an individual merchant is co
 test('every Commerce approval and configuration gate is required for public availability',()=>{
   for(const field of Object.keys(approved)) {
     const missing={...approved};delete missing[field];
-    assert.equal(publicPaymentGateways({},missing,now,enabledGateways).gateways.moonpay_commerce.status,'coming_soon',field);
+    assert.deepEqual(publicPaymentGateways({},missing,now,enabledGateways).gateways.moonpay_commerce,{merchant_setup:true,status:'coming_soon'},field);
   }
   for(const changes of [{MOONPAY_COMMERCE_ENABLED:'false'},{MOONPAY_COMMERCE_PLATFORM_APPROVED:'yes'},{MOONPAY_COMMERCE_FEE_CONTRACT_VERIFIED:'false'},{MOONPAY_COMMERCE_API_SECRET:'contains whitespace'},{MOONPAY_COMMERCE_API_KEY:'short'}]) {
     assert.equal(publicPaymentGateways({},{...approved,...changes},now,enabledGateways).gateways.moonpay_commerce.status,'coming_soon');
@@ -50,6 +50,7 @@ test('missing, disabled and non-boolean gateway switches never advertise availab
   for(const configuration of [{},{gateways:[]},...['false',1,false,null].map(enabled=>({gateways:enabledGateways.gateways.map(g=>({...g,enabled}))}))]) {
     const result=publicPaymentGateways({card:'available',ebt:'available'},approved,now,configuration);
     for(const provider of ['paypal','north_payments','moonpay_commerce'])assert.equal(result.gateways[provider].status,'coming_soon',provider);
+    assert.equal(result.gateways.moonpay_commerce.merchant_setup,false);
     assert.equal(result.gateways.solana_pay.status,'coming_soon');
     assert.equal(Object.hasOwn(result.gateways,'non_integrated_terminal'),false);
   }
@@ -66,7 +67,7 @@ test('anonymous status route reads current settings on every request and never c
   northStore.query=async sql=>{
     if(sql==='SELECT provider,enabled,version FROM card_gateway_availability'){
       gatewayReads++;
-      return [[{provider:'north',enabled:gatewayEnabled,version:1},{provider:'paypal',enabled:gatewayEnabled,version:1}]];
+      return [[{provider:'north',enabled:gatewayEnabled,version:1},{provider:'paypal',enabled:gatewayEnabled,version:1},{provider:'moonpay_commerce',enabled:gatewayEnabled,version:1}]];
     }
     assert.match(sql,/^SELECT .*FROM payment_availability_settings/);
     reads++;
@@ -83,10 +84,12 @@ test('anonymous status route reads current settings on every request and never c
     const second=await(await fetch(url)).json();
     assert.equal(second.gateways.north_payments.status,'setup_required');
     assert.equal(second.ebt.status,'setup_required');
+    assert.equal(second.gateways.moonpay_commerce.merchant_setup,true);
     gatewayEnabled=0;
     const third=await(await fetch(url)).json();
     assert.equal(third.gateways.north_payments.status,'coming_soon');
     assert.equal(third.gateways.paypal.status,'coming_soon');
+    assert.deepEqual(third.gateways.moonpay_commerce,{merchant_setup:false,status:'coming_soon'});
     assert.equal(reads,3);assert.equal(gatewayReads,3);
   } finally {northStore.query=original;server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });

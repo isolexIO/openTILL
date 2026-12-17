@@ -211,6 +211,23 @@ export async function getMoonPayCommerceReport(req, {db = pool} = {}) {
   const items = rows.map(row => {const a = parse(row.record_json); return {id: a.id, created_at: timestamp(a.created_at_ms), target_key: a.target_key, amount: a.amount_cents / 100, status: a.state, settlement_amount_usdc: a.net_raw ? Number(a.net_raw) / 1e6 : null, fee_usdc: a.fee_raw ? Number(a.fee_raw) / 1e6 : null, tx_signature: a.signature || null};});
   return {success: true, items, limit: 100, summary: {attempts: items.length, paid: items.filter(a => a.status === 'paid').length, amount_usd: items.filter(a => a.status === 'paid').reduce((sum, a) => sum + a.amount, 0), needs_reconciliation: items.filter(a => ['uncertain', 'review_required'].includes(a.status)).length}};
 }
+// A signed CREATED notification can wake one existing checkout. Only the
+// stored attempt supplies merchant configuration, amount and provider URL.
+export async function reconcileCommerceNotification(event, options = {}) {
+  const paylink = event?.transactionObject?.paylinkId;
+  if (event?.event !== 'CREATED' || !commerceId(paylink)
+      || typeof event.chargeToken !== 'string' || !/^[a-f0-9-]{36}$/.test(event.chargeToken)) return;
+  const deps = dependencies(options);
+  const [[row]] = await deps.db.query(
+    "SELECT record_json FROM moonpay_commerce_attempts WHERE paylink_id=? AND charge_id IS NOT NULL AND state<>'paid' LIMIT 1",
+    [paylink],
+  );
+  if (!row) return;
+  const attempt = parse(row.record_json);
+  if (attempt?.paylink_id !== paylink || attempt.charge_token !== event.chargeToken) return;
+  await reconcileCommerceAttempt(attempt, deps);
+}
+
 export async function reconcilePendingCommercePayments(options = {}) {
   const deps = dependencies(options), [rows] = await deps.db.query("SELECT record_json FROM moonpay_commerce_attempts WHERE charge_id IS NOT NULL AND state<>'paid' AND last_checked_at<? ORDER BY last_checked_at ASC LIMIT 10", [deps.now() - 15000]);
   for (const row of rows) await reconcileCommerceAttempt(parse(row.record_json), deps);

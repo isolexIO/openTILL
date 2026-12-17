@@ -15,7 +15,7 @@ import QRCode from 'qrcode';
 import { brochureUrlFor } from '@/lib/referralLink';
 import { openTILL } from '@/api/openTILLClient';
 
-const REFERRAL_REWARD_DUC = 50;
+
 
 /**
  * Shows the logged-in customer's personal referral link (with copy + QR) and
@@ -65,8 +65,9 @@ export default function CustomerReferralCard({ customer }) {
           <Share2 className="w-5 h-5" /> My Referral Link
         </CardTitle>
         <CardDescription>
-          Share openTILL with businesses. Earn {REFERRAL_REWARD_DUC} $DUC when a referred merchant signs up
-          for openTILL Payments and processes $100.
+          Share openTILL with businesses. {customer.referral_offer?.reward_duc>0?'The reward is '+customer.referral_offer.reward_duc.toLocaleString('en-US')+' DUC per qualifying merchant. ':''}
+          Each referred merchant needs $1,000 in cumulative net settled USD credit/debit batches. PayPal, MoonPay and wallet payments are excluded. Rewards are reviewed separately.
+          {customer.referral_offer&&<span className="mt-1 block font-medium">Merchants meeting the volume requirement · {customer.referral_offer.qualified}</span>}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

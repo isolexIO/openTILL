@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
+import { merchantDevices } from '@/lib/deviceMonitor';
 import { openTILL } from '@/api/openTILLClient';
 import StationManager from '@/components/devices/StationManager';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -19,66 +22,33 @@ import {
 } from 'lucide-react';
 
 export default function DeviceMonitorPage() {
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    loadUser();
-    loadSessions();
-
-    const interval = setInterval(loadSessions, 10000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const loadUser = async () => {
-    try {
-      const currentUser = await openTILL.auth.me();
-      setUser(currentUser);
-    } catch (error) {
-      console.warn('User loading warning/unauthenticated session:', error);
-    }
-  };
-
-  const loadSessions = async () => {
-    setLoading(true);
-    try {
-      let activeSessions = [];
-
-      if (openTILL.entities?.DeviceSession) {
-        activeSessions = await openTILL.entities.DeviceSession.findMany();
-      } else if (openTILL.entities?.Device) {
-        activeSessions = await openTILL.entities.Device.findMany();
-      }
-
-      setSessions(activeSessions || []);
-    } catch (error) {
-      console.warn('Error or schema missing for Device/DeviceSession query:', error);
-      setSessions([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const merchantId = user?.merchant_id || user?.id || '699dac675e801d77b9f99da2';
-
-  const filteredSessions = sessions.filter((s) => {
-    const matchesSearch =
-      s.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.id?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus =
-      filterStatus === 'all' ||
-      (filterStatus === 'online' && (s.status === 'online' || s.active)) ||
-      (filterStatus === 'offline' && (s.status === 'offline' || !s.active));
-    return matchesSearch && matchesStatus;
+  const {user, isAuthenticated, isLoadingAuth} = useAuth();
+  const merchantId = isAuthenticated && user?.status === 'active' ? user.merchant_id : null;
+  const {data: sessions = [], isFetching: loading, isError, refetch} = useQuery({
+    queryKey: ['merchant-device-monitor', user?.id, merchantId],
+    enabled: !!merchantId,
+    queryFn: async () => merchantDevices(
+      await openTILL.entities.DeviceSession.filter({merchant_id: merchantId}, '-last_heartbeat', 200),
+      merchantId,
+    ),
+    refetchInterval: 15000,
+    retry: 1,
   });
+  if (isLoadingAuth) return <p role="status" className="p-6">Checking your business…</p>;
+  if (!merchantId) return <p role="alert" className="p-6">Sign in to your business to review connected devices.</p>;
+  const query = searchTerm.trim().toLowerCase();
+  const filteredSessions = sessions.filter(session =>
+    [session.name, session.location, session.type].some(value => String(value || '').toLowerCase().includes(query))
+  );
+  const online = sessions.filter(session => session.status === 'online').length;
 
   const getDeviceIcon = (type) => {
     switch (type) {
+      case 'kitchen_display':
       case 'kds':
         return <Utensils className="w-5 h-5 text-amber-500" />;
+      case 'customer_display':
       case 'display':
         return <MonitorPlay className="w-5 h-5 text-blue-500" />;
       case 'mobile':
@@ -100,25 +70,26 @@ export default function DeviceMonitorPage() {
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Connected Station Telemetry</h2>
+          <h2 className="text-xl font-bold tracking-tight">Device Monitor</h2>
           <p className="text-sm text-slate-500">
-            Real-time ping status across customer displays and kitchen screens.
+            The 200 most recent sessions. Online devices reported in the last 90 seconds.
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={loadSessions} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={()=>refetch()} disabled={loading}>
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            Sync Hardware
+            Refresh
           </Button>
         </div>
       </div>
 
+      {isError ? <p role="alert" className="rounded-lg border p-4">Couldn’t load device sessions. Choose Refresh to try again.</p> : <>
       {/* Metrics Section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-slate-500 font-medium">Total Active Terminals</p>
+              <p className="text-xs text-slate-500 font-medium">Recent sessions</p>
               <p className="text-2xl font-bold">{sessions.length}</p>
             </div>
             <div className="p-2 bg-slate-100 rounded-lg">
@@ -132,7 +103,7 @@ export default function DeviceMonitorPage() {
             <div>
               <p className="text-xs text-slate-500 font-medium">Online Sessions</p>
               <p className="text-2xl font-bold text-emerald-600">
-                {sessions.filter((s) => s.status === 'online' || s.active).length}
+                {online}
               </p>
             </div>
             <div className="p-2 bg-emerald-50 rounded-lg">
@@ -146,7 +117,7 @@ export default function DeviceMonitorPage() {
             <div>
               <p className="text-xs text-slate-500 font-medium">Offline / Disconnected</p>
               <p className="text-2xl font-bold text-slate-600">
-                {sessions.filter((s) => s.status === 'offline' || !s.active).length}
+                {sessions.length - online}
               </p>
             </div>
             <div className="p-2 bg-slate-100 rounded-lg">
@@ -161,7 +132,7 @@ export default function DeviceMonitorPage() {
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
           <Input
-            placeholder="Search active devices..."
+            placeholder="Search by device or station"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-9"
@@ -173,20 +144,20 @@ export default function DeviceMonitorPage() {
       {loading && sessions.length === 0 ? (
         <div className="py-12 text-center text-slate-500">
           <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-400" />
-          <p>Scanning active terminal endpoints...</p>
+          <p>Loading device sessions…</p>
         </div>
       ) : filteredSessions.length === 0 ? (
         <Card className="p-12 text-center">
           <Monitor className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-slate-900">No active device sessions found</h3>
+          <h3 className="text-lg font-medium text-slate-900">No matching sessions</h3>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-            Launch customer facing display or kitchen links using the manager above to establish active telemetry sessions.
+            Open the POS on a registered station or clear your search.
           </p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSessions.map((session) => (
-            <Card key={session.id || session._id}>
+            <Card key={session.id}>
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center space-x-3">
@@ -198,31 +169,31 @@ export default function DeviceMonitorPage() {
                         {session.name || `Station ${session.id?.slice(-4)}`}
                       </CardTitle>
                       <CardDescription className="text-xs">
-                        {session.location || 'Main Counter'}
+                        {session.location || 'Station not set'}
                       </CardDescription>
                     </div>
                   </div>
                   <Badge
-                    variant={session.status === 'online' || session.active ? 'default' : 'secondary'}
+                    variant={session.status === 'online' ? 'default' : 'secondary'}
                     className={
-                      session.status === 'online' || session.active
+                      session.status === 'online'
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-slate-100 text-slate-600'
                     }
                   >
-                    {session.status === 'online' || session.active ? 'Online' : 'Offline'}
+                    {session.status === 'online' ? 'Online' : 'Offline'}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="text-xs space-y-2 text-slate-600">
                 <div className="flex justify-between border-t pt-2">
-                  <span className="text-slate-400">Merchant MID:</span>
-                  <span className="font-mono">{session.merchant_id || merchantId}</span>
+                  <span className="text-slate-400">Merchant ID:</span>
+                  <span className="font-mono">{merchantId}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Last Ping:</span>
                   <span>
-                    {session.updatedAt ? new Date(session.updatedAt).toLocaleTimeString() : 'Just now'}
+                    {session.updatedAt ? new Date(session.updatedAt).toLocaleTimeString() : 'Unknown'}
                   </span>
                 </div>
               </CardContent>
@@ -230,6 +201,7 @@ export default function DeviceMonitorPage() {
           ))}
         </div>
       )}
+      </>}
     </div>
   );
 }

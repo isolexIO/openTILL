@@ -152,7 +152,7 @@ export async function buildNetworkBatch({db=pool,req={user:null,ip:null},limit=1
     await conn.beginTransaction();
     if (req.user) await freshNetworkActor(conn,req,true);
     await conn.query('SELECT id FROM ambassador_usdc_config WHERE id=1 FOR UPDATE');
-    const [sources]=await conn.query(`SELECT p.* FROM ambassador_usd_payouts p JOIN ambassador_network_program g ON g.id=1 LEFT JOIN ambassador_network_sources n ON n.source_payout_id=p.id WHERE (n.source_payout_id IS NULL OR n.outcome IN ('held_relationship','shared_wallet')) AND p.created_at>=g.started_at AND p.kind IN ('platform_commission','north_residual','north_bonus') AND p.status IN ('reviewed','usdc_prepared','usdc_submitted','usdc_paid','transferred') ORDER BY COALESCE(n.processed_at,'1970-01-01'),p.created_at,p.id LIMIT ? FOR UPDATE`,[limit]);
+    const [sources]=await conn.query(`SELECT p.* FROM ambassador_usd_payouts p JOIN ambassador_network_program g ON g.id=1 LEFT JOIN ambassador_network_sources n ON n.source_payout_id=p.id WHERE (n.source_payout_id IS NULL OR n.outcome IN ('held_relationship','shared_wallet')) AND p.created_at>=g.started_at AND p.kind IN ('platform_commission','chip_commission','north_residual','north_bonus','card_residual','card_bonus') AND p.status IN ('reviewed','usdc_prepared','usdc_submitted','usdc_paid','transferred') ORDER BY COALESCE(n.processed_at,'1970-01-01'),p.created_at,p.id LIMIT ? FOR UPDATE`,[limit]);
     const batchId=randomUUID(); let count=0,total=0;
     for (const source of sources) {
       const [refs]=await conn.query("SELECT * FROM signup_referrals WHERE account_type='ambassador' AND account_id=? AND referrer_type='Ambassador' FOR UPDATE",[source.ambassador_id]);
@@ -166,7 +166,7 @@ export async function buildNetworkBatch({db=pool,req={user:null,ip:null},limit=1
         const eligible=activeNetworkMember(parent.record,parent.user) && activeNetworkMember(child.record,child.user) && parent.user.id!==child.user.id && refs[0].user_id===child.user.id && await networkRelationshipAcyclic(conn,parentId,source.ambassador_id);
         if (eligible) {
           const [[shared]]=await conn.query('SELECT COUNT(*) AS shared FROM user_wallets a JOIN user_wallets b ON BINARY a.wallet_address=BINARY b.wallet_address WHERE a.user_id=? AND b.user_id=?',[parent.user.id,child.user.id]);
-          const [[first]]=await conn.query("SELECT id FROM ambassador_usd_payouts WHERE ambassador_id=? AND kind IN ('platform_commission','north_residual','north_bonus') ORDER BY created_at,id LIMIT 1",[source.ambassador_id]);
+          const [[first]]=await conn.query("SELECT id FROM ambassador_usd_payouts WHERE ambassador_id=? AND kind IN ('platform_commission','chip_commission','north_residual','north_bonus','card_residual','card_bonus') ORDER BY created_at,id LIMIT 1",[source.ambassador_id]);
           outcome=Number(shared.shared)>0?'shared_wallet':!terms?.enabled?'no_effective_terms':'below_minimum';
           if (!Number(shared.shared)) awards=networkAwards({source,parentId,childId:source.ambassador_id,terms,firstEarning:first?.id===source.id});
         }

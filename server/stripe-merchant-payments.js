@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
+import {assertStripeBase,assertReaderIntent,assertNoClientSurcharge} from './stripe-base-quote.js';
+import {surchargePreference,payReview,saveSurchargePreference,readerQuote,cardFingerprint,assertConfirmedSurcharge} from './stripe-surcharge.js';
 import pool from './db.js';
 import {get,list,put,parse,fail,transaction,audit} from './workflow-store.js';
 import {getCardGateways,requireCardGateway} from './card-gateways.js';
 import {requirePaymentAvailable} from './payment-availability.js';
-import {merchantChipAccess} from './chip-access.js';
 import {pricePayPalPOS,pricePayPalOnline} from './paypal-pricing.js';
 import {invoiceTokenMatches} from './solana-pay-policy.js';
 import {assertNoActivePayPalPayment} from './paypal-overlap.js';
@@ -37,7 +38,7 @@ export function stripeMerchantActor(req,{setup=false}={}){
   return id;
 }
 
-export function createStripeMerchantService({db=pool,api=merchantStripeRequest,environment=stripeMerchantEnvironment,gateway=requireCardGateway,gateways=getCardGateways,paymentAvailable=requirePaymentAvailable,chipAccess=merchantChipAccess,staffProof=requireStripeStaffProof,processingRates=stripePlatformPricing}={}){
+export function createStripeMerchantService({db=pool,api=merchantStripeRequest,environment=stripeMerchantEnvironment,gateway=requireCardGateway,gateways=getCardGateways,paymentAvailable=requirePaymentAvailable,staffProof=requireStripeStaffProof,processingRates=stripePlatformPricing}={}){
   async function binding(mid,conn=db,lock=false){const [[row]]=await conn.query('SELECT * FROM stripe_merchant_accounts WHERE merchant_id=? AND environment=?'+(lock?' FOR UPDATE':''),[mid,environment()]);return row||null;}
   async function merchant(mid,conn=db,lock=false){const value=await get(conn,'Merchant',recordId(mid),lock);assertInternationalStripeMerchant(value);return value;}
   async function connected(m,conn=db){
@@ -67,8 +68,6 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
   }
   async function paymentReady(m,conn=db){
     await gateway('stripe',conn);await paymentAvailable('card',conn);
-    const access=await chipAccess(m.id,{db:conn});
-    if(!access.features.includes('stripe_payments'))throw fail(403,'Activate the openTILL PAY Chip for this merchant first');
     const result=await connected(m,conn);const currency=assertStripeAccountReady(m,result.account);
     if(environment()!=='live')throw fail(409,'Stripe test mode cannot settle live merchant orders. Use a dedicated Stripe test fixture');
     if(!process.env.STRIPE_CONNECT_WEBHOOK_SECRET)throw fail(503,'Configure the Stripe Connect webhook before accepting payments');
@@ -79,16 +78,103 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
     if(!m)throw fail(404,'Merchant not found');
     const country=stripeMerchantCountry(m),eligible=!!country&&m.status==='active'&&m.is_demo!==true&&!m.demo_session_id;
     const enabled=(await gateways(db)).gateways.some(item=>item.id==='stripe'&&item.enabled===true);
-    const access=eligible?await chipAccess(mid,{db}):{features:[]};
-    const base={success:true,eligible,country,enabled,can_manage:roots.has(req.user.role)||req.user.role==='merchant_owner',chip_active:access.features.includes('stripe_payments'),catalog_currency:m.currency||m.settings?.currency||null,reader_program:false,processing_rates:await processingRates()};
+    const base={success:true,eligible,country,enabled,can_manage:roots.has(req.user.role)||req.user.role==='merchant_owner',chip_required:false,catalog_currency:m.currency||m.settings?.currency||null,reader_program:false,processing_rates:await processingRates()};
     let mode;try{mode=environment();}catch{return {...base,configured:false,ready:false,reason:'Platform Stripe credentials are not configured'};}
     if(!eligible)return {...base,configured:true,ready:false,environment:mode,reason:!country?'Save the merchant’s legal business country in business settings before connecting Stripe':'An active non-demo merchant is required'};
     if(!accountId(m)&&!await binding(mid))return {...base,configured:true,connected:false,ready:false,environment:mode,reason:'Connect Stripe and complete verification'};
     const {account,row}=await connected(m);let currency=null,ready=false,reason=null;
     const [[terminalPreference]]=await db.query('SELECT provider,version FROM card_terminal_preferences WHERE merchant_id=?',[mid]);
     const [[onlinePreference]]=await db.query('SELECT preferred_card_provider,version FROM moonpay_commerce_configs WHERE merchant_id=?',[mid]);
-    try{currency=assertStripeAccountReady(m,account);await paymentAvailable('card',db);if(!enabled)throw fail(409,'openTILL PAY is disabled by Super Admin');if(!base.chip_active)throw fail(409,'Activate the openTILL PAY Chip');if(mode!=='live')throw fail(409,'Stripe is in test mode');if(!process.env.STRIPE_CONNECT_WEBHOOK_SECRET)throw fail(409,'Stripe Connect webhook is not configured');ready=true;}catch(error){reason=error.message;}
-    return {...base,configured:true,connected:true,account_id:account.id,environment:mode,currency,account_currency:account.default_currency||null,terminal_provider:terminalPreference?.provider||null,terminal_version:Number(terminalPreference?.version||0),online_provider:onlinePreference?.preferred_card_provider||null,online_version:Number(onlinePreference?.version||0),charges_enabled:account.charges_enabled===true,payouts_enabled:account.payouts_enabled===true,details_submitted:account.details_submitted===true,requirements_due_count:account.requirements?.currently_due?.length||0,location_id:row?.location_id||m.stripe_terminal_location_id||null,ready,reason};
+    try{currency=assertStripeAccountReady(m,account);await paymentAvailable('card',db);if(!enabled)throw fail(409,'openTILL PAY is disabled by Super Admin');if(mode!=='live')throw fail(409,'Stripe is in test mode');if(!process.env.STRIPE_CONNECT_WEBHOOK_SECRET)throw fail(409,'Stripe Connect webhook is not configured');ready=true;}catch(error){reason=error.message;}
+    const surcharge=await surchargePreference(db,m,mode,payReview(m,account,row?.location_id,mode));
+    return {...base,surcharge,configured:true,connected:true,account_id:account.id,environment:mode,currency,account_currency:account.default_currency||null,terminal_provider:terminalPreference?.provider||null,terminal_version:Number(terminalPreference?.version||0),online_provider:onlinePreference?.preferred_card_provider||null,online_version:Number(onlinePreference?.version||0),charges_enabled:account.charges_enabled===true,payouts_enabled:account.payouts_enabled===true,details_submitted:account.details_submitted===true,requirements_due_count:account.requirements?.currently_due?.length||0,location_id:row?.location_id||m.stripe_terminal_location_id||null,ready,reason};
+  }
+  async function setSurcharge(req){
+    const mid=stripeMerchantActor(req,{setup:true});
+    return transaction(db,async conn=>{
+      const m=await merchant(mid,conn,true);
+      let review=null;
+      if(req.body.enabled===true){
+        const {account,row}=await paymentReady(m,conn);
+        review=payReview(m,account,row?.location_id,environment());
+      }
+      return saveSurchargePreference(conn,req,m,environment(),review);
+    });
+  }
+
+  // The plan is created under the same locks as the reservation. A retry
+  // cannot switch from collect-only to automatic authorization.
+  async function planReader(conn,req,m,ready,id){
+    const review=payReview(m,ready.account,ready.row?.location_id,environment());
+    if(!review||!review.reader_ids.includes(req.body.reader_id))return;
+    const pref=await surchargePreference(conn,m,environment(),review,true);
+    if(pref.enabled)await put(conn,'StripeReaderPlan',{id,merchant_id:m.id,account_id:ready.account.id,
+      location_id:review.location_id,reader_id:req.body.reader_id,review:review.fingerprint,version:pref.version});
+  }
+
+  async function inspectReader(conn,order,attempt,plan,ready,lock=false){
+    const options={account:attempt.account_id,surchargePreview:true};
+    const [reader,payment]=await Promise.all([
+      api('terminal/readers/'+attempt.reader_id,options),
+      api('payment_intents/'+attempt.payment_intent_id+'?expand%5B%5D=payment_method',options),
+    ]);
+    if(reader.id!==attempt.reader_id || !stripeInternetReaderSupported(reader) ||
+      !payment.payment_method?.id || payment.status!=='requires_confirmation')
+      throw fail(409,'Waiting for the card reader. Check the payment before continuing.');
+    const m=await merchant(order.merchant_id,conn,lock);
+    const review=payReview(m,ready.account,ready.row?.location_id,environment());
+    const pref=await surchargePreference(conn,m,environment(),review,lock);
+    const quote=readerQuote({order,attempt,reader,payment,plan,review,pref});
+    return {quote,payment};
+  }
+
+  async function confirmReader(req){
+    const mid=stripeMerchantActor(req);
+    assertNoClientSurcharge(req.body);
+    if(req.body.accepted!==true||!/^[a-f0-9]{64}$/.test(req.body.quote_id||''))throw fail(400,'Confirm the displayed card total first.');
+    const reserved=await transaction(db,async conn=>{
+      const order=await target(req,'order',conn);
+      await staffProof(req,{merchantId:mid,stationId:order.station_record_id||order.station_id,db:conn});
+      const m=await merchant(mid,conn,true),ready=await paymentReady(m,conn);
+      const [[attempt]]=await conn.query("SELECT * FROM stripe_merchant_payments WHERE target_type='order' AND target_id=? FOR UPDATE",[order.id]);
+      if(!attempt || attempt.environment!==environment() || attempt.merchant_id!==mid ||
+        attempt.currency!==ready.currency || attempt.account_id!==ready.account.id ||
+        attempt.status!=='processing'||!attempt.payment_intent_id||!attempt.reader_id)
+        throw fail(409,'No matching reader payment is awaiting approval.');
+      const plan=await get(conn,'StripeReaderPlan',attempt.id,true);
+      if(!plan || plan.accepted || plan.location_id!==ready.row?.location_id)
+        throw fail(409,'Check the current payment before confirming again.');
+      const {quote,payment}=await inspectReader(conn,order,attempt,plan,ready,true);
+      if(quote.id!==req.body.quote_id)throw fail(409,'The quoted fee or total changed. Review the latest amount.');
+      const accepted={...plan,accepted:true,quote_id:quote.id,base_cents:quote.base_cents,fee_cents:quote.fee_cents,
+        total_cents:quote.total_cents,expires_at:quote.expires_at,method:cardFingerprint(payment.payment_method)};
+      let updated=payment;
+      if(quote.fee_cents){
+        // Keep Stripe's own network/funding validation ON. Never send an
+        // undisclosed increase or change the amount via a capture adjustment.
+        updated=await api('payment_intents/'+payment.id,{method:'POST',account:attempt.account_id,
+          surchargePreview:true,key:'opentill-amount-'+quote.id,params:{amount:String(quote.total_cents),
+            'amount_details[surcharge][amount]':String(quote.fee_cents),
+            'amount_details[surcharge][enforce_validation]':'enabled','expand[0]':'payment_method'}});
+        assertReaderIntent(updated,{...attempt,amount_cents:quote.total_cents});
+        if(updated.status!=='requires_confirmation'||updated.payment_method?.card_present?.funding!=='credit')
+          throw fail(409,'The card or reader changed. Cancel and start again.');
+      }
+      assertConfirmedSurcharge(updated,accepted);
+      if(Date.now()>=quote.expires_at)throw fail(409,'Card approval expired. Cancel the payment and try again.');
+      await put(conn,'StripeReaderPlan',accepted,true);
+      await conn.query("UPDATE stripe_merchant_payments SET amount_cents=?,status='confirming' WHERE id=?",[quote.total_cents,attempt.id]);
+      await put(conn,'Order',{...order,total:quote.total_cents/100,surcharge_amount:quote.fee_cents/100,
+        surcharge_label:quote.fee_cents?'Credit card surcharge':''},true);
+      await audit(conn,req,'stripe.reader.total.accepted','Order',order.id,{payment_id:attempt.id,quote_id:quote.id,
+        base_cents:quote.base_cents,fee_cents:quote.fee_cents,total_cents:quote.total_cents,review:plan.review});
+      return {attempt,quote};
+    });
+    const {attempt,quote}=reserved;
+    if(Date.now()>=quote.expires_at)throw fail(409,'Card approval expired. Cancel and start again.');
+    await api('terminal/readers/'+attempt.reader_id+'/confirm_payment_intent',{method:'POST',account:attempt.account_id,
+      surchargePreview:true,key:'opentill-confirm-'+quote.id,params:{payment_intent:attempt.payment_intent_id}});
+    return {success:true,paid:false,status:'processing',payment_id:attempt.id};
   }
   async function selectRouting(req){
     const mid=stripeMerchantActor(req,{setup:true});
@@ -185,14 +271,19 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
   async function preparePOS(req){
     const mid=stripeMerchantActor(req),key=req.body.checkout_key,input=req.body.order_data;
     if(typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key)||!input||typeof input!=='object')throw fail(400,'Valid checkout key and cart are required');
+    assertNoClientSurcharge(req.body);
     const id=req.body.order_id?recordId(req.body.order_id):'stripe-'+hash(mid+':'+key),requestHash=hash(JSON.stringify({station:req.body.station_id,input}));
     return transaction(db,async conn=>{
       const m=await merchant(mid,conn,true),{currency}=await paymentReady(m,conn);
       const staff=await staffProof(req,{merchantId:mid,stationId:req.body.station_id,db:conn});
       const prior=await get(conn,'Order',id,true);if(prior){
         if(prior.merchant_id!==mid)throw fail(403,'Order belongs to another merchant');
-        if(prior.stripe_request_hash){if(prior.stripe_request_hash!==requestHash)throw fail(409,'Cart changed; reconcile the existing checkout before preparing another');return {success:true,order:prior};}
-        if(!req.body.order_id||!['pending','preview','approval','ready_for_payment'].includes(prior.status)||!['','unpaid','pending'].includes(String(prior.payment_status||''))||prior.transaction_id||prior.paid_at||prior.stripe_merchant_payment_id||prior.stripe_payment?.id||prior.stripe_payment_intent_id||prior.stripe_checkout_session_id||prior.solana_payment_reference||String(prior.currency||'USD').toLowerCase()!==currency)throw fail(409,'Existing order must be an unpaid draft in this catalog currency');
+        if(prior.stripe_request_hash){assertStripeBase('order',prior);if(prior.stripe_request_hash!==requestHash)throw fail(409,'Cart changed; reconcile the existing checkout before preparing another');return {success:true,order:prior};}
+        const displayCard=prior.status==='payment_in_progress' && prior.station_record_id && prior.payment_status==='unpaid' &&
+          (prior.customer_approved===true||prior.items?.every(i=>i.tippable===false)) &&
+          prior.payment_method==='card' && !prior.payment_provider && !prior.payment_details?.pending &&
+          !prior.north_reference && !prior.wallet_checkout_session_id && !prior.mobile_stripe_session_id;
+        if(!req.body.order_id||(!displayCard&&!['pending','preview','approval','ready_for_payment'].includes(prior.status))||!['','unpaid','pending'].includes(String(prior.payment_status||''))||prior.transaction_id||prior.paid_at||prior.stripe_merchant_payment_id||prior.stripe_payment?.id||prior.stripe_payment_intent_id||prior.stripe_checkout_session_id||prior.solana_payment_reference||String(prior.currency||'USD').toLowerCase()!==currency)throw fail(409,'Existing order must be an unpaid draft in this catalog currency');
         const overlap={kind:'order',id:prior.id,merchantId:mid};await assertNoActivePayPalPayment(overlap,conn);await assertNoActiveMoonPayCommercePayment(overlap,conn);
         const [[north]]=await conn.query("SELECT id FROM north_payment_attempts WHERE target_key=? AND state IN ('creating','open','uncertain','approved','declined') LIMIT 1",['order:'+prior.id]);if(north)throw fail(409,'Reconcile the existing North checkout first');
       }
@@ -202,8 +293,19 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
       const products=(await list(conn,'Product')).filter(item=>item.merchant_id===mid&&(!item.location_id||item.location_id===station.location_id));
       const groups=(await list(conn,'ModifierGroup')).filter(item=>item.merchant_id===mid);
       const quote=pricePayPalPOS({...input,merchant_id:mid},products,m.settings||{},staff.canApplyDiscounts===true,{modifierGroups:groups,allowOpenItems:staff.canOpenItems===true&&station.allow_open_items===true});
-      if(Number(input.surcharge_amount||0)!==0)throw fail(409,'Stripe restoration uses catalog totals without automatic surcharge fees');
-      const order=await put(conn,'Order',{...prior,...quote,id,merchant_id:mid,currency:currency.toUpperCase(),station_id:station.station_id||station.id,station_record_id:station.id,location_id:station.location_id||null,order_number:prior?.order_number||'OT-'+Date.now(),status:'ready_for_payment',payment_status:'unpaid',payment_method:'card',stripe_request_hash:requestHash,stripe_pricing_verified:true,created_by:prior?.created_by||req.user.id},!!prior);
+      assertNoClientSurcharge(quote);
+      if(prior&&prior.status!=='payment_in_progress'&&prior.surcharge_amount!=null&&Number(prior.surcharge_amount)!==0)
+        throw fail(409,'Remove the previous card fee before preparing this order.');
+      if(prior?.status==='payment_in_progress'){
+        assertNoClientSurcharge(prior);
+        if(!Array.isArray(prior.items)||prior.items.length!==quote.items.length||
+          prior.items.some((item,i)=>item.product_id!==quote.items[i].product_id||
+            Number(item.quantity)!==quote.items[i].quantity||
+            Math.round(Number(item.item_total)*100)!==Math.round(quote.items[i].item_total*100))||
+          ['subtotal','tax_amount','discount_amount','tip_amount','total'].some(k=>Number(prior[k]??0)!==quote[k]))
+          throw fail(409,'The display order changed. Review the cart with the customer again.');
+      }
+      const order=await put(conn,'Order',{...prior,...quote,surcharge_label:'',surcharge_amount:0,id,merchant_id:mid,currency:currency.toUpperCase(),station_id:station.station_id||station.id,station_record_id:station.id,location_id:station.location_id||null,order_number:prior?.order_number||'OT-'+Date.now(),status:'ready_for_payment',payment_status:'unpaid',payment_method:'card',stripe_request_hash:requestHash,stripe_pricing_verified:true,created_by:prior?.created_by||req.user.id},!!prior);
       await audit(conn,req,'stripe.pos.prepared','Order',id,{amount:quote.total,currency});return {success:true,order};
     });
   }
@@ -219,10 +321,11 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
     return value;
   }
   async function createAttempt(req,type){
+    assertNoClientSurcharge(req.body);
     return transaction(db,async conn=>{
       const value=await target(req,type,conn),m=await merchant(value.merchant_id,conn,true),ready=await paymentReady(m,conn);
       const [[old]]=await conn.query('SELECT * FROM stripe_merchant_payments WHERE target_type=? AND target_id=? FOR UPDATE',[type,value.id]);
-      if(old){if(old.merchant_id!==m.id||old.account_id!==ready.account.id||old.environment!==environment()||old.currency!==ready.currency||Number(old.amount_cents)!==stripeAmount(type==='invoice'?value.amount:value.total))throw fail(409,'Existing Stripe checkout details changed; reconcile the original payment');return old;}
+      if(old){if(['paid','cancelled','confirming'].includes(old.status)||['cancelled','void','paid','refunded','completed'].includes(value.status)||value.payment_status==='paid'||old.id!==value.stripe_merchant_payment_id)throw fail(409,'Check the existing payment before trying again.');assertStripeBase(type,value);if(old.merchant_id!==m.id||old.account_id!==ready.account.id||old.environment!==environment()||old.currency!==ready.currency||Number(old.amount_cents)!==stripeAmount(type==='invoice'?value.amount:value.total))throw fail(409,'Existing Stripe checkout details changed; reconcile the original payment');return old;}
       const [[preference]]=await conn.query(type==='order'?'SELECT provider FROM card_terminal_preferences WHERE merchant_id=?':'SELECT preferred_card_provider FROM moonpay_commerce_configs WHERE merchant_id=?',[m.id]);
       const selected=type==='order'?preference?.provider:preference?.preferred_card_provider;
       if(selected&&selected!=='stripe')throw fail(409,'Another payment provider is selected. The merchant owner must select Stripe in payment settings first');
@@ -235,19 +338,20 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
       if(north||value.solana_payment_reference)throw fail(409,'Reconcile the existing payment request before starting Stripe');
       if(type==='invoice'){const [recurring]=await conn.query('SELECT invoice_id FROM north_recurring_agreements WHERE invoice_id=? LIMIT 1',[value.id]);if(recurring.length)throw fail(409,'This invoice already has an automatic billing arrangement');}
       const currency=String(value.currency||'USD').toLowerCase();if(currency!==ready.currency)throw fail(409,'Payment currency differs from the merchant’s Stripe currency; historical records without a currency remain USD');
-      const amount=stripeAmount(type==='invoice'?value.amount:value.total),id=hash(environment()+':'+type+':'+value.id),requestHash=hash([m.id,ready.account.id,currency,amount].join(':'));
+      const amount=assertStripeBase(type,value),id=hash(environment()+':'+type+':'+value.id),requestHash=hash([m.id,ready.account.id,currency,amount].join(':'));
       await conn.query('INSERT INTO stripe_merchant_payments(id,merchant_id,target_type,target_id,account_id,environment,currency,amount_cents,request_hash) VALUES(?,?,?,?,?,?,?,?,?)',[id,m.id,type,value.id,ready.account.id,environment(),currency,amount,requestHash]);
+      if(type==='order')await planReader(conn,req,m,ready,id);
       // Reserve the target before contacting Stripe, so another provider cannot
       // start while a Stripe API response is delayed or the process restarts.
       await put(conn,entities[type],{...value,payment_provider:'stripe',stripe_merchant_payment_id:id},true);
       return {id,merchant_id:m.id,target_type:type,target_id:value.id,account_id:ready.account.id,environment:environment(),currency,amount_cents:amount,request_hash:requestHash,status:'prepared',created_at:new Date()};
     });
   }
-  async function intent(attempt){
-    if(attempt.payment_intent_id)return api('payment_intents/'+attempt.payment_intent_id,{account:attempt.account_id});
+  async function intent(attempt,surchargePreview=false){
+    if(attempt.payment_intent_id)return api('payment_intents/'+attempt.payment_intent_id,{account:attempt.account_id,surchargePreview});
     if(!Number.isFinite(new Date(attempt.created_at).getTime())||Date.now()-new Date(attempt.created_at).getTime()>23*60*60*1000)throw fail(409,'This unconfirmed Stripe request requires reconciliation before another provider request');
-    const payment=await api('payment_intents',{method:'POST',account:attempt.account_id,key:'opentill-merchant-intent-'+attempt.id,params:{amount:String(attempt.amount_cents),currency:attempt.currency,'payment_method_types[0]':'card_present',capture_method:'automatic','metadata[opentill_payment_id]':attempt.id,'metadata[merchant_id]':attempt.merchant_id,'metadata[target_id]':attempt.target_id}});
-    if(!/^pi_[A-Za-z0-9]+$/.test(payment.id||''))throw fail(502,'Stripe did not return a payment reference');
+    const payment=await api('payment_intents',{method:'POST',surchargePreview,account:attempt.account_id,key:'opentill-merchant-intent-'+attempt.id,params:{...(surchargePreview?{'amount_details[surcharge][enforce_validation]':'enabled'}:{}),amount:String(attempt.amount_cents),currency:attempt.currency,'payment_method_types[0]':'card_present',capture_method:'automatic','metadata[opentill_payment_id]':attempt.id,'metadata[merchant_id]':attempt.merchant_id,'metadata[target_id]':attempt.target_id}});
+    assertReaderIntent(payment,attempt);
     await db.query('UPDATE stripe_merchant_payments SET payment_intent_id=? WHERE id=? AND (payment_intent_id IS NULL OR payment_intent_id=?)',[payment.id,attempt.id,payment.id]);
     return payment;
   }
@@ -262,17 +366,26 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
     if(!stripeInternetReaderSupported(reader))throw fail(409,'Use a supported openTILL PAY internet reader: WisePOS E, S700, S710 or T600');
     if(!location||reader.location!==location||reader.status!=='online')throw fail(409,'Reader must be online at this merchant’s configured location');
     if(attempt.reader_id&&attempt.reader_id!==readerId)throw fail(409,'This payment is already assigned to another reader');
-    const payment=await intent(attempt);
+    const plan=await get(db,'StripeReaderPlan',attempt.id);
+    if(plan&&(plan.accepted||plan.reader_id!==readerId||plan.location_id!==location))throw fail(409,'Check the original reader payment before retrying.');
+    const payment=await intent(attempt,!!plan);
+    assertReaderIntent(payment,attempt);
+    if((payment.amount_details?.surcharge?.amount??0)!==0)throw fail(409,'Unexpected card fee. Cancel the reader payment and retry.');
     if(payment.status==='succeeded')return verify(attempt.id);
     if(!['requires_payment_method','requires_confirmation'].includes(payment.status))return {success:true,payment_id:attempt.id,status:payment.status,paid:false};
     if(reader.action?.status==='in_progress'){
+      if(plan&&reader.action.type==='collect_payment_method'&&reader.action.collect_payment_method?.payment_intent===payment.id)return {success:true,payment_id:attempt.id,status:'collecting',paid:false};
       if(reader.action.type!=='process_payment_intent'||reader.action.process_payment_intent?.payment_intent!==payment.id)throw fail(409,'This reader is busy with another payment');
       return {success:true,payment_id:attempt.id,status:'processing',paid:false};
     }
     const retry=reader.action?.status==='failed'&&reader.action.type==='process_payment_intent'&&reader.action.process_payment_intent?.payment_intent===payment.id;
-    const generation=await transaction(db,async conn=>{const [[current]]=await conn.query('SELECT * FROM stripe_merchant_payments WHERE id=? FOR UPDATE',[attempt.id]);if(current.reader_id&&current.reader_id!==readerId)throw fail(409,'This payment is already assigned to another reader');if(Number(current.reader_attempt||0)!==Number(attempt.reader_attempt||0))return null;const generation=Number(current.reader_attempt||0)+(retry?1:0);await conn.query('UPDATE stripe_merchant_payments SET reader_id=?,status=?,reader_attempt=? WHERE id=?',[readerId,'processing',generation,attempt.id]);return generation;});
+    const generation=await transaction(db,async conn=>{const [[current]]=await conn.query('SELECT * FROM stripe_merchant_payments WHERE id=? FOR UPDATE',[attempt.id]);if(!current||!['prepared','processing'].includes(current.status)||current.payment_intent_id!==payment.id||Number(current.amount_cents)!==payment.amount)throw fail(409,'The payment changed. Check status before retrying.');if(current.reader_id&&current.reader_id!==readerId)throw fail(409,'This payment is already assigned to another reader');if(Number(current.reader_attempt||0)!==Number(attempt.reader_attempt||0))return null;const generation=Number(current.reader_attempt||0)+(retry?1:0);await conn.query('UPDATE stripe_merchant_payments SET reader_id=?,status=?,reader_attempt=? WHERE id=?',[readerId,'processing',generation,attempt.id]);return generation;});
     if(generation===null)return {success:true,payment_id:attempt.id,status:'processing',paid:false};
-    await api('terminal/readers/'+readerId+'/process_payment_intent',{method:'POST',account:account.id,key:'opentill-terminal-'+attempt.id+'-'+generation,params:{payment_intent:payment.id}});
+    if(plan){
+      await api('terminal/readers/'+readerId+'/collect_payment_method',{method:'POST',account:account.id,
+        surchargePreview:true,key:'opentill-collect-'+attempt.id+'-'+generation,
+        params:{payment_intent:payment.id,'collect_config[enable_customer_cancellation]':'true','collect_config[skip_tipping]':'true'}});
+    }else await api('terminal/readers/'+readerId+'/process_payment_intent',{method:'POST',account:account.id,key:'opentill-terminal-'+attempt.id+'-'+generation,params:{payment_intent:payment.id}});
     await audit(db,req,'stripe.terminal.started','Order',attempt.target_id,{payment_id:attempt.id,reader_id:readerId});
     return {success:true,payment_id:attempt.id,status:'processing',paid:false};
   }
@@ -282,18 +395,31 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
     const attempt=await transaction(db,async conn=>{
       const current=await get(conn,'Order',value.id,true);
       const [[saved]]=await conn.query("SELECT * FROM stripe_merchant_payments WHERE target_type='order' AND target_id=? FOR UPDATE",[value.id]);
-      if(saved){if(saved.merchant_id!==mid)throw fail(403,'Payment merchant mismatch');return saved;}
+      if(saved){
+        if(saved.merchant_id!==mid||current.merchant_id!==mid||saved.id!==current.stripe_merchant_payment_id)throw fail(403,'Payment merchant mismatch');
+        if(saved.status==='cancelled')return null;
+        // The reader is dispatched only after the PaymentIntent ID is stored
+        // and the locked generation check above has succeeded.
+        if(!saved.payment_intent_id&&!saved.reader_id&&saved.status==='prepared'&&current.payment_status==='unpaid'){
+          await conn.query("UPDATE stripe_merchant_payments SET status='cancelled' WHERE id=? AND status<>'paid'",[saved.id]);
+          await put(conn,'Order',{...current,status:'cancelled'},true);
+          await audit(conn,req,'stripe.pos.cancelled','Order',value.id,{before_dispatch:true});
+          return null;
+        }
+        return saved;
+      }
       if(current.merchant_id!==mid||current.stripe_pricing_verified!==true||current.status!=='ready_for_payment'||current.payment_status!=='unpaid'||current.stripe_merchant_payment_id)throw fail(409,'Check the payment status before cancellation');
       const overlap={kind:'order',id:value.id,merchantId:mid};await assertNoActivePayPalPayment(overlap,conn);await assertNoActiveMoonPayCommercePayment(overlap,conn);
       if(current.payment_provider&&current.payment_provider!=='stripe'||current.transaction_id||current.solana_payment_reference||current.north_reference)throw fail(409,'Reconcile the existing payment first');
       await put(conn,'Order',{...current,status:'cancelled'},true);await audit(conn,req,'stripe.pos.cancelled','Order',value.id);return null;
     });
     if(!attempt)return {success:true,status:'cancelled',paid:false};
-    let payment=await intent(attempt);const paymentId=payment.id;
+    const plan=await get(db,'StripeReaderPlan',attempt.id);
+    let payment=await intent(attempt,!!plan);const paymentId=payment.id;
     if(payment.status==='succeeded')return verify(attempt.id);
     if(payment.status!=='canceled'){
       if(attempt.reader_id){const reader=await api('terminal/readers/'+attempt.reader_id,{account:attempt.account_id});if(reader.action?.status==='in_progress'){
-        if(reader.action.type!=='process_payment_intent'||reader.action.process_payment_intent?.payment_intent!==paymentId)throw fail(409,'The reader is processing a different payment; reconcile this order without cancelling that reader action');
+        if(!['process_payment_intent','collect_payment_method','confirm_payment_intent'].includes(reader.action.type)||reader.action[reader.action.type]?.payment_intent!==paymentId)throw fail(409,'The reader is processing a different payment; reconcile this order without cancelling that reader action');
         await api('terminal/readers/'+attempt.reader_id+'/cancel_action',{method:'POST',account:attempt.account_id,key:'opentill-cancel-reader-'+attempt.id});
       }}
       payment=await api('payment_intents/'+paymentId+'/cancel',{method:'POST',account:attempt.account_id,key:'opentill-cancel-intent-'+attempt.id});
@@ -309,13 +435,17 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
     if(!paymentId&&event?.type==='payment_intent.succeeded'&&/^pi_[A-Za-z0-9]+$/.test(event.data?.object?.id||''))paymentId=event.data.object.id;
     if(!paymentId&&attempt.checkout_session_id){const session=await api('checkout/sessions/'+attempt.checkout_session_id,{account:attempt.account_id});if(session.metadata?.opentill_payment_id!==id||session.amount_total!==Number(attempt.amount_cents)||session.currency!==attempt.currency)throw fail(409,'Stripe checkout reference mismatch');if(session.payment_status!=='paid')return {success:true,status:'pending',paid:false};paymentId=session.payment_intent;await db.query('UPDATE stripe_merchant_payments SET payment_intent_id=? WHERE id=? AND payment_intent_id IS NULL',[paymentId,id]);}
     if(!paymentId)return {success:true,status:attempt.status,paid:false};
-    const payment=await api('payment_intents/'+paymentId,{account:attempt.account_id});
+    const plan=attempt.target_type==='order'?await get(db,'StripeReaderPlan',attempt.id):null;
+    const payment=await api('payment_intents/'+paymentId,{account:attempt.account_id,surchargePreview:!!plan});
     if(payment.status!=='succeeded')return {success:true,status:payment.status,paid:false};
+    if(plan)assertConfirmedSurcharge(payment,plan);
+    else if((payment.amount_details?.surcharge?.amount??0)!==0)throw fail(409,'Unexpected card fee requires reconciliation.');
     assertStripePaymentReceipt(payment,{...attempt,payment_intent_id:paymentId});
     return transaction(db,async conn=>{
       const value=await get(conn,entities[attempt.target_type],attempt.target_id,true);
       const [[locked]]=await conn.query('SELECT * FROM stripe_merchant_payments WHERE id=? FOR UPDATE',[id]);
       if(!value||value.merchant_id!==locked.merchant_id||value.stripe_merchant_payment_id!==id||stripeAmount(locked.target_type==='invoice'?value.amount:value.total)!==Number(locked.amount_cents)||String(value.currency||locked.currency).toLowerCase()!==locked.currency||['cancelled','canceled','void','refunded'].includes(value.status)||value.payment_status==='refunded')throw fail(409,'Payment target changed; merchant reconciliation is required');
+      if(plan && (Number(value.surcharge_amount||0)!==plan.fee_cents/100 || plan.total_cents!==Number(locked.amount_cents)))throw fail(409,'Review the surcharge before recording this payment.');
       if(locked.status!=='paid'){
         if(value.payment_status==='paid')throw fail(409,'Another payment already settled this target');
         await put(conn,entities[locked.target_type],{...value,status:locked.target_type==='invoice'?'paid':locked.target_type==='online_order'?'confirmed':'completed',payment_status:'paid',payment_method:'card',payment_provider:'stripe',transaction_id:paymentId,stripe_payment_intent_id:paymentId,stripe_payment:{id:paymentId,account:locked.account_id,amount:Number(locked.amount_cents),currency:locked.currency,status:'succeeded'},payment_details:{provider:'stripe',payment_intent_id:paymentId},paid_at:new Date().toISOString()},true);
@@ -326,7 +456,19 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
       return {success:true,status:'paid',paid:true,order_id:locked.target_id,payment_id:id};
     });
   }
-  async function paymentStatus(req,type){const value=await target(req,type),[[attempt]]=await db.query('SELECT * FROM stripe_merchant_payments WHERE target_type=? AND target_id=?',[type,value.id]);const result=attempt?await verify(attempt.id):{success:true,status:'not_started',paid:false};let retry=false;if(type==='order'&&!result.paid&&attempt?.reader_id&&result.status==='requires_payment_method'){const reader=await api('terminal/readers/'+attempt.reader_id,{account:attempt.account_id});retry=reader.action?.status==='failed'&&reader.action.type==='process_payment_intent'&&reader.action.process_payment_intent?.payment_intent===attempt.payment_intent_id;}return {...result,...(type==='order'?{order:await get(db,'Order',value.id),reader_id:attempt?.reader_id||null,retry_available:retry}:{})};}
+  async function paymentStatus(req,type){const value=await target(req,type),[[attempt]]=await db.query('SELECT * FROM stripe_merchant_payments WHERE target_type=? AND target_id=?',[type,value.id]);const result=attempt?await verify(attempt.id):{success:true,status:'not_started',paid:false};let retry=false;
+    if(type==='order'&&!result.paid&&attempt?.reader_id&&result.status==='requires_confirmation'){
+      const plan=await get(db,'StripeReaderPlan',attempt.id);
+      if(plan&&!plan.accepted){
+        const m=await merchant(value.merchant_id),ready=await paymentReady(m);
+        const {quote}=await inspectReader(db,value,attempt,plan,ready);
+        return {...result,order:value,reader_id:attempt.reader_id,quote,remaining_ms:Math.max(0,quote.expires_at-Date.now())};
+      }
+    }
+    if(type==='order'&&!result.paid&&attempt?.reader_id&&result.status==='requires_payment_method'){const reader=await api('terminal/readers/'+attempt.reader_id,{account:attempt.account_id});if(reader.action?.status==='failed'&&['collect_payment_method','confirm_payment_intent'].includes(reader.action.type)
+      &&reader.action[reader.action.type]?.payment_intent===attempt.payment_intent_id)
+        throw fail(409,'Reader did not approve this card. Cancel this payment before starting another.');
+      retry=reader.action?.status==='failed'&&reader.action.type==='process_payment_intent'&&reader.action.process_payment_intent?.payment_intent===attempt.payment_intent_id;}return {...result,...(type==='order'?{order:await get(db,'Order',value.id),reader_id:attempt?.reader_id||null,retry_available:retry}:{})};}
   async function hostedCheckout(req,type){
     if(!['invoice','online_order'].includes(type))throw fail(409,'POS payments require a physical Terminal reader');
     const attempt=await createAttempt(req,type);if(attempt.checkout_url){
@@ -345,6 +487,7 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
   }
   async function prepareOnline(req){
     const input=req.body.order_data,key=req.body.checkout_key;if(!input||typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))throw fail(400,'Valid cart and checkout key required');
+    assertNoClientSurcharge(req.body);
     const {order_number:_ignoredOrderNumber,...stableInput}=input;
     const mid=recordId(input.merchant_id),access=hash(key),id='stripe-online-'+hash(mid+':'+key),requestHash=hash(JSON.stringify(stableInput));
     return transaction(db,async conn=>{
@@ -361,5 +504,5 @@ export function createStripeMerchantService({db=pool,api=merchantStripeRequest,e
       await put(conn,'StripeOnlineAccess',{id:access,order_id:id,merchant_id:mid,request_hash:requestHash});return {success:true,order};
     });
   }
-  return {status,publicStatus,selectRouting,confirmCurrency,onboarding,dashboard,readers,location,registerReader,preparePOS,startTerminal,cancelTerminal,paymentStatus,hostedCheckout,prepareOnline,verify};
+  return {status,publicStatus,setSurcharge,confirmReader,selectRouting,confirmCurrency,onboarding,dashboard,readers,location,registerReader,preparePOS,startTerminal,cancelTerminal,paymentStatus,hostedCheckout,prepareOnline,verify};
 }

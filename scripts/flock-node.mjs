@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// openTILL Flock 1.1.1 · Node.js 22+ · no dependencies or inbound ports.
+// openTILL Flock 1.2.0 · Node.js 22+ · no dependencies or inbound ports.
 // Run "node flock-node.mjs enroll" once, then "node flock-node.mjs" as the same user.
+// Add --node node3 (using your assigned name) to every command for a separate identity.
 // The runner reports its own usage. Add --host-stats to include aggregate
 // host CPU, RAM and the volume containing the private identity directory.
 import {createHash} from 'node:crypto';
@@ -10,7 +11,7 @@ import {isAbsolute, join} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const API = 'https://main.opentill.io/api/flock/agent/';
 const MAX_BODY = 240 * 1024;
 const credential = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
@@ -232,25 +233,50 @@ function privatePath(info, directory) {
   return process.platform === 'win32' || (info.uid === process.getuid() && !(info.mode & 0o077));
 }
 
-export async function nodeIdentity(enroll, {home = homedir(), files = fs, fetchImpl = fetch, prompt = readCode, replace = false} = {}) {
+function checkedProfile(value) {
+  if (typeof value !== 'string' || !/^node(?:[2-9]|1[0-9]|20)$/.test(value))
+    throw new OperatorMessage('Use your assigned name after --node, for example --node node3.');
+  return value;
+}
+
+export function agentOptions(args) {
+  const parts = [...args];
+  const index = parts.indexOf('--node');
+  const profile = index < 0 ? null : checkedProfile(parts.splice(index, 2)[1]);
+  if (parts.length > 1 || (parts.length && !['enroll', 'reenroll', '--host-stats'].includes(parts[0]))) {
+    throw new OperatorMessage('Usage: node flock-node.mjs [enroll | reenroll | --host-stats] [--node node3]. Never put the enrollment code on the command line.');
+  }
+  return {command: parts[0], profile};
+}
+
+export async function nodeIdentity(enroll, {home = homedir(), files = fs, fetchImpl = fetch, prompt = readCode, replace = false, profile = null} = {}) {
   if (!isAbsolute(home)) throw new OperatorMessage('Run as a user with a private home directory.');
-  const dir = join(home, '.opentill-flock');
+  const expected = profile === null ? null : checkedProfile(profile) + '.opentill.io';
+  const suffix = expected ? ' --node ' + profile : '';
+  const root = join(home, '.opentill-flock');
+  const dir = expected ? join(root, profile) : root;
   const file = join(dir, 'identity.json');
-  if (enroll) await files.mkdir(dir, {mode: 0o700, recursive: true});
-  const info = await files.lstat(dir).catch(() => null);
-  if (!info || !privatePath(info, true)) {
-    throw new OperatorMessage('Check access to ~/.opentill-flock and run node flock-node.mjs enroll as this user.');
+  // Validate the parent before creating a profile beneath it.
+  for (const folder of expected ? [root, dir] : [root]) {
+    if (enroll) await files.mkdir(folder, {mode: 0o700, recursive: true});
+    const info = await files.lstat(folder).catch(() => null);
+    if (!info || !privatePath(info, true)) {
+      throw new OperatorMessage('Check access to ~/.opentill-flock and run node flock-node.mjs enroll' + suffix + ' as this user.');
+    }
   }
   const existing = await files.lstat(file).catch(error => {
     if (error.code === 'ENOENT') return null;
     throw new OperatorMessage('Cannot inspect the private identity file. Check the folder permissions.');
   });
-  const alreadyEnrolled = 'An identity already exists. Start the existing node with node flock-node.mjs. If you generated a new code for this same node, stop the agent and run node flock-node.mjs reenroll.';
+  const alreadyEnrolled = 'An identity already exists. Start the existing node with node flock-node.mjs' + suffix + '. If you generated a new code for this same node, stop the agent and run node flock-node.mjs reenroll' + suffix + '.';
   if (enroll && !replace && existing) throw new OperatorMessage(alreadyEnrolled);
-  if ((!enroll || replace) && !existing) throw new OperatorMessage('No identity found for this user. For a first installation run node flock-node.mjs enroll.');
+  if ((!enroll || replace) && !existing) throw new OperatorMessage('No identity found for this user. For a first installation run node flock-node.mjs enroll' + suffix + '.');
   async function readIdentity(stat) {
     if (stat && privatePath(stat, false) && stat.size <= 2048) {
-      try { return identity(JSON.parse(await files.readFile(file, 'utf8'))); } catch { /* Never echo private file contents. */ }
+      try {
+        const config = identity(JSON.parse(await files.readFile(file, 'utf8')));
+        if (!expected || config.hostname === expected) return config;
+      } catch { /* Never echo private file contents. */ }
     }
     throw new OperatorMessage('Check your private identity file and permissions.');
   }
@@ -268,11 +294,13 @@ export async function nodeIdentity(enroll, {home = homedir(), files = fs, fetchI
   });
   let saved = false, closed = false;
   try {
-    const result = await post(fetchImpl, previous ? {code, replace_hostname:previous.hostname} : {code});
+    // The server checks the hostname before consuming the single-use code.
+    const boundHost = expected || previous?.hostname;
+    const result = await post(fetchImpl, boundHost ? {code, replace_hostname:boundHost} : {code});
     if (result.status === 403) throw new OperatorMessage('Enrollment failed. Check that the code is unused, less than 10 minutes old and for this node.');
     if (result.status !== 200) throw new Error();
     const config = identity(result.data);
-    if (previous && config.hostname !== previous.hostname) throw new Error();
+    if (boundHost && config.hostname !== boundHost) throw new Error();
     await handle.writeFile(JSON.stringify(config) + '\n');
     await handle.sync();
     await handle.close();
@@ -296,18 +324,17 @@ export async function nodeIdentity(enroll, {home = homedir(), files = fs, fetchI
 async function main(args) {
   if (Number(process.versions.node.split('.')[0]) < 22) throw new OperatorMessage('Install Node.js 22 or later.');
   if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') throw new OperatorMessage('Enable TLS certificate verification first.');
-  if (args.length > 1 || (args.length && !['enroll', 'reenroll', '--host-stats'].includes(args[0]))) {
-    throw new OperatorMessage('Usage: node flock-node.mjs [enroll | reenroll | --host-stats]. Never put the enrollment code on the command line.');
-  }
-  if (args[0] === 'enroll' || args[0] === 'reenroll') {
-    const config = await nodeIdentity(true, {replace:args[0] === 'reenroll', prompt: async hostname => {
+  const {command, profile} = agentOptions(args);
+  if (command === 'enroll' || command === 'reenroll') {
+    const config = await nodeIdentity(true, {profile, replace:command === 'reenroll', prompt: async hostname => {
+      if (!hostname && profile) process.stderr.write('Enrolling ' + profile + '.opentill.io only.\n');
       if (hostname) process.stderr.write('Replacing the enrollment for ' + hostname + ' only. Stop the old agent first.\n');
       process.stderr.write('Paste the one-time enrollment code and press Enter (hidden): ');
       try { return await readCode(); } finally { process.stderr.write('\n'); }
     }});
-    console.log(`Enrolled ${config.hostname}. Start with node flock-node.mjs as this user.`);
+    console.log(`Enrolled ${config.hostname}. Start with node flock-node.mjs${profile ? ' --node ' + profile : ''} as this user.`);
   } else {
-    await runNode(await nodeIdentity(false), {hostStats: args[0] === '--host-stats'});
+    await runNode(await nodeIdentity(false, {profile}), {hostStats: command === '--host-stats'});
   }
 }
 

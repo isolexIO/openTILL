@@ -56,3 +56,7 @@ This inventory supplements the main application dependency notes above. A runtim
 The review-only Social Scheduler payload and manufacturer product photographs are not granted to recipients by this publication. The technical provenance of a photograph is not a redistribution license. See [publication exclusions](docs/PUBLICATION.md#excluded-components-and-effects).
 
 Names, logos and trademarks of payment processors, wallet providers, device manufacturers and other suppliers remain their respective owners' property. References identify integrations or compatibility requirements; they do not grant branding rights or imply endorsement.
+
+## Country flags
+
+The header uses artwork from [flag-icons 7.9.0](https://github.com/lipis/flag-icons) by Panayiotis Lipiridis. The bundled sprite is in [src/assets/country-flags.png](src/assets/country-flags.png). Retain the [MIT copyright and license notice](public/flag-icons-LICENSE.txt) with the artwork.

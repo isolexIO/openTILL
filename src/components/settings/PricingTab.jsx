@@ -4,18 +4,38 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Info, Zap } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { buildPricing, FUNDING } from '@/lib/pricing';
 
-export default function PricingTab({ settings, onSave }) {
+export default function PricingTab({ settings, onSave, stripeSetupAvailable = false, northAvailable = false }) {
+  return (
+    <div className="space-y-6">
+      {stripeSetupAvailable && (
+        <Card className="border-violet-200 dark:border-violet-800">
+          <CardHeader>
+            <CardTitle>openTILL PAY</CardTitle>
+            <CardDescription>
+              The merchant owner can review eligibility and set a separate credit card surcharge limit for in-person payments. Other pricing settings have no effect on this limit.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <a href="/Settings?tab=stripe" className="font-semibold text-violet-700 underline underline-offset-4 dark:text-violet-300">Manage openTILL PAY surcharges</a>
+          </CardContent>
+        </Card>
+      )}
+      {!northAvailable && !stripeSetupAvailable && <p role="status">No card pricing settings are available for this merchant.</p>}
+      {northAvailable && <NorthPricing settings={settings} onSave={onSave} />}
+    </div>
+  );
+}
+
+function NorthPricing({ settings, onSave }) {
   const [pricingSettings, setPricingSettings] = useState({
     enable_dual_pricing: settings?.pricing_and_surcharge?.enable_dual_pricing || false,
-    cc_surcharge_percent: settings?.pricing_and_surcharge?.cc_surcharge_percent || 3.5,
+    cc_surcharge_percent: settings?.pricing_and_surcharge?.cc_surcharge_percent ?? 0,
     flat_fee_amount: settings?.pricing_and_surcharge?.flat_fee_amount || 0,
     apply_flat_fee_to_all: settings?.pricing_and_surcharge?.apply_flat_fee_to_all || false,
-    show_dual_prices: settings?.pricing_and_surcharge?.show_dual_prices || true,
+    show_dual_prices: settings?.pricing_and_surcharge?.show_dual_prices ?? true,
     region: settings?.pricing_and_surcharge?.region || 'US',
     pricing_mode: settings?.pricing_and_surcharge?.pricing_mode || 'surcharge',
     sync_with_payments: settings?.pricing_and_surcharge?.sync_with_payments ?? true,
@@ -23,131 +43,53 @@ export default function PricingTab({ settings, onSave }) {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleToggleDualPricing = (enabled) => {
-    setPricingSettings({ ...pricingSettings, enable_dual_pricing: enabled });
-  };
+  function savedRate(key, prefix, suffix) {
+    const value = settings?.payment_gateways?.north?.[key];
+    return value != null && value !== '' && Number.isFinite(Number(value)) ? prefix + Number(value).toFixed(2) + suffix : 'Not set';
+  }
+  const maxPercent = pricingSettings.region === 'US' ? 3 : pricingSettings.region === 'CA' ? 2.4 : 10;
+  const rate = Number(pricingSettings.cc_surcharge_percent);
+  const rateValid = pricingSettings.cc_surcharge_percent !== '' && Number.isFinite(rate) && rate >= 0 && rate <= maxPercent;
+  const invalidCustomRate = pricingSettings.enable_dual_pricing && !pricingSettings.sync_with_payments && !rateValid;
 
   const handleSave = async () => {
+    if (invalidCustomRate) return;
     setIsSaving(true);
     try {
-      // Enforce regional caps
-      let finalPercent = parseFloat(pricingSettings.cc_surcharge_percent);
-      if (pricingSettings.region === 'US' && finalPercent > 4.0) {
-        finalPercent = 4.0;
-      } else if (pricingSettings.region === 'CA' && finalPercent > 2.4) {
-        finalPercent = 2.4;
-      }
-
-      const updatedSettings = {
+      await onSave({
         ...settings,
         pricing_and_surcharge: {
+          ...settings?.pricing_and_surcharge,
           ...pricingSettings,
-          sync_with_payments: pricingSettings.sync_with_payments,
-          cc_surcharge_percent: finalPercent
+          cc_surcharge_percent: rateValid ? rate : 0
         }
-      };
-
-      await onSave(updatedSettings);
-      alert('Pricing settings saved successfully!');
+      });
     } catch (error) {
-      console.error('Error saving pricing settings:', error);
-      alert('Failed to save pricing settings: ' + error.message);
+      alert('Could not save pricing settings. ' + error.message);
     } finally {
       setIsSaving(false);
     }
   };
 
-  const getMaxPercent = () => {
-    if (pricingSettings.region === 'US') return 4.0;
-    if (pricingSettings.region === 'CA') return 2.4;
-    return 10.0; // Other regions
-  };
-
-  const getRegionalInfo = () => {
-    if (pricingSettings.region === 'US') {
-      return 'U.S. law caps credit card surcharges at 4%. This is enforced automatically.';
-    }
-    if (pricingSettings.region === 'CA') {
-      return 'Canadian law caps credit card surcharges at 2.4%. This is enforced automatically.';
-    }
-    return 'No regional restrictions apply.';
-  };
-
-  const calculateExample = () => {
-    const subtotal = 100.0;
-    const taxRate = settings?.tax_rate ?? 0.08;
-    const tax = subtotal * taxRate;
-    // Illustrative approved rule so the preview shows the grossed-up card price.
-    // Real enforcement uses the merchant's loaded ComplianceRule (fail closed otherwise).
-    const exampleRule = {
-      status: 'active',
-      legal_review_status: 'approved',
-      dual_pricing_status: 'allowed',
-      surcharge_status: 'allowed',
-    };
-    const pricing = buildPricing({
-      settings,
-      rule: exampleRule,
-      cardFundingType: FUNDING.UNKNOWN,
-      subtotalDollars: subtotal,
-      taxDollars: tax,
-      tipDollars: 0,
-    });
-    const surcharge = parseFloat(pricing.surchargeAmount) || 0;
-    const cashTotal = subtotal + tax;
-    const cardTotal = cashTotal + surcharge;
-    return {
-      subtotal, tax, cashTotal, cardTotal, surcharge,
-      program: pricing.program,
-      allowed: pricing.allowed,
-      absorbed: pricing.merchantAbsorbed,
-      calcVersion: pricing.calcVersion,
-    };
-  };
-
-  const example = calculateExample();
-
   return (
-    <div className="space-y-6">
-      {/* openTILL Branding Header */}
-      <Card className="border-2 border-purple-500 bg-gradient-to-r from-purple-50 to-green-50 dark:from-purple-900/20 dark:to-green-900/20">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-r from-purple-600 to-green-500 rounded-lg">
-              <Zap className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <CardTitle className="text-2xl">openTILL Dual Pricing</CardTitle>
-              <CardDescription>
-                Show different prices for cash vs. card payments - fully compliant with U.S. and Canadian regulations
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
-      {/* Enable Dual Pricing Toggle */}
+    <>
       <Card>
         <CardHeader>
-          <CardTitle>Enable Dual Pricing</CardTitle>
+          <CardTitle>North dual pricing</CardTitle>
           <CardDescription>
-            Display both cash and card prices to customers, with automatic surcharge for card payments
+            These settings affect North pricing and customer displays. Confirm your fee schedule and local requirements before enabling them.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Switch
-                checked={pricingSettings.enable_dual_pricing}
-                onCheckedChange={handleToggleDualPricing}
-              />
-              <Label className="text-lg">
-                {pricingSettings.enable_dual_pricing ? 'Enabled' : 'Disabled'}
-              </Label>
-            </div>
-            {pricingSettings.enable_dual_pricing && (
-              <Badge className="bg-green-500">Active</Badge>
-            )}
+          <div className="flex items-center gap-3">
+            <Switch
+              checked={pricingSettings.enable_dual_pricing}
+              aria-label="Enable North dual pricing"
+              onCheckedChange={enabled => setPricingSettings({ ...pricingSettings, enable_dual_pricing: enabled })}
+            />
+            <Label className="text-lg">
+              {pricingSettings.enable_dual_pricing ? 'Enabled' : 'Disabled'}
+            </Label>
           </div>
         </CardContent>
       </Card>
@@ -157,8 +99,8 @@ export default function PricingTab({ settings, onSave }) {
           {/* Region Selection */}
           <Card>
             <CardHeader>
-              <CardTitle>Region & Compliance</CardTitle>
-              <CardDescription>Select your region for automatic regulatory compliance</CardDescription>
+              <CardTitle>Operating region</CardTitle>
+              <CardDescription>Selecting a region does not verify that you may apply a surcharge.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -171,8 +113,8 @@ export default function PricingTab({ settings, onSave }) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="US">United States (4% max)</SelectItem>
-                    <SelectItem value="CA">Canada (2.4% max)</SelectItem>
+                    <SelectItem value="US">United States</SelectItem>
+                    <SelectItem value="CA">Canada</SelectItem>
                     <SelectItem value="Other">Other Region</SelectItem>
                   </SelectContent>
                 </Select>
@@ -180,7 +122,7 @@ export default function PricingTab({ settings, onSave }) {
 
               <Alert>
                 <Info className="w-4 h-4" />
-                <AlertDescription>{getRegionalInfo()}</AlertDescription>
+                <AlertDescription>Your actual acceptance cost, card network, provider and local rules may each impose a lower limit or prohibit surcharges.</AlertDescription>
               </Alert>
             </CardContent>
           </Card>
@@ -189,7 +131,7 @@ export default function PricingTab({ settings, onSave }) {
           <Card>
             <CardHeader>
               <CardTitle>Pricing Mode</CardTitle>
-              <CardDescription>Choose how to label the price difference</CardDescription>
+              <CardDescription>Choose the pricing program your processor has approved.</CardDescription>
             </CardHeader>
             <CardContent>
               <Select
@@ -204,34 +146,30 @@ export default function PricingTab({ settings, onSave }) {
                   <SelectItem value="cash_discount">Cash Discount</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-sm text-gray-500 mt-2">
-                {pricingSettings.pricing_mode === 'surcharge' 
-                  ? 'Card payments show as "Credit Card Surcharge"' 
-                  : 'Cash payments show as "Cash Discount"'}
-              </p>
             </CardContent>
           </Card>
 
           {/* Surcharge Rate — auto-sync or custom */}
-          <Card className="border-2 border-blue-300 bg-blue-50/50">
+          <Card className="border-2 border-blue-300 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-blue-600" />
                 Surcharge Rate
               </CardTitle>
               <CardDescription>
-                Choose whether the card surcharge matches your exact processing costs or uses a custom rate you control.
+                Review the saved North rates or enter a custom display rate. These preferences do not verify the cost of a sale.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border">
                 <div>
-                  <Label className="font-medium">Auto-sync to processing costs</Label>
+                  <Label className="font-medium">Use the North fee schedule</Label>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    Uses the configured North processing schedule. Unconfigured rates display as zero; confirm your contracted fees before enabling.
+                    These are saved settings. Check them against your North agreement.
                   </p>
                 </div>
                 <Switch
+                  aria-label="Use the North fee schedule"
                   checked={pricingSettings.sync_with_payments}
                   onCheckedChange={(checked) => setPricingSettings({ ...pricingSettings, sync_with_payments: checked })}
                 />
@@ -241,64 +179,56 @@ export default function PricingTab({ settings, onSave }) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border">
                     <p className="text-xs text-gray-500 mb-1">Processing Rate</p>
-                    <p className="text-2xl font-bold text-blue-600">
-                      {(settings?.payment_gateways?.north?.processing_rate_percent ?? 0).toFixed(2)}%
+                    <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                      {savedRate('processing_rate_percent', '', '%')}
                     </p>
                   </div>
                   <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border">
                     <p className="text-xs text-gray-500 mb-1">Platform Fee</p>
-                    <p className="text-2xl font-bold text-blue-600">
-                      {(settings?.payment_gateways?.north?.platform_fee_percent ?? 0).toFixed(2)}%
+                    <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                      {savedRate('platform_fee_percent', '', '%')}
                     </p>
                   </div>
                   <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border">
                     <p className="text-xs text-gray-500 mb-1">Flat Fee / Transaction</p>
-                    <p className="text-2xl font-bold text-blue-600">
-                      ${(settings?.payment_gateways?.north?.processing_flat_fee ?? 0).toFixed(2)}
+                    <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                      {savedRate('processing_flat_fee', '$', '')}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <Label>Custom Surcharge Rate (%)</Label>
+                  <Label>Custom display rate (%)</Label>
                   <div className="flex items-center gap-3">
                     <input
                       type="number"
                       step="0.01"
                       min="0"
-                      max={getMaxPercent()}
+                      max={maxPercent}
+                      aria-label="Custom display rate (%)"
+                      aria-invalid={invalidCustomRate}
                       value={pricingSettings.cc_surcharge_percent}
-                      onChange={(e) => setPricingSettings({ ...pricingSettings, cc_surcharge_percent: parseFloat(e.target.value) || 0 })}
-                      className="flex h-10 w-28 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+                      onChange={(e) => setPricingSettings({ ...pricingSettings, cc_surcharge_percent: e.target.value })}
+                      className="flex h-10 w-28 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-slate-900"
                     />
-                    <span className="text-sm text-gray-500">
-                      Max {getMaxPercent().toFixed(1)}% ({pricingSettings.region === 'US' ? 'U.S.' : pricingSettings.region === 'CA' ? 'Canada' : 'regional'} cap)
-                    </span>
+                    <span className="text-sm">Enter 0 to {maxPercent}%.</span>
                   </div>
-                  <p className="text-xs text-gray-500">
-                    This is the percentage added to card transactions. If it's above your actual processing cost you keep the difference; if below, you absorb the remainder. The regional cap is still enforced.
+                  <p className="text-sm">
+                    Never set this rate above your verified cost of accepting the card. Your business covers any difference.
                   </p>
                 </div>
               )}
 
               <Alert>
-                <Info className="w-4 h-4" />
-                <AlertDescription>
-                  {pricingSettings.sync_with_payments
-                    ? 'The surcharge on each card transaction automatically matches the combined openTILL Payments processing rate, flat fee, and platform fee. This ensures you never absorb processing fees.'
-                    : 'A custom rate gives you flexibility, but if you set it below your actual processing cost you will absorb the difference on each card transaction.'}
-                </AlertDescription>
-              </Alert>
-
-              <Alert variant="warning">
                 <AlertCircle className="w-4 h-4" />
                 <AlertDescription>
-                  <strong>Debit & prepaid cards are never surcharged.</strong> Under Visa and Mastercard U.S. rules, surcharges apply only to <strong>credit</strong> cards — debit cards (even when run as "credit") and prepaid cards cannot be surcharged. openTILL automatically detects the card type and waives the surcharge for debit/prepaid, so those transactions process at the cash price.
+                  Apply a credit card surcharge only to verified eligible credit cards. Debit and prepaid cards do not qualify, even when the customer selects credit.
                 </AlertDescription>
               </Alert>
 
               <div className="flex items-center gap-3">
                 <Switch
+                  aria-label="Show both prices on customer display"
                   checked={pricingSettings.show_dual_prices}
                   onCheckedChange={(checked) => setPricingSettings({ ...pricingSettings, show_dual_prices: checked })}
                 />
@@ -307,61 +237,20 @@ export default function PricingTab({ settings, onSave }) {
             </CardContent>
           </Card>
 
-          {/* Example Calculation */}
-          <Card className="bg-blue-50 dark:bg-blue-900/20">
-            <CardHeader>
-              <CardTitle>Example Calculation</CardTitle>
-              <CardDescription>How dual pricing will appear to customers</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 font-mono text-sm">
-                <div className="flex justify-between">
-                  <span>Subtotal:</span>
-                  <span>${example.subtotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Tax (8%):</span>
-                  <span>${example.tax.toFixed(2)}</span>
-                </div>
-                <div className="border-t border-gray-300 dark:border-gray-600 my-2"></div>
-                <div className="flex justify-between text-green-600 dark:text-green-400 font-bold">
-                  <span>💵 Cash Total:</span>
-                  <span>${example.cashTotal.toFixed(2)}</span>
-                </div>
-                {example.surcharge > 0 && (
-                  <>
-                    <div className="flex justify-between text-blue-600 dark:text-blue-400">
-                      <span>+ Card Price Adjustment:</span>
-                      <span>${example.surcharge.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-blue-600 dark:text-blue-400 font-bold">
-                      <span>💳 Card Total:</span>
-                      <span>${example.cardTotal.toFixed(2)}</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Compliance Warning */}
           <Alert>
             <AlertCircle className="w-4 h-4" />
             <AlertDescription>
-              <strong>Compliance Notice:</strong> You must clearly disclose surcharges to customers before payment. 
-              openTILL automatically displays pricing on the customer display terminal. Ensure you post visible 
-              signage at your store entrance as required by law.
+              Post the required notices, disclose the fee and total before payment, and itemize the fee on the receipt.
             </AlertDescription>
           </Alert>
         </>
       )}
 
-      {/* Save Button */}
       <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isSaving} size="lg">
-          {isSaving ? 'Saving...' : 'Save Pricing Settings'}
+        <Button onClick={handleSave} disabled={isSaving || invalidCustomRate} size="lg">
+          {isSaving ? 'Saving…' : 'Save North pricing'}
         </Button>
       </div>
-    </div>
+    </>
   );
 }

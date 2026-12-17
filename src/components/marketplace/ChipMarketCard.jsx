@@ -7,6 +7,7 @@ import {createPageUrl} from '@/utils';
 import {useLanguage} from '@/lib/i18n/useLanguage';
 
 export const getChipStatus = (chip) => {
+    if (chip.coming_soon) return 'COMING_SOON';
     if (chip.billing_type!=='INCLUDED' && chip.total_supply && chip.mints_count >= chip.total_supply) return 'SOLD_OUT';
     if (chip.start_time && new Date(chip.start_time) > new Date()) return 'COMING_SOON';
     if(chip.end_time&&new Date(chip.end_time)<new Date())return 'ENDED';
@@ -42,7 +43,7 @@ export default function ChipMarketCard({ chip, status = getChipStatus(chip) }) {
     SETUP_REQUIRED: {color:'bg-slate-700',text:'Setup required',icon:Clock},
     ENDED: {color:'bg-slate-700',text:'Offer ended',icon:Clock},
     LIVE: { color: 'bg-green-700', text: chip.activation_type==='builder_extension'?'Mint available':t('marketplace.statusLive'), icon: CheckCircle },
-    COMING_SOON: { color: 'bg-yellow-500', text: t('marketplace.statusComingSoon'), icon: Clock },
+    COMING_SOON: { color: 'bg-amber-800', text: t('marketplace.statusComingSoon'), icon: Clock },
     SOLD_OUT: { color: 'bg-red-500', text: t('marketplace.statusSoldOut'), icon: Lock }
   };
 
@@ -65,10 +66,12 @@ export default function ChipMarketCard({ chip, status = getChipStatus(chip) }) {
         </div>
         <CardTitle className="text-xl">{chip.name}</CardTitle>
         <CardDescription>{chip.short_description}</CardDescription>
+        {chip.coming_soon&&<p className="text-sm leading-5 text-amber-900 dark:text-amber-200">Preview only. Subscriptions are not open yet.</p>}
         {chip.activation_type==='builder_extension'&&<p className="text-xs leading-5 text-indigo-800 dark:text-indigo-200">{chip.runtime_available?'Mint and activate this Chip, then open its reviewed app in your merchant workspace. Follow the builder’s setup instructions.':'App setup required — openTILL deployment and testing are pending.'}</p>}
         {chip.builder_id && <a href={createPageUrl(`BuilderProfile?id=${encodeURIComponent(chip.builder_id)}`)} className="text-sm font-semibold text-cyan-800 dark:text-cyan-300 underline underline-offset-4">By {chip.builder_name || 'this builder'}</a>}
         {chip.billing_type==='INCLUDED'&&<p className="text-xs leading-5 text-emerald-800 dark:text-emerald-200">Automatically included for active merchants. No purchase, renewal or NFT transaction.</p>}
         {chip.billing_type==='FREE'&&<p className="text-xs leading-5 text-slate-600 dark:text-slate-300">$0 Chip price. Wallet approval, SOL network fees and NFT account rent still apply.</p>}
+        {chip.feature_flags?.includes('moonpay_commerce')&&<p className="text-xs leading-5 text-violet-800 dark:text-violet-200">{chip.purchase_enabled?'Connect and verify your merchant account before subscribing.':chip.activation_note}</p>}
         {chip.feature_flags?.includes('paypal')&&<p className="text-xs leading-5 text-blue-800 dark:text-blue-200">Requires Chip activation and your own verified Live PayPal Business connection. Card options depend on PayPal eligibility.</p>}
       </CardHeader>
       <CardContent>
@@ -80,7 +83,7 @@ export default function ChipMarketCard({ chip, status = getChipStatus(chip) }) {
           <div className="flex items-center justify-between">
             <span className="text-sm text-slate-500">{t('marketplace.price')}</span>
             <span className="font-bold text-cyan-600">
-              <DUCPrice chip={chip} suffix={chip.billing_type==='RECURRING' ? '/'+String(chip.interval||'period').toLowerCase() : ''}/>
+              <DUCPrice chip={chip} suffix={chip.billing_type==='RECURRING' ? '/'+String(chip.interval||'period').toLowerCase().replace(/ly$/, '') : ''}/>
             </span>
           </div>
           {chip.billing_type!=='INCLUDED' && chip.total_supply && (

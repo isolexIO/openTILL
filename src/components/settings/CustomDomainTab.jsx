@@ -258,9 +258,8 @@ export default function CustomDomainTab() {
       <Alert>
         <Shield className="h-4 w-4" />
         <AlertDescription>
-          <strong>PCI-DSS Compliance:</strong> All custom domains are automatically configured with HTTPS/SSL encryption. 
-          Payment card data is never stored on your custom domain and is processed through PCI-DSS Level 1 certified payment gateways.
-          Custom domains are subject to security audits and must maintain SSL certificates.
+          <strong>Payment security</strong>
+          <p>Verify the domain’s HTTPS certificate before accepting payments. Use processor-hosted checkout or secure fields. A domain connection alone does not validate PCI DSS compliance.</p>
         </AlertDescription>
       </Alert>
 
@@ -503,11 +502,9 @@ export default function CustomDomainTab() {
               <AlertDescription>
                 <strong>PCI-DSS Compliance Requirements:</strong>
                 <ul className="list-disc list-inside text-sm mt-2 space-y-1">
-                  <li>HTTPS/SSL is mandatory and auto-configured</li>
-                  <li>Payment card data is never stored on your domain</li>
-                  <li>All transactions processed via certified gateways</li>
-                  <li>Domain must maintain valid SSL certificate</li>
-                  <li>Security monitoring is automatically enabled</li>
+                  <li>Verify HTTPS, DNS ownership and certificate renewal.</li>
+                  <li>Keep raw card details out of site forms, notes and uploads.</li>
+                  <li>Review payment scripts, provider coverage and monitoring with your acquirer.</li>
                 </ul>
               </AlertDescription>
             </Alert>

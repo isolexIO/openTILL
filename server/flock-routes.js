@@ -9,11 +9,15 @@ import { sendFlockInvite, withInvitations } from './flock-invitations.js';
 import { managePayments, processFlockPayments, withPayments } from './flock-payouts.js';
 import * as chain from './flock-chain.js';
 import {
-  authenticateAgent, autoBalance, effectiveEntry, eligibleMerchant, enroll, issueCode, manageFlock,
+  addOperatorNode, authenticateAgent, autoBalance, effectiveEntry, eligibleMerchant, enroll, issueCode, manageFlock,
   merchantCard, operatorMembership, overview, proofFor, resourceOverview
 } from './flock-store.js';
 
+import {Delivery,probeCapacity} from './flock-content.js';
 export {relay};
+export const delivery=new Delivery(relay,async id=>(await effectiveEntry(pool,relay,id)).node);
+
+delivery.recordMenu=peer=>void pool.query('UPDATE flock_nodes SET served=served+1 WHERE id=? AND token_hash=?',[peer.id,peer.fingerprint]).catch(()=>{});
 export const agentRoutes = Router();
 const router = Router();
 export default router;
@@ -47,6 +51,7 @@ agentRoutes.post('/api/flock/operator/:action',(_req,res)=>res.status(410).json(
 router.post('/api/functions/getFlockDashboard',requireAuth,throttle(90),route(async req=>{
   const session_id=await operatorSession(pool,req);
   if(req.body?.action==='resources') return resourceOverview(pool,relay,req,false);
+  if(req.body?.action==='add_node') return addOperatorNode(pool,req);
   if(req.body?.action==='code') return issueCode(pool,relay,req);
   if(req.body?.action && req.body.action!=='overview') throw fail(400,'Unknown operator action.');
   const snapshot=await withPayments(pool,await overview(pool,relay,req,false),false);
@@ -74,6 +79,14 @@ export async function currentAccount(req,res) {
 }
 
 export function startFlock() {
+  const sample=setInterval(()=>{
+    for(const peer of relay.peers.values()){
+      if(!delivery.live(peer)||peer.jobs.size||Date.now()-(peer.sampleAt||0)<300000)continue;
+      peer.sampleAt=Date.now();
+      probeCapacity(relay,peer).then(result=>{peer.capacity=result;}).catch(()=>{peer.capacity=null;});
+    }
+  },30000);
+  sample.unref();
   let paying=false;
   const payments=setInterval(async()=>{
     if(paying) return;
@@ -93,7 +106,7 @@ export function startFlock() {
   },10000);
   timer.unref();
   return ()=>{
-    clearInterval(payments);
+    clearInterval(sample);clearInterval(payments);
     clearInterval(timer);
     for(const id of relay.peers.keys()) relay.close(id);
   };
@@ -109,7 +122,6 @@ async function cachedFragment(merchantId,fragment) {
       WHERE a.merchant_id=? AND n.id=? AND n.status='active' AND u.status='active' AND n.verified_at>UTC_TIMESTAMP(3)-INTERVAL 75 SECOND`,[merchantId,route.node]);
     if(!node) return null;
     const value=await relay.read(node.id,node.token_hash,fragment);
-    if(value && Array.isArray(fragment.products)) void pool.query('UPDATE flock_nodes SET served=served+1 WHERE id=? AND token_hash=?',[node.id,node.token_hash]).catch(()=>{});
     return value;
   } catch {return null;}
 }
@@ -119,12 +131,9 @@ export async function hostedMerchantCard(req,merchant) {
   if(!eligibleMerchant(merchant) || req.merchantContext || req.merchantPreview || req.demoSession) return card;
   return await cachedFragment(merchant.id,card) || card;
 }
-
-export async function hostedMenu(req,menu) {
-  if(!menu?.success || menu.demo || req.merchantContext || req.merchantPreview || req.demoSession ||
-    !menu.merchant?.id || !relay.peers.size) return menu;
-  const content=await cachedFragment(menu.merchant.id,{
-    id:menu.merchant.id, products:menu.products, modifier_groups:menu.modifier_groups
-  });
-  return content ? {...menu,products:content.products,modifier_groups:content.modifier_groups} : menu;
+export function catalogDelivery(req,res){
+  return (merchant,load,shell)=>{
+    if(!eligibleMerchant(merchant)||req.demoSession||req.merchantPreview||req.merchantContext)return load();
+    return delivery.menu(merchant,load,shell,res);
+  };
 }

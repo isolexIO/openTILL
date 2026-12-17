@@ -1,8 +1,16 @@
 import { Router } from 'express';
 import pool from './db.js';
 import { requireAuth } from './auth.js';
+import { dayCloseout, previewCloseout } from './merchant-closeout.js';
+import { route, throttle } from './workflow-store.js';
 
 const router = Router();
+router.get('/api/merchant/closeout-preview',requireAuth,throttle(60),
+  (_req,res,next)=>{res.set('Cache-Control','private, no-store');next();},
+  route(req=>previewCloseout(pool,req)));
+router.post('/api/functions/merchantDayCloseout', requireAuth, throttle(60),
+  (_req,res,next)=>{res.set('Cache-Control','private, no-store');next();},
+  route(req=>dayCloseout(pool,req)));
 const admins = new Set(['super_admin','root_admin','admin']);
 const merchantRoles = new Set(['merchant_owner','merchant_admin','merchant_manager']);
 const parse = value => { try { return typeof value === 'string' ? JSON.parse(value) : value || {}; } catch { return {}; } };

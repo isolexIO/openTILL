@@ -16,6 +16,7 @@ function database(seed){
   async commit(){before=null;},async rollback(){if(before)records=before;before=null;},release(){},
   async query(sql,args=[]){
    log.push({sql,args});
+   if(sql.startsWith('SELECT enabled,fee_bps,wallet,version FROM solana_pay_fee_config'))return [[db.fee||{enabled:0,fee_bps:0,wallet:'',version:0}]];
    if(sql==='SELECT provider,enabled,version FROM card_gateway_availability')return [[{provider:'solana_pay',enabled:gatewayEnabled?1:0,version:0}]];
    if(sql.includes('FROM moonpay_commerce_attempts'))return [[]];if(sql.includes('FROM paypal_payment_attempts'))return [[]];
    if(sql.startsWith('SELECT id,record_json FROM entity_records')&&sql.includes('ORDER BY created_at'))return [[...records].filter(([key])=>key.startsWith(args[0]+':')).map(([,record])=>({id:record.id,record_json:clone(record)}))];
@@ -27,7 +28,7 @@ function database(seed){
    throw Error('Unexpected mock query: '+sql);
   }
  };
- return {setGateway:enabled=>{gatewayEnabled=enabled;},query:db.query,getConnection:async()=>db,record:(entity,id)=>records.get(entity+':'+id),set:(entity,record)=>records.set(entity+':'+record.id,clone(record)),records:()=>[...records],log};
+ return {setFee:fee=>{db.fee=fee;},setGateway:enabled=>{gatewayEnabled=enabled;},query:db.query,getConnection:async()=>db,record:(entity,id)=>records.get(entity+':'+id),set:(entity,record)=>records.set(entity+':'+record.id,clone(record)),records:()=>[...records],log};
 }
 function fixture(extra=[]){
  const wallet=Keypair.generate().publicKey.toBase58();
@@ -230,4 +231,93 @@ test('disabled Solana Pay rejects new POS and online payment orders before any w
  await assert.rejects(createSolanaPOSOrder({...f.req,body:{merchant_id:f.merchant.id,station_id:'s',checkout_key:'a'.repeat(64),order_data:{}}},f.db),{code:'CARD_GATEWAY_DISABLED'});
  await assert.rejects(createSolanaOnlineOrder({body:{checkout_key:'b'.repeat(64),order_data:{merchant_id:f.merchant.id}}},f.db),{code:'CARD_GATEWAY_DISABLED'});
  assert.equal(f.db.log.some(x=>/^(INSERT|UPDATE)/.test(x.sql)),false);
+});
+
+import express from 'express';
+import {Transaction} from '@solana/web3.js';
+import {getAssociatedTokenAddressSync,TOKEN_2022_PROGRAM_ID,TransferFeeConfigLayout,ExtensionType} from '@solana/spl-token';
+import {walletRequestRouter} from '../solana-pay-request.js';
+const newWallet=()=>Keypair.generate().publicKey.toBase58();
+function splitFixture(){
+ const f=fixture();
+ f.fee={enabled:1,fee_bps:200,version:1,wallet:newWallet()};
+ f.db.setFee(f.fee);f.req.body.fee_disclosure_version=1;
+ f.rpc.getLatestBlockhash=async()=>({blockhash:newWallet()});
+ return f;
+}
+test('fee quote and wallet callback use server prices and reject stale clients, superseded and expired requests',async()=>{
+ const f=splitFixture();
+ await assert.rejects(createSolanaIntent({...f.req,body:{order_id:f.order.id}},f.deps),{status:409});
+ Object.assign(f.req.body,{fee_bps:0,wallet:newWallet(),amount:0.01});
+ const quote=await createSolanaIntent(f.req,f.deps),fee=quote.platform_fee;
+ assert.equal(quote.usd_amount,12.34);assert.equal(fee.usd_cents,25);assert.equal(fee.recipient,f.fee.wallet);
+ assert.equal(quote.customer_amount,'12.590000');assert.equal(fee.total_cents,1259);
+ f.db.setFee({...f.fee,fee_bps:500,version:2});
+ assert.deepEqual(await createSolanaIntent(f.req,f.deps),quote);
+ const app=express();app.use(walletRequestRouter(f.db,()=>f.rpc));
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ try{
+  const url='http://127.0.0.1:'+server.address().port+new URL(quote.paymentUrl.slice(7)).pathname;
+  const post=account=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,recipient:newWallet(),amount:'0'})});
+  const meta=await fetch(url);assert.equal(meta.status,200);assert.equal((await meta.json()).label,'openTILL');
+  assert.equal(meta.headers.get('cache-control'),'no-store');
+  assert.equal((await post('invalid')).status,400);
+  const result=await (await post(newWallet())).json();
+  assert.match(result.message,/12\.59.*0\.25/);
+  const tx=Transaction.from(Buffer.from(result.transaction,'base64'));
+  assert.equal(tx.instructions[1].data.readBigUInt64LE(1),12340000n);assert.equal(tx.instructions[3].data.readBigUInt64LE(1),250000n);
+  assert.equal(tx.instructions[3].keys[2].pubkey.toBase58(),getAssociatedTokenAddressSync(new PublicKey(MINT),new PublicKey(f.fee.wallet)).toBase58());
+  const order=f.db.record('Order',f.order.id);
+  f.db.set('Order',{...order,solana_payment_reference:newWallet()});assert.equal((await post(newWallet())).status,409);
+  f.db.set('Order',order);
+  const intent=f.db.record('SolanaPaymentRequest',quote.reference);
+  f.db.set('SolanaPaymentRequest',{...intent,expires_at:'2020-01-01'});
+  assert.equal((await post(newWallet())).status,409);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+test('a merchant-only transfer cannot settle a fee quote, both verified amounts settle the original sale once',async()=>{
+ const f=splitFixture(),quote=await createSolanaIntent(f.req,f.deps),intent=f.db.record('SolanaPaymentRequest',quote.reference);
+ const tx=tokenTransaction(intent),confirm=()=>confirmSolanaPayment({body:{reference:quote.reference}},f.deps);
+ const legs=[intent,intent.platform_fee];
+ tx.transaction.message.accountKeys.push(...legs.map(l=>({pubkey:getAssociatedTokenAddressSync(new PublicKey(MINT),new PublicKey(l.recipient))})));
+ tx.meta.preTokenBalances=[];
+ tx.meta.postTokenBalances=legs.map((leg,i)=>({accountIndex:i+1,owner:leg.recipient,mint:MINT,programId:TOKEN_PROGRAM,uiTokenAmount:{decimals:6,amount:leg.raw_amount}}));
+ const fee=tx.meta.postTokenBalances.pop();
+ supplyTransaction(f,tx);assert.equal((await confirm()).confirmed,false);
+ tx.meta.postTokenBalances.push({...fee,owner:newWallet()});assert.equal((await confirm()).confirmed,false);
+ tx.meta.postTokenBalances[1]={...fee,uiTokenAmount:{...fee.uiTokenAmount,amount:'249999'}};assert.equal((await confirm()).confirmed,false);
+ tx.meta.postTokenBalances[1]=fee;
+ assert.equal((await confirm()).confirmed,true);assert.equal((await confirm()).confirmed,true);
+ const saved=f.db.record('Order',f.order.id);assert.equal(saved.total,12.34);
+ assert.equal(saved.payment_details.platform_fee.usd_cents,25);assert.equal(saved.payment_details.customer_token_amount,'12.590000');
+ assert.equal(f.db.log.filter(q=>q.sql.startsWith('INSERT INTO audit_logs')).length,1);
+});
+test('fee applies to invoices and online orders with their own access proofs',async()=>{
+ const f=splitFixture(),token='f'.repeat(64),key=crypto.createHash('sha256').update(token).digest('hex');
+ f.db.set('Invoice',{id:'inv',merchant_id:f.merchant.id,amount:10,status:'sent',payment_status:'unpaid',pay_token:token});
+ f.db.set('OnlineOrder',{...f.order,id:'online'});f.db.set('SolanaOnlineAccess',{id:key,order_id:'online',merchant_id:f.merchant.id});
+ for(const [input,cents] of [[{target_type:'invoice',invoice_id:'inv',invoice_token:token},20],[{target_type:'online_order',order_id:'online',checkout_token:token},25]]){
+  const result=await createSolanaIntent({body:{...input,fee_disclosure_version:1}},f.deps);
+  assert.equal(result.platform_fee.usd_cents,cents);
+ }
+});
+test('SOL, USDT, DUC and custom token quotes cover each Token-2022 transfer cost independently',async()=>{
+ for(const token of ['SOL','USDT','DUC','CUSTOM']){
+  const f=splitFixture();Object.assign(f.merchant.settings.solana_pay,{accepted_token:token,custom_token_mint:newWallet()});f.db.set('Merchant',f.merchant);
+  if(['CUSTOM','DUC'].includes(token)){
+    f.deps.marketFor=async()=>({usd_per_duc:'1',price_usd:1,source:'coingecko_onchain',observed_at:new Date().toISOString(),expires_at:new Date(Date.now()+90000).toISOString()});
+    const data=Buffer.alloc(170+TransferFeeConfigLayout.span);
+    data[44]=6;data[45]=1;data[165]=1;
+    data.writeUInt16LE(ExtensionType.TransferFeeConfig,166);data.writeUInt16LE(TransferFeeConfigLayout.span,168);
+    const transfer={epoch:0n,maximumFee:9999999n,transferFeeBasisPoints:100};
+    TransferFeeConfigLayout.encode({transferFeeConfigAuthority:PublicKey.default,withdrawWithheldAuthority:PublicKey.default,withheldAmount:0n,olderTransferFee:transfer,newerTransferFee:transfer},data,170);
+    f.rpc.getAccountInfo=async()=>({data,owner:TOKEN_2022_PROGRAM_ID});f.rpc.getEpochInfo=async()=>({epoch:4});
+    f.rpc.getParsedAccountInfo=async()=>({value:{owner:TOKEN_2022_PROGRAM_ID,data:{parsed:{info:{decimals:6}}}}});
+  }
+  const q=await createSolanaIntent(f.req,f.deps);assert.equal(q.platform_fee.usd_cents,25);
+  if(['DUC','CUSTOM'].includes(token)){
+    assert.equal(q.platform_fee.checked_fee,true);assert.equal(q.platform_fee.gross_raw,'252526');assert.equal(q.merchant_amount,'12.464647');
+    assert.equal(q.customer_amount,'12.717173');
+  }else assert.equal(q.amount,12.59);
+ }
 });

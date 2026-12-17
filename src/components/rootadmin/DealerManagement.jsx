@@ -805,12 +805,12 @@ export default function DealerManagement() {
 
                 <div className="border-t pt-4 space-y-4">
                   <div>
-                    <p className="font-semibold text-sm">Residual Commissions</p>
-                    <p className="text-xs text-gray-500">Ongoing commission percentages the ambassador earns.</p>
+                    <p className="font-semibold text-sm">Subscription commissions</p>
+                    <p className="text-xs text-gray-500"><a className="font-medium underline" href="/SuperAdmin?tab=commissions&amp;section=chips">Manage Chip commission rates</a> · Card residuals and Chip commissions have separate rates.</p>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label>Direct Commission (%)</Label>
+                      <Label>Legacy plan commission (%)</Label>
                       <Input
                         type="number"
                         min="0"
@@ -819,7 +819,7 @@ export default function DealerManagement() {
                         value={editDialog.ambassador.commission_percent ?? 0}
                         onChange={(e) => updateAmbassador('commission_percent', parseFloat(e.target.value) || 0)}
                       />
-                      <p className="text-xs text-gray-500 mt-1">% of each merchant's subscription revenue</p>
+                      <p className="text-xs text-gray-500 mt-1">This field does not set Chip or card commissions.</p>
                     </div>
                     <div className="space-y-2 rounded-lg border p-3">
                       <Label>Sub-ambassador agreement</Label>

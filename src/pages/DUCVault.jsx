@@ -1,13 +1,13 @@
+import JupiterQuote from '@/components/smpf/JupiterQuote';
 import { useState, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
-  Vault, TrendingUp, ArrowRightLeft, 
+  Vault, TrendingUp,
   Loader2, AlertCircle, CheckCircle, ExternalLink, RefreshCw 
 } from 'lucide-react';
 import PermissionCheck from '@/components/auth/PermissionCheck';
@@ -34,12 +34,9 @@ export default function DUCVault() {
   
   // Actions
   const [claiming, setClaiming] = useState(false);
-  const [swapping, setSwapping] = useState(false);
   
   // Forms
   const [claimAmount, setClaimAmount] = useState('');
-  const [swapAmount, setSwapAmount] = useState('');
-  const [swapTo, setSwapTo] = useState('USDC');
 
   useEffect(() => {
     loadVaultData();
@@ -136,57 +133,6 @@ export default function DUCVault() {
     }
   };
 
-  const handleSwap = async () => {
-    if (!walletConnected) { alert('Please connect your wallet first'); return; }
-    if (!swapAmount || parseFloat(swapAmount) <= 0) { alert('Please enter a valid swap amount'); return; }
-
-    setSwapping(true);
-    try {
-      const impersonatedUserJSON = localStorage.getItem('pinLoggedInUser');
-      const merchantId = impersonatedUserJSON ? JSON.parse(impersonatedUserJSON).merchant_id : user.merchant_id;
-
-      const { data: quoteData } = await openTILL.functions.invoke('swapDUCViaJupiter', {
-        merchant_id: merchantId, from_amount: parseFloat(swapAmount), to_token: swapTo, action: 'quote'
-      });
-      if (!quoteData.success) throw new Error(quoteData.error);
-
-      const confirmSwap = confirm(
-        `Swap Quote:\n\nInput: ${swapAmount} $DUC\nOutput: ~${quoteData.quote.output_amount.toFixed(4)} ${swapTo}\nPrice Impact: ${quoteData.quote.price_impact_pct.toFixed(2)}%\nSlippage: 0.5%\n\nProceed with swap?`
-      );
-      if (!confirmSwap) { setSwapping(false); return; }
-
-      const { data: prepData } = await openTILL.functions.invoke('swapDUCViaJupiter', {
-        merchant_id: merchantId, from_amount: parseFloat(swapAmount), to_token: swapTo, action: 'prepare'
-      });
-      if (!prepData.success) throw new Error(prepData.error);
-
-      const provider = window.solana || window.phantom?.solana;
-      if (!provider) throw new Error('Wallet not detected. Please ensure your wallet extension is active.');
-
-      const txBuffer = Uint8Array.from(atob(prepData.transaction), c => c.charCodeAt(0));
-      const { VersionedTransaction } = await import('@solana/web3.js');
-      const versionedTx = VersionedTransaction.deserialize(txBuffer);
-      const signedTx = await provider.signTransaction(versionedTx);
-      const signedTxBase64 = btoa(String.fromCharCode(...signedTx.serialize()));
-
-      const { data: verifyData } = await openTILL.functions.invoke('swapDUCViaJupiter', {
-        merchant_id: merchantId, action: 'verify', signed_transaction: signedTxBase64
-      });
-
-      if (verifyData.success) {
-        alert(`Successfully swapped ${swapAmount} $DUC → ${swapTo}!\n\nSignature: ${verifyData.signature}`);
-        loadVaultData();
-        setSwapAmount('');
-      } else {
-        throw new Error(verifyData.error);
-      }
-    } catch (error) {
-      alert('Failed to swap: ' + error.message);
-    } finally {
-      setSwapping(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
@@ -230,7 +176,7 @@ export default function DUCVault() {
               <Alert className="bg-yellow-50 border-yellow-200">
                 <AlertCircle className="h-4 w-4 text-yellow-600" />
                 <AlertDescription className="text-yellow-800">
-                  <strong>Connect your wallet</strong> to claim rewards and swap tokens.
+                  <strong>Connect your wallet</strong> to claim rewards.
                   <Button variant="link" className="text-yellow-600 underline p-0 h-auto ml-2"
                     onClick={() => window.location.href = '/Settings'}>
                     Go to Settings
@@ -302,13 +248,7 @@ export default function DUCVault() {
 
             <JupiterChart />
 
-            <Tabs defaultValue="claim" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="claim">Claim Rewards</TabsTrigger>
-                <TabsTrigger value="swap">Swap</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="claim" id="claim">
+            <section id="claim">
                 <Card>
                   <CardHeader>
                     <CardTitle>Claim Your Rewards</CardTitle>
@@ -326,41 +266,9 @@ export default function DUCVault() {
                     </Button>
                   </CardContent>
                 </Card>
-              </TabsContent>
-
-              <TabsContent value="swap">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Swap via Jupiter</CardTitle>
-                    <CardDescription>Exchange $DUC for other tokens</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div>
-                      <Label>Amount to Swap</Label>
-                      <Input type="number" placeholder="Enter amount" value={swapAmount}
-                        onChange={(e) => setSwapAmount(e.target.value)} />
-                    </div>
-                    <div>
-                      <Label>Swap To</Label>
-                      <select className="w-full border rounded-md p-2 dark:bg-gray-700 dark:border-gray-600"
-                        value={swapTo} onChange={(e) => setSwapTo(e.target.value)}>
-                        <option value="USDC">USDC</option>
-                        <option value="SOL">SOL</option>
-                        <option value="USDT">USDT</option>
-                      </select>
-                    </div>
-                    <Alert>
-                      <ExternalLink className="h-4 w-4" />
-                      <AlertDescription>Swaps are powered by Jupiter with our referral code applied</AlertDescription>
-                    </Alert>
-                    <Button onClick={handleSwap} disabled={swapping || !walletConnected} className="w-full">
-                      {swapping ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRightLeft className="w-4 h-4 mr-2" />}
-                      Swap to {swapTo}
-                    </Button>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
+            </section>
+            <JupiterQuote initialFrom="DUC" initialTo="USDC" address={user?.wallet_address}
+              disabled={!walletConnected||!!user?.is_impersonating||!!user?.demo_session}/>
 
             {/* Reward History */}
             <Card>

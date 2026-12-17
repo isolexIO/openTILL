@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Building2, Check, Coins, Copy, KeyRound, Network, Receipt, Wallet } from 'lucide-react';
+import { Activity, Building2, Check, Coins, Copy, KeyRound, Network, Plus, Receipt, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AgentInstall } from '@/components/flock/AgentInstall';
 import NodeResources from '@/components/flock/NodeResources';
@@ -104,11 +104,26 @@ export default function FlockDashboard() {
   }
   const { snapshot, refresh, busy, error } = state;
   const [selection, setSelection] = useState(() => Number(new URLSearchParams(window.location.search).get('node')) || null);
-  const node = snapshot?.nodes.find(item => item.id === selection) || snapshot?.nodes[0];
+  const [addingAfter, setAddingAfter] = useState(null);
+  const nodes = snapshot?.nodes || [];
+  const node = selection === null ? nodes[0] : nodes.find(item => item.id === selection);
+  function choose(id) {
+    setSelection(id);
+    const url = new URL(window.location.href);
+    url.searchParams.set('node', String(id));
+    window.history.replaceState(window.history.state, '', url);
+  }
+  async function addNode() {
+    const result = await state.run({ action: 'add_node', after_node_id: addingAfter });
+    if (!result?.node_id) return;
+    setAddingAfter(null);
+    choose(result.node_id);
+    await refresh();
+  }
 
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 sm:py-10">
     <div className="mx-auto max-w-6xl space-y-5">
-      <FlockHeader title="Operator dashboard" subtitle="Run your menu node, check its connection and review verified activity." onRefresh={refresh} busy={busy}>
+      <FlockHeader title="Operator dashboard" subtitle="Manage your nodes, check their connections and review verified activity." onRefresh={refresh} busy={busy}>
         {snapshot && <Button asChild className={action + ' bg-cyan-200 text-slate-950 hover:bg-cyan-100'}><a href="/SMPFWallet"><Wallet /> SMPF wallet</a></Button>}
         <Button type="button" className={action + ' bg-white text-slate-900 hover:bg-slate-100'} disabled={leaving} onClick={signOut}>Sign out of openTILL</Button>
       </FlockHeader>
@@ -116,17 +131,46 @@ export default function FlockDashboard() {
       {logoutError && <ErrorNotice>{logoutError}</ErrorNotice>}
       {error && <ErrorNotice>{error} <a className="underline" href={flockLogin}>Sign in with your invited account</a></ErrorNotice>}
       {!snapshot && busy && <p role="status">Checking your nodes…</p>}
-      {snapshot && !node && <section className={panel + ' p-6 text-center sm:p-10'}>
+      {snapshot && !nodes.length && <section className={panel + ' p-6 text-center sm:p-10'}>
         <Network className="mx-auto mb-3 h-8 w-8 text-blue-600" />
         <h2 className="text-lg font-bold">No nodes assigned yet</h2>
         <p className={muted + ' mx-auto mt-2 max-w-lg'}>Ask a Super Admin to add a Flock node to the email on your active openTILL account. Then refresh here to enroll your agent.</p>
       </section>}
+      {nodes.length > 0 && <section aria-label="Your nodes" className={panel + ' space-y-3 p-5 sm:p-6'}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <label className="block min-w-0 flex-1 text-sm font-semibold sm:max-w-md">Your nodes ({nodes.length})
+            <select className={field + ' mt-1 w-full'} value={node?.id ?? ''} disabled={busy}
+              onChange={event => choose(Number(event.target.value))}>
+              {!node && <option value="" disabled>Choose an assigned node</option>}
+              {nodes.map(item => <option key={item.id} value={item.id}>{item.hostname} · {item.status}{item.healthy ? ' · healthy' : ''}</option>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            {node && <a className="py-2 text-sm font-semibold text-blue-800 underline dark:text-cyan-200" href="#install-flock">
+              {node.enrolled ? 'Agent commands' : 'Set up node' + node.id}
+            </a>}
+            <Button type="button" className={primary} disabled={busy || !!snapshot.add_node_blocker}
+              aria-describedby="node-help" onClick={() => setAddingAfter(Math.max(...nodes.map(n => n.id)))}>
+              <Plus aria-hidden="true" /> Add node
+            </Button>
+          </div>
+        </div>
+        <p id="node-help" className={muted} role="status">{snapshot.add_node_blocker ||
+          'Select a node to see its enrollment, usage and rewards. Each additional node uses its own agent.'}</p>
+        {!node && !busy && <ErrorNotice>That node is unavailable. Choose one of your assigned nodes.</ErrorNotice>}
+        {addingAfter !== null && <FlockDialog title="Add a Flock node?" busy={busy} onClose={() => setAddingAfter(null)}>
+          <p>Reserve the next available hostname on this account. Your existing nodes will keep running.</p>
+          <p className={muted}>Install a separate agent and wait for a successful health check and approval before it can serve merchants. Only one new node can await approval at a time.</p>
+          {error && <ErrorNotice>{error}</ErrorNotice>}
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setAddingAfter(null)}>Cancel</Button>
+            <Button type="button" className={primary}
+              disabled={busy || !!snapshot.add_node_blocker || !nodes.some(n => n.id === addingAfter) || nodes.some(n => n.id > addingAfter)}
+              onClick={addNode}>Reserve node</Button>
+          </div>
+        </FlockDialog>}
+      </section>}
       {node && <>
-        {snapshot.nodes.length > 1 && <label className="block max-w-sm text-sm font-semibold">Your nodes
-          <select className={field + ' mt-1'} value={node.id} onChange={event => setSelection(Number(event.target.value))}>
-            {snapshot.nodes.map(item => <option key={item.id} value={item.id}>{item.hostname}</option>)}
-          </select>
-        </label>}
         <section className={panel + ' flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6'}>
           <div className="min-w-0">
             <h2 className="mb-1 text-lg font-bold">Node entry</h2>

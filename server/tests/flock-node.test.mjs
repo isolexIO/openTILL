@@ -9,7 +9,7 @@ import {createCache, nodeIdentity, readCode, runNode} from '../../scripts/flock-
 
 const code = 'a-_'.padEnd(43, 'A');
 const config = {hostname: 'node2.opentill.io', token: 'b-_'.padEnd(43, 'B')};
-const version = '1.1.1';
+const version = '1.2.0';
 const initial = {cpu_pct:null, rss_bytes:1000, uptime_s:1, cache_bytes:0, cache_items:0};
 const put = body => ({
   id: randomUUID(), type: 'put', body, key: createHash('sha256').update(body).digest('hex'),

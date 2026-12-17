@@ -69,7 +69,7 @@ export default function MobilePOS({ merchant, station, sessionId, initialProduct
   const isDemo = merchant?.is_demo === true;
   const cardEnabled = cardsAvailable || isDemo;
   const terminalUnconfirmed = ['sending', 'pending'].includes(terminalStatus);
-  const isKitchenDisplayEnabled = settings?.kitchen_display?.enabled !== false;
+  const isKitchenDisplayEnabled = isDemo ? settings?.kitchen_display?.enabled !== false : settings?.kitchen_display?.enabled === true;
   const isDualPricingEnabled = settings?.pricing_and_surcharge?.enable_dual_pricing || false;
   const isAgeVerificationEnabled = settings?.age_verification?.enabled !== false;
 

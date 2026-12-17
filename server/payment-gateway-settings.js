@@ -15,7 +15,7 @@ export const GATEWAY_SETUP_FUNCTIONS = Object.freeze({
   getPayPalReaderSetup:'paypal',savePayPalReaderSetup:'paypal',verifyPayPalReaderSetup:'paypal',
   listPayPalReaders:'paypal',pairPayPalReader:'paypal',linkPayPalReaderStation:'paypal',
   getMoonPayCommerceConfiguration:'moonpay_commerce',saveMoonPayCommerceConfiguration:'moonpay_commerce',testMoonPayCommerceConfiguration:'moonpay_commerce',
-  getMoonPayCommerceOnboarding:'moonpay_commerce',submitMoonPayCommerceOnboarding:'moonpay_commerce',
+  startMoonPayCommerceSignup:'moonpay_commerce',getMoonPayCommerceOnboarding:'moonpay_commerce',submitMoonPayCommerceOnboarding:'moonpay_commerce',
   requestNorthOnboarding:'north',getNorthBoardingStatus:'north',startNorthBoarding:'north',getNorthChannels:'north',
 });
 

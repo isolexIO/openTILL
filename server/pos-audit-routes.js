@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import pool from './db.js';
 import { requireAuth } from './auth.js';
+import { route, throttle } from './workflow-store.js';
+import { posDiningTables } from './pos-tables.js';
 
 const router = Router();
+router.post('/api/functions/posDiningTables', requireAuth, throttle(180), route(req=>posDiningTables(pool,req)));
 const roles = new Set(['super_admin', 'root_admin', 'admin', 'merchant_admin', 'merchant_owner', 'merchant_manager', 'staff', 'employee', 'cashier']);
 const parse = value => { if (!value) return {}; if (typeof value === 'object') return value; try { return JSON.parse(value); } catch { return {}; } };
 

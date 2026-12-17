@@ -18,6 +18,7 @@ function fixture() {
     async rollback() {if (snapshot) {requests.clear(); configs.clear(); for (const [id, row] of snapshot.requests) requests.set(id, row); for (const [id, row] of snapshot.configs) configs.set(id, row); audits.splice(0, audits.length, ...snapshot.audits); snapshot = null;}},
     release() {},
     async query(sql, args = []) {
+      if(sql.includes('FROM chip_purchase_orders'))return [[]];
       if(sql.includes('FROM card_gateway_availability'))return [[{provider:'moonpay_commerce',enabled:1,version:0}]];
       queries.push(sql);
       if (sql.startsWith('SELECT id,record_json FROM entity_records')) {const merchant = merchants.get(args[1]); return [merchant ? [{id: merchant.id, record_json: structuredClone(merchant)}] : []];}

@@ -1,3 +1,4 @@
+import JupiterQuote from '@/components/smpf/JupiterQuote';
 import MoonPayRamps from '@/components/payments/MoonPayRamps';
 import WalletSourceSwitch from '@/components/smpf/WalletSourceSwitch';
 import { useConnectedSolanaWallet } from '@/lib/useConnectedSolanaWallet';
@@ -20,14 +21,14 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, Lock, LogIn, Wallet, ShieldCheck, Send, ArrowDownLeft, Coins, Cpu, Globe2, KeyRound, Copy, Check, AlertCircle, RefreshCw, History, Rocket, ArrowLeftRight, ExternalLink, LayoutDashboard } from 'lucide-react';
+import { Loader2, Lock, LogIn, Wallet, ShieldCheck, Send, ArrowDownLeft, Coins, Cpu, Globe2, KeyRound, Copy, Check, AlertCircle, RefreshCw, History, Rocket, LayoutDashboard } from 'lucide-react';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import { getPrice, WSOL } from '@/lib/smpfPrices';
 import { getWallet, listWallets, clearAllWallets } from '@/lib/smpfWalletStore';
 import { getNetworkRpcList, withTimeout } from '@/lib/smpfRpc';
 import { getTokenMeta } from '@/lib/smpfTokenMeta';
-import { DUC_LOGO_URL, JUPITER_REFERRAL_LINK } from '@/lib/smpfConstants';
+import { DUC_LOGO_URL } from '@/lib/smpfConstants';
 
 // Import your SMPF sub-components
 import PrivateKeyExport from '@/components/smpf/PrivateKeyExport';
@@ -572,28 +573,7 @@ export default function SMPFWallet() {
 
                 <div className="min-w-0 flex lg:col-span-3">{isSmpf ? <ConnectRewardsCard key={viewKey} stretch user={user} solAddress={solAddress} wallet={selectedWallet.localWallet} onLinked={initWallet} /> : <Card className="flex-1 bg-slate-900 border-white/10 text-white"><CardHeader className="p-4"><CardTitle className="text-base">Your connected wallet</CardTitle></CardHeader><CardContent className="p-4 pt-0 text-sm text-slate-300 space-y-3"><p>View balances, copy your receiving address and check activity here. Use {connectedWallet.name || 'your wallet app'} to send assets or manage its backup.</p><p>Rewards and feature Chip settings remain with your SMPF wallet.</p></CardContent></Card>}</div>
 
-                {/* Swap on Jupiter (admin referral link) */}
-                <Card className="min-w-0 flex flex-col lg:col-span-3 bg-gradient-to-br from-indigo-600/20 to-purple-600/10 border-indigo-500/30 text-white">
-                  <CardHeader className="p-4 pb-2">
-                    <CardTitle className="text-xs text-white/80 font-mono uppercase tracking-wider flex items-center gap-1.5">
-                      <ArrowLeftRight className="w-3.5 h-3.5 text-indigo-300" /> Swap on Jupiter
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-1 flex-col justify-between gap-2 p-4 pt-0">
-                    <p className="text-[11px] text-white/60">
-                      Trade SOL, USDC, and SPL tokens at the best on-chain rates.
-                    </p>
-                    <Button
-                      asChild
-                      className="w-full bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold"
-                    >
-                      <a href={JUPITER_REFERRAL_LINK} target="_blank" rel="noopener noreferrer">
-                        <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" /> Open Jupiter Swap
-                        <ExternalLink className="w-3 h-3 ml-1.5 opacity-70" />
-                      </a>
-                    </Button>
-                  </CardContent>
-                </Card>
+                <JupiterQuote key={viewKey} address={solAddress} disabled={!solAddress||!!user.is_impersonating||!!user.demo_session||!!(settings?.default_network&&settings.default_network!=='mainnet')}/>
               </div>
             </div>
             {new URLSearchParams(window.location.search).get('moonpay_return')==='1'&&<p className="rounded-lg border border-indigo-300/30 bg-indigo-950 p-3 text-sm text-indigo-100">Welcome back from MoonPay. Wallet balances refresh here. Confirm DUC arrived, then return to your checkout and request a fresh order quote. This return does not mean an order was paid.</p>}

@@ -9,8 +9,8 @@ export const DEFAULT_SECTIONS = [
   {
     icon: 'DollarSign',
     title: 'Dual Pricing & Surcharge',
-    description: 'Compliant cash-vs-card pricing that recovers your fees.',
-    bullets: ['Cash discount or surcharge modes', 'Auto-sync to your processing rate', 'Region-aware compliance (US/CA)'],
+    description: 'Show the customer an itemized price before payment.',
+    bullets: ['Cash discount or surcharge modes', 'Cost-limited fees on reviewed readers', 'Credit card eligibility checks'],
   },
   {
     icon: 'CreditCard',

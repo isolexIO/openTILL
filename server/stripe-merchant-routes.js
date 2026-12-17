@@ -8,7 +8,7 @@ export const stripeMerchantService=createStripeMerchantService();
 export function createStripeMerchantRouter(service=stripeMerchantService){
   const router=Router(),base='/api/merchant/stripe';
   router.use(base,throttle(40));
-  for(const [path,handler] of [['status','status'],['routing','selectRouting'],['currency','confirmCurrency'],['onboarding','onboarding'],['dashboard','dashboard'],['readers','readers'],['terminal/location','location'],['terminal/register','registerReader'],['pos/prepare','preparePOS'],['terminal/start','startTerminal'],['terminal/cancel','cancelTerminal']]){
+  for(const [path,handler] of [['status','status'],['surcharge','setSurcharge'],['terminal/confirm','confirmReader'],['routing','selectRouting'],['currency','confirmCurrency'],['onboarding','onboarding'],['dashboard','dashboard'],['readers','readers'],['terminal/location','location'],['terminal/register','registerReader'],['pos/prepare','preparePOS'],['terminal/start','startTerminal'],['terminal/cancel','cancelTerminal']]){
     router.post(base+'/'+path,requireAuth,route(req=>service[handler](req)));
   }
   router.post(base+'/payment/status',(req,res,next)=>req.body?.target_type==='order'?requireAuth(req,res,next):next(),route(req=>service.paymentStatus(req,req.body?.target_type)));

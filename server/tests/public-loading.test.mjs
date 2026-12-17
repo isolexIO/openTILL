@@ -87,3 +87,17 @@ test('brochure section identity remains case sensitive during public loading',()
   assert.equal(publicLoadingMetadata({pathname:'/brochure/feature/sec_POS',initial}).heading,'POS quickstart');
   assert.notEqual(publicLoadingMetadata({pathname:'/brochure/feature/sec_pos',initial})?.heading,'POS quickstart');
 });
+
+test('the mobile web shell starts with the requested app wording',()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  try{
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'SolanaMobileWebShell'}});
+    for(const pathname of ['/Login','/home']){
+      const html=renderToStaticMarkup(createElement(PublicPageLoading,{startup:true,input:{pathname}}));
+      assert.match(html,/Starting openTILL…/);
+    }
+  }finally{
+    if(original)Object.defineProperty(globalThis,'navigator',original);
+    else delete globalThis.navigator;
+  }
+});

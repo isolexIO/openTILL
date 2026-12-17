@@ -1,3 +1,4 @@
+import {assertCommerceChip, hasCommerceChip} from './moonpay-commerce-chip.js';
 import {merchantCurrency} from '../shared/currency.js';
 import {assertInternationalStripeMerchant} from '../shared/stripe-merchant-policy.js';
 import {PublicKey} from '@solana/web3.js';
@@ -7,7 +8,7 @@ import {get, parse, fail, transaction, audit} from './workflow-store.js';
 import {commerceCredentials, commerceId, nativeUSDC, callCommerceApi} from './moonpay-commerce-api.js';
 
 export function assertLiveCommerceRequest(req) {
-  if (req.merchantPreview || req.merchantContext || req.demoSession || req.user?.is_impersonating || req.user?.demo_session) throw fail(403, 'Exit merchant preview or demo before using live Commerce payments.');
+  if (req.actor || req.merchantPreview || req.merchantContext || req.demoSession || req.user?.is_impersonating || req.user?.demo_session) throw fail(403, 'Exit merchant preview or demo before using live Commerce payments.');
 }
 export function authorizeCommerceConfiguration(req) {
   assertLiveCommerceRequest(req);
@@ -29,6 +30,11 @@ export async function initializeMoonPayCommerceConfig(db = pool) {
     enabled BOOLEAN NOT NULL DEFAULT FALSE,preferred_card_provider VARCHAR(30) NULL,
     version INT UNSIGNED NOT NULL DEFAULT 1,verified_at DATETIME NULL,updated_by CHAR(36) NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS moonpay_commerce_signups (
+    merchant_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    requested_by CHAR(36) NOT NULL,company_id CHAR(24) CHARACTER SET ascii COLLATE ascii_bin NULL UNIQUE,
+    requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   await db.query(`CREATE TABLE IF NOT EXISTS moonpay_commerce_onboarding (
     merchant_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
@@ -60,17 +66,24 @@ export function commerceReadiness(merchant, row, env = process.env) {
     : !row.enabled ? 'merchant_disabled' : null;
   return {success: true, provider: 'moonpay_commerce', ready: !reason, reason, environment: 'live', currency: 'USD', settlement_currency: 'USDC', network: 'solana', preferred_card_provider: row?.preferred_card_provider || null, enabled: !!row?.enabled, onboarding_url: 'https://moonpay.hel.io', card_payments_approved: !!row?.card_payments_approved};
 }
-export async function getMoonPayCommerceReadiness(id, {db = pool, env = process.env} = {}) {
+export async function getMoonPayCommerceReadiness(id, {db = pool, env = process.env, ownership} = {}) {
   if (typeof id !== 'string' || !/^[-\w]{1,100}$/.test(id)) throw fail(400, 'Valid merchant ID required');
-  const status=commerceReadiness(await get(db, 'Merchant', id), await loadCommerceConfig(id, db), env);
+  const merchant=await get(db, 'Merchant', id), row=await loadCommerceConfig(id, db);
+  const status=commerceReadiness(merchant,row,env);
   const enabled=(await getCardGateways(db)).gateways.find(g=>g.id==='moonpay_commerce')?.enabled===true;
-  return enabled?status:{...status,ready:false,reason:'gateway_disabled'};
+  const chip_active=!!(row && merchant?.status==='active' && !merchant.is_demo && await hasCommerceChip(id,db,{ownership}));
+  const reason=!enabled?'gateway_disabled':!chip_active && (status.ready || status.reason==='merchant_disabled')
+    ? 'activate_moonpay_commerce_chip' : status.reason;
+  return {...status,chip_active,ready:!reason,reason};
 }
-export async function requireMoonPayCommerceConfig(id, {db = pool, env = process.env, existing = false, lock = false} = {}) {
+export async function requireMoonPayCommerceConfig(id, {db = pool, env = process.env, existing = false, lock = false, ownership} = {}) {
   const merchant = await get(db, 'Merchant', id), row = await loadCommerceConfig(id, db, lock), credentials = commerceCredentials(env);
   if (!row?.company_id || !row.wallet_id || !row.currency_id || !row.settlement_wallet || row.credential_id !== credentials.credentialId) throw fail(409, 'Verify the merchantâ€™s linked Commerce receiving account.');
   if (!existing && !commerceReadiness(merchant, row, env).ready) throw fail(409, 'This merchantâ€™s Commerce card checkout is not ready.');
-  if(!existing)await requireCardGateway('moonpay_commerce',db);
+  if (!existing) {
+    await requireCardGateway('moonpay_commerce',db);
+    await assertCommerceChip(id,db,{ownership});
+  }
   return {...credentials, merchantId: id, companyId: row.company_id, walletId: row.wallet_id, currencyId: row.currency_id, settlementWallet: row.settlement_wallet, currency: 'USDC', version: Number(row.version)};
 }
 function publicConfiguration(row, admin, env) {
@@ -99,7 +112,22 @@ export function validateCommerceConfiguration(body, old, admin) {
   if (body.enabled && (changed || !old?.verified_at || !approved)) throw fail(409, 'Save the disabled connection, verify it, and record provider card approval before enabling.');
   return {company, wallet, changed, approved, enabled: body.enabled, preferred: body.preferred_card_provider};
 }
-export async function saveMoonPayCommerceConfiguration(req, {db = pool, env = process.env} = {}) {
+async function requireLinkedCommerce(db,id,company,wallet) {
+  const [[review]]=await db.query('SELECT * FROM moonpay_commerce_onboarding WHERE merchant_id=? FOR UPDATE',[id]);
+  if (review?.status!=='linked'||review.company_id!==company||review.settlement_wallet!==wallet||review.active_company_id!==company)
+    throw fail(409,'Complete the connection review for this exact Commerce account and receiving wallet before enabling payments.');
+}
+
+// Account setup is free. Check prerequisites before both quoting and accepting a signed subscription.
+export async function requireCommerceChipEligibility(db,merchant,env=process.env) {
+  await requireCardGateway('moonpay_commerce',db);
+  const row=await loadCommerceConfig(merchant.id,db,true);
+  if (!commerceReadiness(merchant,row && {...row, enabled:true},env).ready)
+    throw fail(409,'Complete MoonPay Commerce setup and wait for platform and merchant approval before purchasing this Chip.');
+  await requireLinkedCommerce(db,merchant.id,row.company_id,row.settlement_wallet);
+}
+
+export async function saveMoonPayCommerceConfiguration(req, {db = pool, env = process.env, ownership} = {}) {
   const {id, admin} = authorizeCommerceConfiguration(req);
   try { await transaction(db, async conn => {
     const merchant = await get(conn, 'Merchant', id, true), old = await loadCommerceConfig(id, conn, true);
@@ -109,6 +137,11 @@ export async function saveMoonPayCommerceConfiguration(req, {db = pool, env = pr
     if (next.changed) {
       const [pending] = await conn.query("SELECT id FROM moonpay_commerce_attempts WHERE merchant_id=? AND state<>'paid' LIMIT 1", [id]);
       if (pending.length) throw fail(409, 'Reconcile existing Commerce payments before replacing the receiving account.');
+    }
+    if (next.enabled) {
+      await requireLinkedCommerce(conn,id,next.company,next.wallet);
+      await requireCardGateway('moonpay_commerce',conn);
+      await assertCommerceChip(id,conn,{ownership});
     }
     if (next.enabled && !commerceReadiness(merchant, {...old, enabled: true, card_payments_approved: next.approved}, env).ready) throw fail(409, 'Platform and merchant approvals must be complete before enabling.');
     // company_id is also UNIQUE. An upsert could update a different merchant's

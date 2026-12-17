@@ -26,7 +26,7 @@ test('verified Stripe Connect default displays the platform fee separately from 
  assert.match(text(tree),/Stripe processing charges follow your Stripe account pricing/);
  assert.match(text(tree),/not your total card-processing cost/);
  assert.match(text(tree),/Account-specific terms may differ from this default/);
- assert.match(text(tree),/separate from the \$25 USD monthly openTILL PAY Chip/);
+ assert.match(text(tree),/No Chip purchase or subscription is required for openTILL PAY/);
  assert.doesNotMatch(text(tree),/Not configured|Per-transaction fee|2\.9%|live quote/i);
  const time=nodes(tree).find(node=>node.type==='time');
  assert.equal(text(time),'2026-12-09');assert.equal(time.props.dateTime,'2026-12-09T19:30:00.000Z');assert.match(text(tree),/\(UTC\)/);
@@ -48,6 +48,10 @@ function setup({status,search='?tab=stripe'}={}){
  const effects=[],calls=[],destinations=[];
  const states=[status,'','',false,false,[],'','','','',false];let index=0;
  const react={createElement,Fragment:'fragment',useState:initial=>[index<states.length?states[index++]:initial,()=>{}],useEffect:fn=>effects.push(fn)};
+ let edited;
+ const Surcharge=load('src/components/payment/StripeSurchargeSetup.jsx',{
+  react:{useState:initial=>[edited??initial,value=>{edited=value;}]},
+ });
  const modules={
   react,
   '@/lib/stripeMerchantClient':{stripeMerchantRequest:async(action,body)=>{calls.push({action,body});return action==='onboarding'?{success:true,url:'https://connect.stripe.com/setup/new-link'}:status;},openStripeURL:url=>destinations.push(url)},
@@ -56,12 +60,14 @@ function setup({status,search='?tab=stripe'}={}){
   '../../../shared/stripe-merchant-policy.js':{STRIPE_INTERNET_READERS:{one:'Supported reader'},stripeInternetReaderName:r=>r.device_type},
   './StripePOSPINSetup':{__esModule:true,default:()=>null},
   './StripeProcessingRates':{__esModule:true,default:Rates},
+  './StripeSurchargeSetup':{__esModule:true,default:Surcharge},
  };
  const Component=load('src/components/payment/StripeMerchantSetup.jsx',modules,{window:{location:{search}}});
  const tree=Component({merchantId:'merchant-one'});
- return {tree,calls,destinations,effects};
+ const panel=nodes(tree).find(node=>node.type===Surcharge);
+ return {tree,calls,destinations,effects,surcharge:()=>panel?Surcharge(panel.props):null};
 }
-const available={success:true,eligible:true,enabled:true,configured:true,can_manage:true,country:'US',connected:false,chip_active:true,processing_rates:verifiedRates};
+const available={success:true,eligible:true,enabled:true,configured:true,can_manage:true,country:'US',connected:false,processing_rates:verifiedRates};
 
 test('setup renders the server rate schedule before Connect and provides missing-country guidance without unlocking Connect',()=>{
  const ready=setup({status:available}),all=nodes(ready.tree),rateIndex=all.findIndex(n=>n.type===Rates),connectIndex=all.findIndex(n=>n.type==='button'&&text(n)==='Connect Stripe');
@@ -82,4 +88,74 @@ test('expired onboarding link requires an explicit Continue action; page effects
  await button.props.onClick();assert.deepEqual(value.calls.map(call=>call.action),['status','onboarding']);assert.deepEqual(value.destinations,['https://connect.stripe.com/setup/new-link']);
  assert.equal(value.calls[1].body.merchant_id,'merchant-one');
  const unrelated=setup({status:available,search:'?tab=paypal&refresh=1'});assert.doesNotMatch(text(unrelated.tree),/setup link expired/);
+});
+
+const reviewed={enabled:false,opted_in:false,reviewed:true,available:true,cap_bps:300,version:5};
+function surchargeSetup(changes={},account={}){
+ const fixture=setup({status:{...available,connected:true,ready:true,surcharge:{...reviewed,...changes},...account}});
+ const button=label=>nodes(fixture.surcharge()).find(node=>node.type==='button'&&text(node)===label);
+ const input=()=>nodes(fixture.surcharge()).find(node=>node.type==='input');
+ const edit=value=>input().props.onChange({target:{value}});
+ return {...fixture,button,input,edit};
+}
+
+test('surcharge activation requires a connected merchant owner, ready account and current review',()=>{
+ assert.equal(setup({status:available}).surcharge(),null);
+ const staff=surchargeSetup({},{can_manage:false});
+ assert.equal(staff.input(),undefined);
+ assert.equal(staff.button('Enable surcharge'),undefined);
+ for(const fixture of [surchargeSetup({reviewed:false}),surchargeSetup({available:false}),surchargeSetup({version:null}),surchargeSetup({},{ready:false}),surchargeSetup({},{surcharge:null})]){
+  const enable=fixture.button('Enable surcharge');
+  assert.equal(enable.props.disabled,true);
+  enable.props.onClick();
+  assert.deepEqual(fixture.calls,[]);
+ }
+});
+
+test('owner opts in explicitly using integer basis points and current version, then refreshes the account',async()=>{
+ for(const [input,cap] of [['3.00',300],['2.09',209],['1,2',120],['.01',1]]){
+  const fixture=surchargeSetup();
+  fixture.edit(input);
+  assert.deepEqual(fixture.calls,[]);
+  const enable=fixture.button('Enable surcharge');
+  assert.equal(enable.props.disabled,false);
+  await enable.props.onClick();
+  assert.deepEqual(fixture.calls.map(c=>c.action),['surcharge','status','readers']);
+  assert.deepEqual({...fixture.calls[0].body},{merchant_id:'merchant-one',enabled:true,cap_bps:cap,version:5});
+ }
+ const fixture=surchargeSetup({enabled:true,cap_bps:197});
+ assert.equal(fixture.input().props.value,'1.97');
+ assert.equal(fixture.button('Save surcharge limit').props.disabled,true);
+ fixture.edit('0.99');
+ await fixture.button('Save surcharge limit').props.onClick();
+ assert.equal(fixture.calls[0].body.cap_bps,99);
+});
+
+test('invalid surcharge limits never submit, and a paused preference remains removable',async()=>{
+ const fixture=surchargeSetup({enabled:true,cap_bps:175});
+ for(const input of ['', '0', '0.00', '3.01', '4', '-1', '2.999', '1e0', '1%', 'NaN']){
+  fixture.edit(input);
+  const save=fixture.button('Save surcharge limit');
+  assert.equal(save.props.disabled,true,input);
+  save.props.onClick();
+ }
+ assert.deepEqual(fixture.calls,[]);
+ for(const value of [fixture,surchargeSetup({enabled:false,opted_in:true,cap_bps:175,available:false,reviewed:false},{ready:false})]){
+  const disable=value.button('Turn off surcharge');
+  assert.equal(disable.props.disabled,false);
+  if(value!==fixture)assert.match(text(value.surcharge()),/Paused/);
+  await disable.props.onClick();
+  assert.deepEqual({...value.calls[0].body},{merchant_id:'merchant-one',enabled:false,cap_bps:175,version:5});
+ }
+});
+
+test('pricing links to the dedicated PAY setup only when visible and keeps North controls separate',()=>{
+ const modules={react:{useState:v=>[v,()=>{}]},'lucide-react':{}};
+ for(const ui of ['button','label','switch','select','card','alert'])modules['@/components/ui/'+ui]={};
+ const Pricing=load('src/components/settings/PricingTab.jsx',modules);
+ for(const stripeSetupAvailable of [true,false])for(const northAvailable of [true,false]){
+  const tree=Pricing({stripeSetupAvailable,northAvailable,settings:{}});
+  assert.equal(nodes(tree).some(n=>n.type==='a'&&n.props.href==='/Settings?tab=stripe'),stripeSetupAvailable);
+  assert.equal(nodes(tree).some(n=>typeof n.type==='function'&&n.type.name==='NorthPricing'),northAvailable);
+ }
 });

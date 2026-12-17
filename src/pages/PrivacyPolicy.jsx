@@ -169,7 +169,7 @@ export default function PrivacyPolicyPage() {
                 We may share your information with:
               </p>
               <ul className="list-disc pl-6 space-y-2 text-gray-700">
-                <li><strong>Payment Providers:</strong> Your merchant’s activated provider, such as North, Stripe (openTILL PAY) or PayPal, where available. Optional MoonPay services have separate eligibility, onboarding and privacy requirements.</li>
+                <li><strong>Payment Providers:</strong> Your merchant’s activated provider, such as North, Stripe (openTILL PAY) or PayPal, where available. When you choose wallet funding, Stripe receives your selected public Solana address and token to prepare a purchase. Jupiter receives the token pair and amount for a swap estimate. Opening Jupiter or using an optional MoonPay service is subject to that provider’s eligibility and privacy requirements.</li>
                 <li><strong>Blockchain Networks:</strong> Solana network (for crypto payments)</li>
                 <li><strong>Cloud Services:</strong> AWS, Google Cloud (for data hosting)</li>
                 <li><strong>Analytics Providers:</strong> For service improvement and usage analysis</li>
@@ -201,7 +201,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="list-disc pl-6 space-y-2 text-gray-700">
                 <li><strong>Encryption:</strong> All data transmitted is encrypted using TLS/SSL protocols</li>
-                <li><strong>PCI-DSS Compliance:</strong> We adhere to Payment Card Industry Data Security Standards</li>
+                <li><strong>Card payments:</strong> Enter payment card details only on supported terminals or in the payment processor’s secure checkout fields.</li>
                 <li><strong>Access Controls:</strong> Role-based access with multi-factor authentication</li>
                 <li><strong>Data Isolation:</strong> Merchant data is strictly segregated by merchant ID</li>
                 <li><strong>Regular Audits:</strong> Security assessments and vulnerability testing</li>

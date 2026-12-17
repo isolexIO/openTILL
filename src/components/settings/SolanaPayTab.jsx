@@ -135,7 +135,7 @@ export default function SolanaPayTab({ settings, onUpdate }) {
               <div>
                 <CardTitle className="text-2xl">Solana Pay</CardTitle>
                 <p className="text-sm text-gray-500 mt-1">
-                  Accept crypto payments instantly with near-zero fees
+                  Accept wallet payments with a checkout quote
                 </p>
               </div>
             </div>
@@ -326,9 +326,9 @@ export default function SolanaPayTab({ settings, onUpdate }) {
             </div>
             <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
               <div className="text-2xl mb-2">💰</div>
-              <h4 className="font-medium mb-1">Near-Zero Fees</h4>
+              <h4 className="font-medium mb-1">Customer fees</h4>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                Pay fractions of a penny per transaction
+                Customers see any openTILL fee before approving payment. You receive the order amount. Network and token costs may also apply.
               </p>
             </div>
             <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">

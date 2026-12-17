@@ -6,10 +6,10 @@ export function stripeMerchantEnvironment(env=process.env) {
   if(/^sk_live_/.test(key))return 'live';
   throw fail(503,'Stripe merchant API credentials are not configured');
 }
-export async function merchantStripeRequest(endpoint,{method='GET',params={},account,key,env=process.env}={}) {
+export async function merchantStripeRequest(endpoint,{method='GET',params={},account,key,env=process.env,surchargePreview=false}={}) {
   stripeMerchantEnvironment(env);
   if(!/^[a-z0-9_/?=&.%+-]+$/i.test(endpoint)||endpoint.includes('..'))throw fail(500,'Invalid Stripe API operation');
-  const headers={Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':'2024-06-20'};
+  const headers={Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':surchargePreview===true?'2026-03-25.preview':'2024-06-20'};
   if(account){if(!/^acct_[A-Za-z0-9]+$/.test(account))throw fail(409,'Invalid connected account');headers['Stripe-Account']=account;}
   if(key)headers['Idempotency-Key']=key;
   if(method!=='GET')headers['Content-Type']='application/x-www-form-urlencoded';

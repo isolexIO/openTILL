@@ -4,7 +4,9 @@ import PaymentGatewaySettingsGate from './PaymentGatewaySettingsGate';
 
 import {useEffect,useState} from 'react';
 
-import {useQueryClient} from '@tanstack/react-query';
+import {commerceChipId} from '../../../shared/chip-policy.js';
+import DUCPrice from '@/components/shared/DUCPrice';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 
 import {openTILL} from '@/api/openTILLClient';
 
@@ -33,6 +35,7 @@ function MoonPayCommerceSettingsForm({merchantId, admin}) {
   const gateways=usePaymentGateways();
 
   const client=useQueryClient();
+  const {data:offer}=useQuery({queryKey:['chip',commerceChipId],queryFn:async()=>(await openTILL.publicChip(commerceChipId)).item,retry:1});
 
   const [result,setResult]=useState(null),[form,setForm]=useState(null),[busy,setBusy]=useState('load'),[error,setError]=useState(''),[notice,setNotice]=useState('');
 
@@ -44,7 +47,7 @@ function MoonPayCommerceSettingsForm({merchantId, admin}) {
 
   const configuration=result?.configuration,status=result?.status;
 
-  const statusReason={unsupported_catalog_currency:'Commerce checkout currently supports USD-priced catalogs only, with settlement in USDC. Use a payment provider that supports your catalog currency.',settlement_contract_confirmation_required:'Commerce fee and settlement verification is awaiting platform approval. Checkout stays disabled until the provider contract is confirmed.',commerce_fee_contract_required:'Commerce fee and settlement verification is awaiting platform approval. Customer checkout stays disabled until the provider contract is confirmed.',merchant_unavailable:'An active live merchant account is required.',platform_credentials_or_approval_required:'Commerce platform credentials and provider approval are not configured. A MoonPay wallet top-up key does not enable merchant processing.',merchant_connection_required:'Super Admin must attach your approved Commerce company and USDC settlement wallet.',verify_connection:'Verify the saved merchant connection before enabling checkout.',merchant_card_approval_required:'MoonPay Commerce card approval must be recorded for this merchant.',platform_disabled:'Commerce checkout is not enabled for the platform.',merchant_disabled:'Commerce is not enabled for this merchant.'}[status?.reason];
+  const statusReason={activate_moonpay_commerce_chip:'Activate or renew your MoonPay Commerce Chip to accept new payments.',unsupported_catalog_currency:'Commerce checkout currently supports USD-priced catalogs only, with settlement in USDC. Use a payment provider that supports your catalog currency.',settlement_contract_confirmation_required:'Commerce fee and settlement verification is awaiting platform approval. Checkout stays disabled until the provider contract is confirmed.',commerce_fee_contract_required:'Commerce fee and settlement verification is awaiting platform approval. Customer checkout stays disabled until the provider contract is confirmed.',merchant_unavailable:'An active live merchant account is required.',platform_credentials_or_approval_required:'Commerce platform credentials and provider approval are not configured. A MoonPay wallet top-up key does not enable merchant processing.',merchant_connection_required:'Super Admin must attach your approved Commerce company and USDC settlement wallet.',verify_connection:'Verify the saved merchant connection before enabling checkout.',merchant_card_approval_required:'MoonPay Commerce card approval must be recorded for this merchant.',platform_disabled:'Commerce checkout is not enabled for the platform.',merchant_disabled:'Commerce is not enabled for this merchant.'}[status?.reason];
 
   const update=(key,value)=>setForm(previous=>({...previous,[key]:value,...(['company_id','settlement_wallet'].includes(key)?{enabled:false,card_payments_approved:false}:{})}));
 
@@ -80,6 +83,16 @@ function MoonPayCommerceSettingsForm({merchantId, admin}) {
 
       <p className="text-sm text-slate-700">{status?.message||statusReason||'Provider approval, a linked merchant company and verified USDC settlement are required. Saving these settings does not activate processing.'}</p>
 
+      <section className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-950">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold">MoonPay Commerce Chip</h3>
+          <span className="rounded-full bg-white px-3 py-1 font-semibold">{status?.chip_active?'Active':'Required for checkout'}</span>
+        </div>
+        {offer&&<div className="mt-2"><DUCPrice chip={offer} suffix=" / month"/></div>}
+        <p className="mt-2 leading-6">Link your business account at no charge. After approval, use your merchant SMPF wallet to pay for the monthly Chip in DUC. Renew it before expiry to keep accepting new payments.</p>
+        {offer&&!offer.purchase_enabled&&<p className="mt-2">{offer.activation_note}</p>}
+        {offer&&<a className="mt-3 inline-block font-semibold underline underline-offset-4" href={'/chipdetail?id='+commerceChipId}>{status?.chip_active?'View Chip and renewal':'View MoonPay Commerce Chip'}</a>}
+      </section>
       <MoonPayCommerceOnboarding key={merchantId} merchantId={merchantId} isAdmin={configuration.can_manage_company===true}/>
 
       <p className="text-sm text-slate-600">Platform Commerce connection: {configuration.has_platform_credentials?'Configured on the server':'Credentials or provider approval required'}. The regular MoonPay wallet top-up sandbox is a separate integration.</p>
@@ -96,7 +109,7 @@ function MoonPayCommerceSettingsForm({merchantId, admin}) {
 
         {configuration.can_manage_company===true?<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={form.card_payments_approved} onChange={event=>update('card_payments_approved',event.target.checked)} disabled={!!busy}/><span>MoonPay Commerce has explicitly approved card acceptance for this merchant. This records an existing approval; it does not grant provider approval.</span></label>:<p className="text-sm">Provider card approval: {configuration.card_payments_approved?'Recorded by Super Admin':'Awaiting approval and Super Admin confirmation'}. An API connection test does not grant card processing approval.</p>}
 
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={form.enabled} onChange={event=>update('enabled',event.target.checked)} disabled={!!busy}/><span>Enable Commerce checkout after provider approval and verification.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={form.enabled} onChange={event=>update('enabled',event.target.checked)} disabled={!!busy||(!form.enabled&&!status?.chip_active)}/><span>Enable Commerce checkout after approval, verification and Chip activation.</span></label>
 
         <Button type="submit" disabled={!!busy}>{busy==='save'?'Saving…':'Save merchant payment settings'}</Button>
 

@@ -1,17 +1,14 @@
 import { posopenTILL as openTILL } from "@/lib/posClient";
 import { createPageUrl } from "@/utils";
 import {merchantCurrency} from '../../shared/currency.js';
+import {stripeMerchantRequest} from './stripeMerchantClient.js';
+import {selectMerchantStation} from './merchantStation.js';
 
 // initPOSSession — extracted from POS.jsx. Loads the merchant settings and
 // resolves the station for the POS terminal.
 //
-// Auth model: a PIN/magic-link virtual session (no platform User record) is
-// sufficient to run the POS. Entity calls route through posGateway via the
-// posClient proxy. We only redirect to login if neither a real platform
-// session nor a virtual PIN session exists — and that redirect goes to the
-// PIN login (which itself offers email-link/Google), never straight to
-// Google, so a merchant admin who signed in via email link isn't bounced
-// out of the POS.
+// The platform login identifies the merchant. The staff PIN unlocks a
+// registered station only after that login has been verified.
 
 const defaultBarcodeScannerSettings = {
   enabled: false,
@@ -44,54 +41,20 @@ export async function initPOSSession({ setSettings, setStationId, setStationName
     const sessionMerchantId = String(sessionUser?.merchant_id || '');
     if (isAdminMerchantSession && !sessionMerchantId) throw new Error('Merchant session has no authorized merchant');
 
-    // A PIN/magic-link virtual session is enough to run the POS — entity
-    // calls route through posGateway via the posClient proxy. Only require a
-    // login if neither a real platform session nor a virtual PIN session
-    // exists, and send the user to the PIN login (not Google directly).
-    const pinUserJSON = localStorage.getItem('pinLoggedInUser');
-    const pinSessionToken = localStorage.getItem('pinSessionToken');
-    if (pinUserJSON) {
-      try { pinUser = JSON.parse(pinUserJSON); } catch (e) { /* ignore */ }
+    if (!sessionUser?.id) {
+      const params = new URLSearchParams();
+      if (urlStationId) params.set('station_id', urlStationId);
+      if (urlMerchantId) params.set('merchant_id', urlMerchantId);
+      const next = createPageUrl('POS') + (params.toString() ? '?' + params.toString() : '');
+      openTILL.auth.redirectToLogin(next);
+      return;
     }
-
-    if (!sessionUser || !sessionUser.id) {
-      // No real platform session. Require a PIN/magic-link virtual session.
-      if (!pinUser || !pinUser.merchant_id || !pinSessionToken) {
-        const params = new URLSearchParams();
-        if (urlStationId) params.set('station_id', urlStationId);
-        if (urlMerchantId) params.set('merchant_id', urlMerchantId);
-        const qs = params.toString();
-        const next = qs ? `${createPageUrl('POS')}?${qs}` : createPageUrl('POS');
-        const login = new URL(createPageUrl('PinLogin'), window.location.origin);
-        login.searchParams.set('next', next);
-        window.location.href = login.href;
-        return;
-      }
-      // Virtual session — proceed; entity calls route through posGateway.
-    } else {
-      // Real session exists. Prefer the PIN identity if it belongs to the
-      // same merchant as the session.
-      if (pinUserJSON && !isAdminMerchantSession) {
-        try {
-          const local = JSON.parse(pinUserJSON);
-          if (local && (local.is_impersonating || (local.merchant_id && local.merchant_id === sessionUser.merchant_id))) {
-            pinUser = local;
-          }
-        } catch (e) { /* ignore malformed snapshot */ }
-      }
-      if (isAdminMerchantSession || !pinUser) pinUser = sessionUser;
-      if (!pinUser.is_impersonating) localStorage.setItem('pinLoggedInUser', JSON.stringify(pinUser));
-    }
-
-    // Prefer the merchant_id from the station link URL when present; otherwise
-    // fall back to the session/PIN user's merchant_id.
-    // The signed impersonation session is authoritative. URL and PIN cache
-    // cannot switch the selected merchant.
-    const effectiveMerchantId = isAdminMerchantSession
-      ? sessionMerchantId
-      : (sessionMerchantId || pinUser.merchant_id || urlMerchantId);
-    if (isAdminMerchantSession && urlMerchantId && urlMerchantId !== sessionMerchantId) {
-      console.warn('POS: Ignoring merchant_id URL parameter outside authorized session');
+    // Neither a stale device cache nor the station URL can select a merchant.
+    pinUser = sessionUser;
+    const effectiveMerchantId = sessionMerchantId;
+    if (!effectiveMerchantId && !sessionUser.demo_session) {
+      setInitError('Sign in with your merchant account to open Point of Sale.');
+      return;
     }
     if (effectiveMerchantId) localStorage.setItem('deviceMerchantId', effectiveMerchantId);
 
@@ -100,55 +63,49 @@ export async function initPOSSession({ setSettings, setStationId, setStationName
       console.log('POS: Loading merchant with ID:', effectiveMerchantId);
 
       try {
-        // With a virtual session, Merchant.filter routes through posGateway
-        // (service role, scoped to the token's merchant). With a real
-        // session, it uses the normal SDK (RLS).
-        let merchants = [];
-        try {
-          merchants = await openTILL.entities.Merchant.filter({ id: effectiveMerchantId });
-          console.log('POS: Merchant fetch returned:', merchants.length, 'results');
-        } catch (userScopeError) {
-          console.warn('POS: Merchant fetch failed:', userScopeError.message);
-        }
-
-        if (!merchants || merchants.length === 0) {
-          // For real-session users, attempt the repair flow. Virtual users
-          // have no platform session, so repair (which calls openTILL.auth.me)
-          // cannot apply — the gateway should already return their merchant.
-          if (sessionUser && sessionUser.id && !isAdminMerchantSession) {
-            console.log('POS: Merchant not found, attempting repair...');
-            try {
-              const repairResponse = await openTILL.functions.invoke('repairMerchantConnection', {
-                user_email: pinUser.email,
-                user_merchant_id: effectiveMerchantId
-              });
-              if (repairResponse.data?.success) {
-                const updatedUser = await openTILL.auth.me();
-                localStorage.setItem('pinLoggedInUser', JSON.stringify(updatedUser));
-                merchants = await openTILL.entities.Merchant.filter({ id: updatedUser.merchant_id });
-                if (merchants && merchants.length > 0) {
-                  pinUser = updatedUser;
-                }
-              } else {
-                throw new Error(repairResponse.data?.error || 'Repair failed');
-              }
-            } catch (repairError) {
-              console.error('POS: Repair failed:', repairError);
-              throw new Error('Your merchant account could not be found. Please contact support with error code: MERCHANT_NOT_FOUND');
-            }
-          } else {
-            throw new Error('Your merchant account could not be found. Please sign in again.');
-          }
+        const merchants = await openTILL.entities.Merchant.filter({id: effectiveMerchantId});
+        if (!Array.isArray(merchants) || merchants.length !== 1 || merchants[0]?.id !== effectiveMerchantId) {
+          setInitError('Could not verify the business linked to your signed-in account.');
+          return;
         }
 
         if (merchants && merchants.length > 0) {
           const merchant = merchants[0];
           console.log('POS: Merchant loaded:', merchant.business_name);
 
-          let effectiveStationId = urlStationId || pinUser.pos_settings?.station_id;
+          const liveTerminal = !isAdminMerchantSession && !sessionUser?.demo_session && merchant.is_demo !== true;
+          if (liveTerminal) {
+            if (!sessionUser?.id || sessionMerchantId !== merchant.id || (urlMerchantId && urlMerchantId !== merchant.id)) {
+              setInitError('This station link does not match the signed-in business. Open Point of Sale from your System Menu.');
+              return;
+            }
+            let stations;
+            try {
+              stations = await openTILL.entities.Station.filter({merchant_id: merchant.id});
+            } catch {
+              setInitError('Could not check this business’s POS stations. Please retry.');
+              return;
+            }
+            const selected = selectMerchantStation(stations, merchant.id, urlStationId, sessionUser.pos_settings?.station_id);
+            if (!selected) return {stationSetup: merchant, owner: sessionUser.role === 'merchant_owner'};
+            // Resume if the owner left first-run setup between creating a
+            // station and enrolling a cashier. Never unlock on a status check.
+            if (sessionUser.role === 'merchant_owner' && !urlStationId) {
+              try {
+                const status = await stripeMerchantRequest('pos/pin/status', {merchant_id: merchant.id});
+                if (status.success && !status.employees.some(person => person.has_pin && person.can_authorize_stripe)) {
+                  return {stationSetup: merchant, owner: true};
+                }
+              } catch { /* The cashier lock remains mandatory if setup status is unavailable. */ }
+            }
+            pinUser = {...sessionUser, pos_settings: {...sessionUser.pos_settings,
+              station_id: selected.id, station_name: selected.name || 'Point of Sale'}};
+          }
+
+          let effectiveStationId = liveTerminal ? pinUser.pos_settings.station_id : urlStationId || pinUser.pos_settings?.station_id;
           let effectiveStationName = pinUser.pos_settings?.station_name;
           let updatedPinUser = { ...pinUser };
-          if (urlStationId) {
+          if (urlStationId && !liveTerminal) {
             try {
               const st = await openTILL.entities.Station.filter({ merchant_id: effectiveMerchantId, station_id: urlStationId });
               effectiveStationName = st?.length ? st[0].name : urlStationId;
@@ -227,7 +184,7 @@ export async function initPOSSession({ setSettings, setStationId, setStationName
           }
 
           if (!currentSettings.kitchen_display) {
-            currentSettings.kitchen_display = { enabled: true };
+            currentSettings.kitchen_display = { enabled: currentSettings.demo_session === true };
           }
 
           setSettings(currentSettings);
@@ -239,8 +196,7 @@ export async function initPOSSession({ setSettings, setStationId, setStationName
         }
       } catch (merchantError) {
         console.error('POS: Error loading merchant data:', merchantError);
-        alert('Failed to load merchant data: ' + merchantError.message + '\n\nPlease contact support or try logging in again.');
-        window.location.href = createPageUrl('PinLogin');
+        setInitError('Could not load your business. Check your connection and retry.');
         return;
       }
     } else {

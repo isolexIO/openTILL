@@ -65,4 +65,4 @@ function LegacyNorthSubagentPanel({admin=false,ambassadorId}){
  </section>;
 }
 
-export default function NorthSubagentPanel(props){return <div className="space-y-5"><AppSubmitPanel {...props}/><NorthCompensationPanel {...props}/><details className="border rounded-xl p-4"><summary className="font-semibold cursor-pointer">Legacy North sub-agent arrangements</summary><div className="mt-4"><LegacyNorthSubagentPanel {...props}/></div></details></div>;}
+export default function NorthSubagentPanel(props){return <div className="space-y-5"><AppSubmitPanel {...props}/>{props.admin?<a className="inline-flex font-medium text-blue-700 underline dark:text-blue-300" href="/SuperAdmin?tab=commissions">Manage ambassador commissions for all eligible card gateways →</a>:<NorthCompensationPanel {...props}/>}<details className="border rounded-xl p-4"><summary className="font-semibold cursor-pointer">Legacy North sub-agent arrangements</summary><div className="mt-4"><LegacyNorthSubagentPanel {...props}/></div></details></div>;}

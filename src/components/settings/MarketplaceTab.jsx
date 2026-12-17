@@ -151,24 +151,19 @@ export default function MarketplaceTab({ integrations, onUpdateIntegrations }) {
           <div>
             <p className="font-medium text-yellow-800 dark:text-yellow-200">Integration Notice</p>
             <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-              Connecting to delivery marketplaces will sync your menu and automatically import orders to your POS system.
-              Make sure your products are properly configured before enabling.
+              Check availability for each marketplace. Continue to use your existing order system until your store is connected and orders have been tested.
             </p>
           </div>
         </div>
       </div>
 
-      <IntegrationCard
-        name="doordash"
-        title="DoorDash"
-        description="Nation's leading delivery service"
-        icon={Truck}
-        color="text-red-600"
-        fields={[
-          { key: 'api_key', label: 'API Key', type: 'password', placeholder: 'Enter DoorDash API key' },
-          { key: 'store_id', label: 'Store ID', placeholder: 'Your DoorDash store ID' }
-        ]}
-      />
+      <Card>
+        <CardHeader>
+          <CardTitle>DoorDash <Badge variant="secondary">Coming soon</Badge></CardTitle>
+          <p className="text-sm text-muted-foreground">Menu sync and order import are pending DoorDash approval and testing. Keep managing orders in DoorDash.</p>
+          <a className="text-sm font-semibold underline" href="/ChipDetail?id=opentill-feature-doordash">View the DoorDash Chip</a>
+        </CardHeader>
+      </Card>
 
       <IntegrationCard
         name="grubhub"

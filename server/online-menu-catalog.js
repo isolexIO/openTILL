@@ -53,7 +53,7 @@ export function publicOnlineMenu(merchant,products,groups,{demo=false}={}){
   }));
   return {success:true,merchant:safeMerchant,products:safeProducts,modifier_groups:safeGroups,demo};
 }
-export async function getOnlineMenuCatalog(req,{db=pool}={}){
+export async function getOnlineMenuCatalog(req,{db=pool,deliver}={}){
   const id=req.params?.merchantId;
   if(typeof id!=='string'||!/^[-\w]{1,100}$/.test(id))throw fail(400,'Use the merchant’s online ordering link.');
   const merchant=await get(db,'Merchant',id),demo=merchant&&demoAccess(req,merchant);
@@ -63,6 +63,9 @@ export async function getOnlineMenuCatalog(req,{db=pool}={}){
     if(rows.length>2000)throw fail(409,'This catalog needs merchant assistance.');
     return rows.map(r=>({...parse(r.record_json),id:r.id}));
   };
-  const [products,groups]=await Promise.all([records('Product'),records('ModifierGroup')]);
-  return publicOnlineMenu(merchant,products,groups,{demo:!!demo});
+  const load=async()=>{
+    const [products,groups]=await Promise.all([records('Product'),records('ModifierGroup')]);
+    return publicOnlineMenu(merchant,products,groups,{demo:!!demo});
+  };
+  return !demo && deliver ? deliver(merchant,load,()=>publicOnlineMenu(merchant,[],[])) : load();
 }

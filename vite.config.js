@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {paymentScriptIntegrity} from './scripts/payment-script-integrity.mjs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -20,7 +21,7 @@ const localWalletStyles = {
 };
 
 export default defineConfig({
-  plugins: [localWalletStyles,uiTranslationCatalogPlugin(),react({babel:{plugins:[uiTranslationPlugin]}})],
+  plugins: [paymentScriptIntegrity(),localWalletStyles,uiTranslationCatalogPlugin(),react({babel:{plugins:[uiTranslationPlugin]}})],
   resolve: {
     alias: { '@': path.resolve(__dirname, 'src') },
   },

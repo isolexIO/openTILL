@@ -1,3 +1,5 @@
+import {platformChecks,signupStatus} from './moonpay-commerce-signup.js';
+import {getCardGateways} from './card-gateways.js';
 import {PublicKey} from '@solana/web3.js';
 import pool from './db.js';
 import {get, parse, fail, transaction, audit} from './workflow-store.js';
@@ -42,7 +44,10 @@ export async function getMoonPayCommerceOnboarding(req, {db = pool, env = proces
   const merchant = await get(db, 'Merchant', id);
   requireActiveMerchant(merchant);
   const row = await loadCommerceOnboarding(id, db), config = await loadCommerceConfig(id, db);
-  return {success: true, onboarding: publicOnboarding(id, row, config, env), signup_url: COMMERCE_SIGNUP_URL, can_review: admin, can_submit: !admin && req.user.role === 'merchant_owner'};
+  const signup=!admin&&!row&&!config?.company_id&&merchant.user_id===req.user.id
+    ? await signupStatus(db,id,env) : {available:false};
+  if(signup.available)signup.contact={company:merchant.business_name||'',name:req.user.name||'',email:req.user.email||''};
+  return {success: true, signup, onboarding: publicOnboarding(id, row, config, env), signup_url: COMMERCE_SIGNUP_URL, can_review: admin, can_submit: !admin && req.user.role === 'merchant_owner'};
 }
 export async function submitMoonPayCommerceOnboarding(req, {db = pool, env = process.env} = {}) {
   const {id, admin} = authorizeCommerceConfiguration(req), body = req.body;
@@ -69,7 +74,7 @@ export async function submitMoonPayCommerceOnboarding(req, {db = pool, env = pro
   } catch (error) { if (error?.code === 'ER_DUP_ENTRY') throw claimConflict(); throw error; }
   return getMoonPayCommerceOnboarding({...req, body: {merchant_id: id}}, {db, env});
 }
-export async function getMoonPayCommerceOnboardingQueue(req, {db = pool} = {}) {
+export async function getMoonPayCommerceOnboardingQueue(req, {db = pool, env=process.env} = {}) {
   requireAdmin(req);
   allowedFields(req.body, []);
   const [rows] = await db.query(`SELECT o.*,m.record_json AS merchant_json FROM moonpay_commerce_onboarding o
@@ -78,7 +83,9 @@ export async function getMoonPayCommerceOnboardingQueue(req, {db = pool} = {}) {
       AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(m.record_json,'$.is_demo')),'false') NOT IN ('true','1')
     ORDER BY CASE o.status WHEN 'submitted' THEN 0 WHEN 'changes_requested' THEN 1 ELSE 2 END,o.updated_at DESC LIMIT 251`);
   const eligible = rows.filter(row => {const merchant = parse(row.merchant_json); return merchant.status === 'active' && merchant.is_demo !== true;});
-  return {success: true, signup_url: COMMERCE_SIGNUP_URL, has_more: rows.length > 250, requests: eligible.slice(0, 250).map(row => ({...publicOnboarding(row.merchant_id, row, null, {}), merchant_name: String(parse(row.merchant_json).business_name || row.merchant_id)}))};
+  const gateway=(await getCardGateways(db)).gateways.find(g=>g.id==='moonpay_commerce');
+  const platform={...platformChecks(env),merchant_setup:gateway?.enabled===true};
+  return {success: true, platform, signup_url: COMMERCE_SIGNUP_URL, has_more: rows.length > 250, requests: eligible.slice(0, 250).map(row => ({...publicOnboarding(row.merchant_id, row, null, {}), merchant_name: String(parse(row.merchant_json).business_name || row.merchant_id)}))};
 }
 export async function reviewMoonPayCommerceOnboarding(req, {db = pool, env = process.env} = {}) {
   const {id, admin} = authorizeCommerceConfiguration(req), body = req.body;

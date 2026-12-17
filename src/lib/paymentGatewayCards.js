@@ -1,3 +1,5 @@
+import {commerceChipId} from '../../shared/chip-policy.js';
+
 const GATEWAYS = [
   {id:'stripe_payments',name:'openTILL PAY',description:'Stripe-powered card payments for eligible merchants in the US and other supported countries: supported readers, online orders and invoices.',logo:'/chips/stripe_payments.svg'},
   {
@@ -15,7 +17,7 @@ const GATEWAYS = [
   {
     id: 'moonpay_commerce',
     name: 'MoonPay Commerce',
-    description: 'Merchant card checkout with USDC settlement on Solana, subject to onboarding.',
+    description: 'Accept cards for online orders and invoices. Eligible merchants receive USDC on Solana.',
     logo: '/moonpay-logo.svg',
   },
   {
@@ -58,6 +60,29 @@ export function paymentGatewayCards({ chips = [], gatewayStatus = null, catalogA
     && typeof gatewayStatus.gateways === 'object' && !Array.isArray(gatewayStatus.gateways);
 
   return GATEWAYS.map(gateway => {
+    const commerce = gateway.id === 'moonpay_commerce';
+    if (commerce || gateway.id === 'stripe_payments') {
+      const provider = statusReady ? gatewayStatus.gateways[gateway.id] : null;
+      let status = GATEWAY_STATUSES.has(provider?.status) ? provider.status : 'unknown';
+      if (commerce && (typeof provider?.merchant_setup !== 'boolean'
+          || (provider.merchant_setup === false && status !== 'coming_soon'))) status = 'unknown';
+      const setupOpen = status !== 'unknown' && (commerce ? provider.merchant_setup : status !== 'coming_soon');
+      const offer = commerce && catalogReady ? chips.find(c => c?.id===commerceChipId && isPublished(c)
+        && c.feature_flags?.includes('moonpay_commerce')) ?? null : null;
+      const chip_status = !commerce ? 'not_required' : catalogReady && status !== 'unknown' ? chipStatus(offer, now) : 'unknown';
+      return {
+        ...gateway, feature_flag: gateway.id, directSetup: !commerce, chip: offer,
+        chipHref: offer ? '/chipdetail?id=' + encodeURIComponent(offer.id) : null,
+        chip_status, gateway_status: status,
+        status: commerce && setupOpen ? (status === 'available' ? chip_status : 'setup_open') : status,
+        setupHref: setupOpen ? (commerce ? '/OpenTILLPayments?tab=commerce' : '/OpenTILLPayments?tab=stripe') : '/UserGuide',
+        setupLabel: setupOpen ? (commerce ? 'Set up MoonPay' : 'Set up openTILL PAY') : 'View setup guide',
+        setupHelp: commerce
+          ? (setupOpen ? 'Link your business account and payout wallet first. Activate the monthly Chip after approval.'
+            : 'The guide explains merchant verification and USDC settlement.')
+          : 'Connect your Stripe account from the System Menu. Processing fees and hardware costs apply.',
+      };
+    }
     const chip = catalogReady ? chips.find(item => isPublished(item)
       && Array.isArray(item.feature_flags) && item.feature_flags.includes(gateway.id)) ?? null : null;
     const providerStatus = statusReady ? gatewayStatus.gateways[gateway.id]?.status : null;

@@ -37,6 +37,9 @@ function fixture({proofError=false,staffPermissions={canApplyDiscounts:true,canO
       return [[...attempts.values()].filter(row=>sql.includes("target_type='order'")?row.target_type==='order'&&row.target_id===v[0]:sql.includes('target_type=?')?row.target_type===v[0]&&row.target_id===v[1]:row.id===v[0])];
     }
     if(sql.startsWith('INSERT INTO stripe_merchant_payments')){const [id,merchant_id,target_type,target_id,account_id,environment,currency,amount_cents,request_hash]=v;attempts.set(id,{id,merchant_id,target_type,target_id,account_id,environment,currency,amount_cents,request_hash,status:'prepared',created_at:new Date()});return [{}];}
+    if(sql.startsWith('UPDATE stripe_merchant_payments SET amount_cents=')){
+      const row=attempts.get(v[1]);row.amount_cents=v[0];row.status='confirming';return [{affectedRows:1}];
+    }
     if(sql.startsWith('UPDATE stripe_merchant_payments')){
       const id=sql.includes('checkout_session_id=?,checkout_url=?')?v[2]:sql.includes('reader_id=?,status=?,reader_attempt=?')?v[3]:sql.includes("status='cancelled'")?v[0]:v[1],row=attempts.get(id);if(!row)throw Error('Missing attempt');
       if(sql.includes('checkout_session_id=?,checkout_url=?'))Object.assign(row,{checkout_session_id:v[0],checkout_url:v[1]});
@@ -73,14 +76,28 @@ function fixture({proofError=false,staffPermissions={canApplyDiscounts:true,canO
       if(keys.has(options.key))return structuredClone(provider.get(keys.get(options.key)));
       const p=options.params,id='pi_Payment';const payment={id,status:'requires_payment_method',amount:Number(p.amount),amount_received:0,currency:p.currency,livemode:true,metadata:{opentill_payment_id:p['metadata[opentill_payment_id]'],merchant_id:p['metadata[merchant_id]'],target_id:p['metadata[target_id]']}};provider.set(id,payment);keys.set(options.key,id);return structuredClone(payment);
     }
-    if(path==='payment_intents/pi_Payment')return structuredClone(provider.get('pi_Payment'));
+    if(path==='payment_intents/pi_Payment?expand%5B%5D=payment_method')return structuredClone(provider.get('pi_Payment'));
+    if(path==='payment_intents/pi_Payment'){
+      const intent=provider.get('pi_Payment');
+      if(options.method==='POST'){
+        assert.equal(options.surchargePreview,true);
+        assert.equal(options.params['amount_details[surcharge][enforce_validation]'],'enabled');
+        intent.amount=Number(options.params.amount);
+        intent.amount_details.surcharge.amount=Number(options.params['amount_details[surcharge][amount]']);
+      }
+      return structuredClone(intent);
+    }
+    if(path.endsWith('/collect_payment_method')||path.endsWith('/confirm_payment_intent')){
+      assert.equal(options.surchargePreview,true);
+      return {id:'tmr_Reader',action:{status:'in_progress'}};
+    }
     if(path.endsWith('/process_payment_intent')||path.endsWith('/cancel_action'))return {id:'tmr_Reader',action:{status:'in_progress'}};
     if(path==='payment_intents/pi_Payment/cancel'){provider.get('pi_Payment').status='canceled';return structuredClone(provider.get('pi_Payment'));}
     if(path==='checkout/sessions'){const p=options.params;provider.set('cs_Session',{id:'cs_Session',status:'open',payment_status:'unpaid',amount_total:Number(p['line_items[0][price_data][unit_amount]']),currency:p['line_items[0][price_data][currency]'],metadata:{opentill_payment_id:p['metadata[opentill_payment_id]']}});return {id:'cs_Session',url:'https://checkout.stripe.com/c/pay/cs_Session'};}
     if(path==='checkout/sessions/cs_Session')return structuredClone(provider.get('cs_Session'));
     throw Error('Unexpected Stripe API request '+path);
   }
-  const service=createStripeMerchantService({db,api,environment:()=> 'live',processingRates:async()=>({configured:true,platform_fee_percent:0.8,source:'stripe_connect_pricing',verified_at:'2026-12-09T21:46:53Z',scope:'default',processing_rate_percent:null,processing_flat_fee:null,currency:null}),gateway:async()=>{},gateways:async()=>({gateways:[{id:'stripe',enabled:true}]}),paymentAvailable:async()=>{},chipAccess:async()=>({features:['stripe_payments']}),staffProof:async()=>{if(proofError)throw Object.assign(Error('Staff PIN proof required'),{status:403});return {employeeId:'employee1',stationId:'s1',...staffPermissions};}});
+  const service=createStripeMerchantService({db,api,environment:()=> 'live',processingRates:async()=>({configured:true,platform_fee_percent:0.8,source:'stripe_connect_pricing',verified_at:'2026-12-09T21:46:53Z',scope:'default',processing_rate_percent:null,processing_flat_fee:null,currency:null}),gateway:async()=>{},gateways:async()=>({gateways:[{id:'stripe',enabled:true}]}),paymentAvailable:async()=>{},chipAccess:async()=>assert.fail('PAY must not check Chip ownership'),staffProof:async()=>{if(proofError)throw Object.assign(Error('Staff PIN proof required'),{status:403});return {employeeId:'employee1',stationId:'s1',...staffPermissions};}});
   const req=extra=>({user:{id:'u1',role:'merchant_owner',status:'active',merchant_id:'m1',profile:{}},body:{merchant_id:'m1',...extra},ip:'test'});
   const cart={items:[{product_id:'p1',quantity:1,unit_price:0.01}],total:10};
   return {service,req,cart,account,add,requests,provider,preferences,records:()=>records,bindings:()=>bindings,attempts:()=>attempts,audits:()=>audits,setPending:()=>{pendingCurrency=true;}};
@@ -102,6 +119,7 @@ test('legal country, matching Stripe account and explicit supported catalog curr
 test('US merchant status, onboarding, POS preparation and exact receipt verification work with US Stripe account',()=>withWebhook(async()=>{
  const f=fixture();f.add('Merchant',{...f.records().get('Merchant:m1'),country:'US',currency:'USD'});Object.assign(f.account,{country:'US',default_currency:'usd'});
  const status=await f.service.status(f.req());assert.equal(status.eligible,true);assert.equal(status.ready,true);assert.equal(status.currency,'usd');
+ assert.equal(status.chip_required,false);assert.equal(Object.hasOwn(status,'chip_active'),false);
  assert.match((await f.service.onboarding(f.req())).url,/connect.stripe.com/);
  const prepared=await f.service.preparePOS(f.req({station_id:'station1',checkout_key:'8'.repeat(64),order_data:f.cart}));assert.equal(prepared.order.currency,'USD');
  const started=await f.service.startTerminal(f.req({order_id:prepared.order.id,reader_id:'tmr_Reader'}));assert.equal(started.paid,false);
@@ -322,4 +340,130 @@ test('owner explicitly selects Stripe routing with version checks, and another s
  await f.service.selectRouting(f.req({terminal_version:2,online_version:3}));assert.equal(f.preferences.terminal.provider,'stripe');assert.equal(f.preferences.online.preferred_card_provider,'stripe');
  const status=await f.service.status(f.req());assert.equal(status.terminal_version,3);assert.equal(status.online_version,4);
  assert.equal((await f.service.startTerminal(f.req({order_id:prepared.order.id,reader_id:'tmr_Reader'}))).paid,false);
+}));
+
+const withReaderReview=work=>withWebhook(async()=>{
+  const key='OPENTILL_PAY_SURCHARGE_POLICIES',prior=process.env[key];
+  const policy={
+    mode:'live',country:'US',currency:'usd',merchant_id:'m1',account_id:'acct_Merchant',
+    reader_ids:['tmr_Reader'],location_id:'tml_Location',review_id:'review',brands:['visa'],
+    approved:true,terminal_preview_verified:true,disclosures_verified:true,refund_process_verified:true,
+    guaranteed_minimum:true,minimum_cost_bps:155,minimum_flat_cents:1,
+    legal_bps:300,network_bps:300,acquirer_bps:275,effective_at:'2025-01-01T00:00:00Z',expires_at:'2099-01-01T00:00:00Z'
+  };
+  try{
+    process.env[key]=JSON.stringify([policy]);
+    const f=fixture();
+    f.add('Merchant',{...f.records().get('Merchant:m1'),country:'US',currency:'USD'});
+    Object.assign(f.account,{country:'US',default_currency:'usd'});
+    const save=(extra={})=>f.service.setSurcharge(f.req({enabled:true,cap_bps:300,version:0,...extra}));
+    const present=async(funding='credit')=>{
+      await save();
+      const prepared=await f.service.preparePOS(f.req({station_id:'station1',checkout_key:'8'.repeat(64),order_data:f.cart}));
+      const req=f.req({order_id:prepared.order.id,reader_id:'tmr_Reader'});
+      const start=await f.service.startTerminal(req);
+      const p=f.provider.get('pi_Payment');
+      assert.equal(p.amount,1000);assert.ok(f.requests.some(r=>r.path.endsWith('/collect_payment_method')));
+      assert.ok(!f.requests.some(r=>r.path.endsWith('/process_payment_intent')));
+      Object.assign(p,{status:'requires_confirmation',amount_details:{surcharge:{enforce_validation:'enabled',status:'available',maximum_amount:30}},
+        payment_method:{id:'pm_Matched',created:Math.floor(Date.now()/1000),type:'card_present',card_present:{country:'US',funding,brand:'visa'}}});
+      f.provider.set('readerAction',{type:'collect_payment_method',status:'in_progress',collect_payment_method:{payment_intent:p.id,payment_method:p.payment_method.id}});
+      const {quote}=await f.service.paymentStatus(req,'order');
+      assert.equal(f.requests.filter(r=>r.path.endsWith('/confirm_payment_intent')).length,0);
+      return {req,p,quote,start,confirm:(args={})=>f.service.confirmReader(f.req({order_id:prepared.order.id,accepted:true,quote_id:quote.id,...args}))};
+    };
+    await work({f,present,save,policy});
+  }finally{if(prior===undefined)delete process.env[key];else process.env[key]=prior;}
+});
+test('reviewed reader charges the lowest verified fee once, with approval and a matching receipt',()=>withReaderReview(async({f,present})=>{
+  const {p,req,quote,confirm,start}=await present();
+  assert.equal(quote.base_cents,1000);assert.equal(quote.fee_cents,16);assert.equal(quote.total_cents,1016);
+  await assert.rejects(confirm({accepted:false}),/Confirm/);
+  await assert.rejects(confirm({surcharge_amount:1}),/surcharge/);
+  await assert.rejects(confirm({quote_id:'f'.repeat(64)}),/changed/);
+  assert.equal(p.amount,1000);
+  await confirm();
+  assert.equal(p.amount,1016);
+  await assert.rejects(confirm(),/awaiting approval|confirming/);
+  assert.equal(f.requests.filter(r=>r.path.endsWith('/confirm_payment_intent')).length,1);
+  Object.assign(p,{status:'succeeded',amount_received:1016,payment_method:'pm_Matched'});
+  p.amount_details.surcharge.amount=17;
+  await assert.rejects(f.service.paymentStatus(req,'order'),/quote/);
+  p.amount_details.surcharge.amount=16;
+  await f.service.verify(start.payment_id,{id:'evt_Confirmed',account:f.account.id,livemode:true});
+  const result=await f.service.paymentStatus(req,'order');
+  assert.equal(result.paid,true);assert.equal(result.order.surcharge_amount,0.16);
+  assert.equal(result.order.total,10.16);assert.equal(result.order.surcharge_label,'Credit card surcharge');
+}));
+
+for(const funding of ['debit','prepaid','unknown']){
+  test('inspected '+funding+' uses the original amount despite maximum and opt-in',()=>withReaderReview(async({present})=>{
+    const {p,quote,confirm}=await present(funding);
+    assert.equal(quote.fee_cents,0);await confirm();assert.equal(p.amount,1000);
+  }));
+}
+test('owner opt-out and reader or policy changes invalidate an unconfirmed higher fee',()=>withReaderReview(async({f,present,save})=>{
+  const {p,req,confirm}=await present();
+  p.payment_method.card_present.funding='debit';
+  await assert.rejects(confirm(),/changed/);
+  p.payment_method.card_present.funding='credit';
+  await save({version:1,enabled:false});
+  await assert.rejects(confirm(),/changed/);
+  assert.equal((await f.service.paymentStatus(req,'order')).quote.fee_cents,0);
+  await f.service.cancelTerminal(req);
+  assert.equal(p.amount,1000);assert.equal(p.status,'canceled');
+}));
+test('surcharge owner controls reject stale writes, input rates, preview and other merchants',()=>withReaderReview(async({f,save})=>{
+  await assert.rejects(save({minimum_cost_bps:400}),/maximum/);
+  await assert.rejects(save({cap_bps:301}),/maximum/);
+  await assert.rejects(save({merchant_id:'m2'}),/owner/);
+  const req=f.req({cap_bps:300,version:0,enabled:true});
+  await assert.rejects(f.service.setSurcharge({...req,merchantPreview:true}),/preview/);
+  await assert.rejects(f.service.setSurcharge({...req,user:{...req.user,role:'merchant_manager'}}),/owner/);
+  await save();
+  await assert.rejects(save(),/Refresh/);
+  assert.equal((await f.service.status(f.req())).surcharge.enabled,true);
+  delete process.env.OPENTILL_PAY_SURCHARGE_POLICIES;
+  assert.equal((await f.service.status(f.req())).surcharge.enabled,false);
+  await assert.rejects(save({version:1}),/verified/);
+  await save({version:1,enabled:false});
+}));
+test('base-only paths reject invented client fees, contaminated invoices and changed reader intents',()=>withWebhook(async()=>{
+  const f=fixture(),data={station_id:'station1',checkout_key:'9'.repeat(64),order_data:f.cart};
+  await assert.rejects(f.service.preparePOS(f.req({...data,order_data:{...f.cart,surcharge_amount:1}})),/surcharge/);
+  await assert.rejects(f.service.prepareOnline(f.req({...data,order_data:{...f.cart,surcharge_amount:1}})),/surcharge/);
+  const token='5'.repeat(64);
+  f.add('Invoice',{id:'inv',merchant_id:'m1',amount:11,currency:'GBP',status:'pending',pay_token:token,surcharge_amount:1});
+  await assert.rejects(f.service.hostedCheckout({body:{invoice_id:'inv',token}},'invoice'),/surcharge/);
+  const prepared=await f.service.preparePOS(f.req(data));
+  const req=f.req({order_id:prepared.order.id,reader_id:'tmr_Reader'});
+  await f.service.startTerminal(req);
+  f.provider.get('pi_Payment').amount=1040;
+  await assert.rejects(f.service.startTerminal(req),/does not match/);
+  assert.equal(f.requests.filter(r=>r.path.endsWith('/process_payment_intent')).length,1);
+}));
+
+test('only an unchanged unpaid display card total can be converted to PAY at the same station',()=>withWebhook(async()=>{
+  const f=fixture();
+  const order={...(await f.service.preparePOS(f.req({station_id:'station1',checkout_key:'4'.repeat(64),order_data:f.cart}))).order,
+    id:'paired',status:'payment_in_progress',payment_method:'card',stripe_request_hash:null,customer_approved:true};
+  const prepare=extra=>{
+    f.add('Order',{...order,...extra});
+    return f.service.preparePOS(f.req({station_id:'station1',order_id:order.id,checkout_key:'5'.repeat(64),order_data:f.cart}));
+  };
+  await assert.rejects(prepare({total:10.35}),/changed/);
+  await assert.rejects(prepare({payment_method:'cash'}),/unpaid draft/);
+  await assert.rejects(prepare({surcharge_amount:0.35}),/surcharge/);
+  await assert.rejects(prepare({tip_amount:1}),/changed/);
+  assert.equal((await prepare({})).order.surcharge_amount,0);
+}));
+test('an unassigned reader reservation can be cancelled without creating a provider payment',()=>withWebhook(async()=>{
+  const f=fixture();
+  const {order}=await f.service.preparePOS(f.req({station_id:'station1',checkout_key:'5'.repeat(64),order_data:f.cart}));
+  f.provider.set('readerStatus','offline');
+  await assert.rejects(f.service.startTerminal(f.req({order_id:order.id,reader_id:'tmr_Reader'})),/online/);
+  assert.equal((await f.service.cancelTerminal(f.req({order_id:order.id}))).status,'cancelled');
+  assert.equal(f.requests.filter(r=>r.path==='payment_intents').length,0);
+  f.provider.set('readerStatus','online');
+  await assert.rejects(f.service.startTerminal(f.req({order_id:order.id,reader_id:'tmr_Reader'})),/existing payment/);
 }));

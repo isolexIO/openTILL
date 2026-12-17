@@ -292,6 +292,8 @@ export default function HomePage() {
             transition={{ duration: 0.9, delay: 0.25 }}
             className="relative mx-auto mt-8 sm:mt-10 w-full max-w-4xl"
           >
+            {window.location.origin === 'https://main.opentill.io' && /^\/(?:home\/?)?$/i.test(window.location.pathname) &&
+              <iframe hidden title="Home page measurement" sandbox="allow-scripts" referrerPolicy="no-referrer" src="/opentill-site-metrics" />}
             <HeroCommunity showCounts={settings !== null && heroSettings.show_user_counts !== false} />
           </motion.div>
         </div>

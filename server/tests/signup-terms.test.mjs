@@ -71,3 +71,42 @@ test('wallet challenge request includes consent while verification uses only sig
   assert.deepEqual(calls[0].terms_acceptance, acceptance);
   assert.deepEqual(Object.keys(calls[1]).sort(), ['address', 'nonce', 'signature']);
 });
+
+import {readFileSync} from 'node:fs';
+import {initializeSignupTerms} from '../signup-terms.js';
+import {solanaPayTerms,optionalServiceTerms,referralTerms,ambassadorTerms} from '../../shared/commerce-terms.js';
+import {bonusTerms} from '../../shared/ambassador-bonus-terms.js';
+
+test('role agreements and public terms share fee disclosures, commission rules and receipt protections',()=>{
+  const page=readFileSync(new URL('../../src/pages/TermsOfService.jsx',import.meta.url),'utf8');
+  assert.doesNotMatch(page,/No Subscription Plans or Platform Fees|does not offer subscription plans/);
+  for(const item of ['solanaPayTerms.map','optionalServiceTerms','referralTerms','ambassadorTerms.map','id="solana-pay-fees"'])assert.ok(page.includes(item));
+  for(const role of Object.keys(signupRoles)){
+    const t=defaultSignupTerms(role);
+    validateTermsDraft(role,t);
+    for(const item of [...solanaPayTerms,optionalServiceTerms])assert.ok(t.content.includes(item));
+    assert.equal(t.content.includes(referralTerms),role!=='builder');
+    for(const item of ambassadorTerms)assert.equal(t.content.includes(item),role==='ambassador');
+    assert.equal(t.content.endsWith(bonusTerms),role==='ambassador');
+  }
+});
+
+test('standard agreements advance once, historical receipts and custom versions remain unchanged',async()=>{
+  const versions=new Map(),current=new Map([['customer','initial-v2-customer'],['builder','custom'],['ambassador','initial-v3-ambassador']]);
+  const db={async query(sql,params=[]){
+    if(sql.startsWith('CREATE TABLE'))return;
+    if(sql.startsWith('INSERT IGNORE INTO signup_terms_versions')){
+      const [id,role,title,content,hash]=params;
+      assert.equal(hash,termsHash({role,title,content}));
+      if(!versions.has(id))versions.set(id,hash);
+    }else if(sql.startsWith('INSERT IGNORE INTO signup_terms_current')){
+      if(!current.has(params[0]))current.set(...params);
+    }else if(sql.startsWith('UPDATE signup_terms_current SET version_id=? WHERE role=? AND version_id=?')){
+      if(current.get(params[1])===params[2])current.set(params[1],params[0]);
+    }else assert.fail('Unexpected write while publishing role terms');
+  }};
+  await initializeSignupTerms(db);await initializeSignupTerms(db);
+  assert.equal(versions.size,4);
+  assert.equal(current.get('builder'),'custom');
+  for(const role of ['merchant_owner','customer','ambassador'])assert.equal(current.get(role),'initial-v4-'+role);
+});

@@ -32,7 +32,7 @@ export async function operatorSession(db, req) {
   if (!await operatorMembership(db,req))
     throw fail(403,'Sign in with the wallet linked to your assigned Flock account.');
   const marker = digest('flock-dashboard:' + req.get('Authorization'));
-  if (req.body?.action === 'code' && req.body.session_id !== marker)
-    throw fail(409,'Your sign-in changed. Refresh the dashboard before creating a code.');
+  if (['code','add_node'].includes(req.body?.action) && req.body.session_id !== marker)
+    throw fail(409,'Your sign-in changed. Refresh the dashboard before changing a node.');
   return marker;
 }

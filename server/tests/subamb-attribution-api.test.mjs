@@ -15,7 +15,10 @@ test('recruitment link follows server terms, existing direct recruits remain vis
   if(sql==='SELECT * FROM users WHERE id=? LIMIT 1')return [args[0]==='owner'?[user]:[]];
   if(sql.startsWith('SELECT id,record_json FROM entity_records'))return [[{id:'parent-a',record_json:parent}]];
   if(sql.includes('FROM ambassador_network_terms')){assert.equal(args[0],'parent-a');return [terms?[terms]:[]];}
-  if(sql.includes('FROM signup_referrals r')){assert.equal(args[0],'parent-a');return [[{id:'child-a',record_json:{name:'Owned child',status:'active'},created_at:'2026-12-03'}]];}
+  if(sql.includes('FROM signup_referrals r')){
+    assert.match(sql,/CAST\(e.id AS BINARY\)=CAST\(r.account_id AS BINARY\)/);
+    assert.match(sql,/CAST\(r.referrer_id AS BINARY\)=CAST\(\? AS BINARY\)/);
+    assert.equal(args[0],'parent-a');return [[{id:'child-a',record_json:{name:'Owned child',status:'active'},created_at:'2026-12-03'}]];}
   throw Error('Unexpected fixture query: '+sql);
  };
  const app=express();app.use(express.json());app.use(router);app.use((e,req,res,next)=>res.status(e.status||500).json({error:e.message}));

@@ -36,7 +36,7 @@ test('pending, expired or not-yet-active Chip may prepare setup without claiming
  for(const billing_type of ['RECURRING','FREE','INCLUDED']){
   const {tree}=render({props:{chip:{...chip,billing_type},active:false}});
   assert.match(text(links(tree)[0]),/View openTILL PAY setup/);
-  assert.match(text(tree),/card payments also require an active Chip and Stripe approval/);
+  assert.match(text(tree),/No Chip purchase or renewal is required/);
   assert.doesNotMatch(text(tree),/Your openTILL PAY Chip is active/);
  }
 });

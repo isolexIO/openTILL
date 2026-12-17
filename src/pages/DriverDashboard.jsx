@@ -173,7 +173,7 @@ export default function DriverDashboard() {
             )}
             <a href={createPageUrl('SMPFWallet')} aria-label="Open my wallet full screen" className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 px-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"><Wallet className="h-4 w-4" /><span className="hidden sm:inline">My wallet</span></a>
             <DriverMobileQR />
-            <a href="/MoonPay" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-100">Buy & sell crypto</a>
+            <a href="/FundWallet" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-100">Fund wallet</a>
             <Button size="sm" variant="ghost" onClick={logout}>
               <LogOut className="w-4 h-4" />
             </Button>

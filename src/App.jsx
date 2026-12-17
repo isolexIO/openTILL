@@ -171,6 +171,7 @@ const AuthenticatedApp = () => {
       <Route path="/PayPalCheckout" element={<PayPalCheckoutPage />} />
       <Route path="/StripeCheckout" element={<StripeCheckout />} />
       <Route path="/MoonPayCommerceCheckout" element={<MoonPayCommerceCheckoutPage />} />
+      <Route path="/FundWallet" element={<MoonPayPage />} />
       <Route path="/MoonPay" element={<MoonPayPage />} />
       <Route path="/ResetPassword" element={<ResetPassword />} />
       <Route path="/MagicLogin" element={<MagicLogin />} />

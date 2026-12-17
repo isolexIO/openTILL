@@ -1,3 +1,4 @@
+import {startCommerceSignup} from './moonpay-commerce-signup.js';
 import {Router} from 'express';
 import crypto from 'node:crypto';
 import pool from './db.js';
@@ -5,7 +6,7 @@ import {requireAuth} from './auth.js';
 import {get,list,put,transaction,text,fail,route,throttle,audit} from './workflow-store.js';
 import {pricePayPalOnline as priceMoonPayCommerceOnline} from './paypal-pricing.js';
 import {requireMoonPayCommerceConfig} from './moonpay-commerce-config.js';
-import {createMoonPayCommerceCheckout,getMoonPayCommerceCheckout,getMoonPayCommerceReport,reconcilePendingCommercePayments} from './moonpay-commerce-payments.js';
+import {createMoonPayCommerceCheckout,getMoonPayCommerceCheckout,getMoonPayCommerceReport,reconcileCommerceNotification} from './moonpay-commerce-payments.js';
 import {assertLiveCommerceRequest,getMoonPayCommerceReadiness,getMoonPayCommerceConfiguration,saveMoonPayCommerceConfiguration,testMoonPayCommerceConfiguration} from './moonpay-commerce-config.js';
 import {verifyCommerceWebhook} from './moonpay-commerce-api.js';
 import {assertHostedCheckoutChannel} from './hosted-checkout-channel.js';
@@ -45,6 +46,9 @@ router.post('/api/functions/getMoonPayCommerceCheckout',throttle(60),route(req=>
 
 router.post('/api/functions/getMoonPayCommerceStatus',throttle(90),route(req=>getMoonPayCommerceReadiness(req.body?.merchant_id)));
 router.post('/api/functions/getMoonPayCommerceConfiguration',requireAuth,route(req=>getMoonPayCommerceConfiguration(req)));
+router.post('/api/functions/startMoonPayCommerceSignup',requireAuth,throttle(3,900000),
+  (_req,res,next)=>{res.set('Cache-Control','no-store');res.set('Referrer-Policy','no-referrer');next();},
+  route(req=>startCommerceSignup(req)));
 router.post('/api/functions/getMoonPayCommerceOnboarding',requireAuth,route(req=>getMoonPayCommerceOnboarding(req)));
 router.post('/api/functions/submitMoonPayCommerceOnboarding',requireAuth,throttle(10),route(req=>submitMoonPayCommerceOnboarding(req)));
 router.post('/api/functions/getMoonPayCommerceOnboardingQueue',requireAuth,throttle(30),route(req=>getMoonPayCommerceOnboardingQueue(req)));
@@ -54,14 +58,21 @@ router.post('/api/functions/testMoonPayCommerceConfiguration',requireAuth,thrott
 router.post('/api/functions/getMoonPayCommerceReport',requireAuth,throttle(30),route(req=>getMoonPayCommerceReport(req)));
 
 // Mount this before express.json. Events are wake-up signals, never receipts.
-export async function commerceWebhook(req,res) {
-  if (!verifyCommerceWebhook(req.body, req.get?.('x-signature'), process.env.MOONPAY_COMMERCE_WEBHOOK_SECRET)) return res.status(401).json({success:false,error:'Webhook signature invalid'});
-  try {
-    JSON.parse(req.body.toString('utf8'));
-    await reconcilePendingCommercePayments();
-    return res.status(200).json({success:true});
-  } catch {
-    return res.status(503).json({success:false,error:'Reconciliation temporarily unavailable'});
-  }
+export function createCommerceWebhook(options = {}) {
+  return async function commerceWebhook(req, res) {
+    if (!verifyCommerceWebhook(req.body, req.get?.('x-signature'), process.env.MOONPAY_COMMERCE_WEBHOOK_SECRET)) {
+      return res.status(401).json({success:false,error:'Webhook signature invalid'});
+    }
+    let event;
+    try { event = JSON.parse(req.body.toString('utf8')); }
+    catch { return res.status(400).json({success:false,error:'Invalid notification'}); }
+    try {
+      await reconcileCommerceNotification(event, options);
+      return res.status(200).json({success:true});
+    } catch {
+      return res.status(503).json({success:false,error:'Reconciliation temporarily unavailable'});
+    }
+  };
 }
+export const commerceWebhook = createCommerceWebhook();
 export default router;

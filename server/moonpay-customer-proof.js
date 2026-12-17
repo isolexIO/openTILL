@@ -12,7 +12,7 @@ function liveCustomer(customer) {
 function exactKeys(body,allowed) {
   if(!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).some(key=>!allowed.includes(key))) throw fail(400,'Unexpected MoonPay wallet verification details.');
 }
-export function createCustomerRampProofs({now=Date.now,limit=5000}={}) {
+export function createCustomerRampProofs({now=Date.now,limit=5000,provider="MoonPay"}={}) {
   // Ephemeral, single-use proofs. A restart invalidates every outstanding proof.
   // This grants no user token, merchant access, persistent wallet link or bonus.
   const pending=new Map();
@@ -22,7 +22,7 @@ export function createCustomerRampProofs({now=Date.now,limit=5000}={}) {
       liveCustomer(customer);
       exactKeys(body,['action','customer_id','pin','wallet_address','direction','asset']);
       const {direction,asset,wallet_address:walletAddress}=body;
-      if(!['buy','sell'].includes(direction)||!['SOL','USDC'].includes(asset))throw fail(400,'Choose Buy or Sell and a supported Solana asset.');
+      if((provider==='Stripe'&&direction!=='buy')||!['buy','sell'].includes(direction)||!['SOL','USDC'].includes(asset))throw fail(400,'Choose Buy or Sell and a supported Solana asset.');
       try {const key=new PublicKey(walletAddress);if(typeof walletAddress!=='string'||key.toBase58()!==walletAddress||!PublicKey.isOnCurve(key.toBytes()))throw new Error();}
       catch {throw fail(400,'A valid Solana wallet is required.');}
       clean();
@@ -30,7 +30,7 @@ export function createCustomerRampProofs({now=Date.now,limit=5000}={}) {
       if(pending.size>=limit)throw fail(429,'Wallet verification is busy. Try again shortly.');
       const nonce=randomBytes(32).toString('hex'),expires=now()+300000,expiresAt=new Date(expires).toISOString();
       const value={customerId:customer.id,walletAddress,direction,asset,nonce,expires,expiresAt};
-      const message=customerRampMessage(value);
+      const message=customerRampMessage({...value,provider});
       pending.set(nonce,{...value,message});
       return {success:true,nonce,message,wallet_address:walletAddress,direction,asset,expires_at:expiresAt};
     },

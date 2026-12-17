@@ -33,12 +33,12 @@ test('online Solana screen passes its exact order capability to the payment requ
     calls.push({name,args});
     return name==='createSolanaPayTransaction'?{data:{success:true,reference:'payment-reference',paymentUrl:'solana:fixture',amount:12.34,token:'USDC'}}:{data:{success:true,qrCode:'data:image/png;base64,fixture'}};
   }}}};
-  for(const setter of ['setStatus','setError','setPaymentUrl','setExpiresAt','setCheckedExpired','setNoPaymentSent','setToken','setNetwork','setCheckAttempts','setTokenPrice','setTokenAmount','setReference','setQrCode'])state[setter]=()=>{};
+  for(const setter of ['setStatus','setError','setPaymentUrl','setExpiresAt','setCheckedExpired','setNoPaymentSent','setToken','setNetwork','setCheckAttempts','setTokenPrice','setTokenAmount','setFeeQuote','setReference','setQrCode'])state[setter]=()=>{};
   const payment=vm.createContext({...state,invoiceToken:undefined,mobileToken:undefined});
   vm.runInContext(slice(solanaScreen,'  const initiateSolanaPayment =','\n  const checkTransaction')+'\nglobalThis.start=initiateSolanaPayment;',payment);
   await payment.start();
   assert.equal(calls.length,2);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),{name:'createSolanaPayTransaction',args:{target_type:'online_order',merchant_id:order.merchant_id,order_id:order.id,checkout_token:checkoutToken}});
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),{name:'createSolanaPayTransaction',args:{target_type:'online_order',fee_disclosure_version:1,merchant_id:order.merchant_id,order_id:order.id,checkout_token:checkoutToken}});
 });
 
 function saveHarness({result=true,draft={},address=receiving,changeScope=false}={}){

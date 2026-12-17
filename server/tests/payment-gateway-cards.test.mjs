@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { paymentGatewayCards } from '../../src/lib/paymentGatewayCards.js';
+import {assertChipPurchaseAllowed} from '../../shared/chip-policy.js';
+import {isPublishedChip} from '../public-chip-projection.js';
 
 const NOW = Date.parse('2026-11-23T12:00:00Z');
 const IDS = ['stripe_payments', 'solana_pay', 'paypal', 'moonpay_commerce', 'north_payments'];
 const gatewayStatus = {
   success: true,
-  gateways: Object.fromEntries(IDS.map(id => [id, { status: 'available' }])),
+  gateways: Object.fromEntries(IDS.map(id => [id, id === 'moonpay_commerce' ? { status: 'available', merchant_setup: true } : { status: 'available' }])),
   ebt: { status: 'coming_soon' },
   updated_at: new Date(NOW).toISOString(),
 };
@@ -24,6 +26,24 @@ const fixture = (feature = 'paypal', extra = {}) => ({
 });
 const cards = (chips = [], extra = {}) => paymentGatewayCards({ chips, gatewayStatus, catalogAvailable: true, now: NOW, ...extra });
 const paypal = (chip, extra = {}) => cards([chip], extra).find(row => row.id === 'paypal');
+
+test('PAY follows the gateway alone, rejects legacy sales and leaves other Chip offers alone',()=>{
+  const pay=fixture('stripe_payments',{id:'opentill-feature-chain_link',billing_type:'RECURRING'});
+  for(const offer of [pay,fixture('stripe_payments')]){
+    assert.equal(isPublishedChip(offer),false);
+    assert.throws(()=>assertChipPurchaseAllowed(offer),{status:409});
+  }
+  assert.equal(isPublishedChip(fixture('paypal')),true);
+  assert.doesNotThrow(()=>assertChipPurchaseAllowed(fixture('paypal')));
+  for(const status of ['coming_soon','setup_required','available']){
+    const data={success:true,gateways:{stripe_payments:{status}}};
+    for(const catalogAvailable of [true,false]){
+      const row=paymentGatewayCards({gatewayStatus:data,chips:[pay],catalogAvailable})[0];
+      assert.equal(row.status,status);assert.equal(row.directSetup,true);
+      assert.equal(row.chip,null);assert.equal(row.chipHref,null);assert.equal(row.chip_status,'not_required');
+    }
+  }
+});
 
 test('external terminal cannot reappear on home from stale status or a published historical Chip',()=>{
  const chip=fixture('non_integrated_terminal');
@@ -50,15 +70,35 @@ test('only exact feature flags on active published Chips produce product cards',
   assert.equal(rows.find(row => row.id === 'north_payments').name, 'Card & terminal payments');
 });
 
-test('unlisted MoonPay has no fabricated product, purchase link or price', () => {
-  const row = cards([fixture()]).find(item => item.id === 'moonpay_commerce');
-  assert.equal(row.chip, null);
-  assert.equal(row.chipHref, null);
-  assert.equal(row.chip_status, 'not_listed');
-  assert.equal(row.price_usd, undefined);
-  assert.equal(row.price_duc, undefined);
-  const future = fixture('moonpay_commerce');
-  assert.equal(cards([future]).find(item => item.id === 'moonpay_commerce').chip, future);
+test('MoonPay setup stays available but checkout requires the canonical monthly Chip', () => {
+  const moonpay = (provider, catalogAvailable) => cards([fixture('moonpay_commerce',{id:'opentill-feature-moonpay_commerce',billing_type:'RECURRING',recurring_price_usd:'75',interval:'MONTHLY'})], {
+    catalogAvailable, gatewayStatus: {success:true, gateways:{moonpay_commerce:provider}},
+  }).find(item => item.id === 'moonpay_commerce');
+  for (const catalog of [true,false]) {
+    for (const status of ['available','coming_soon']) {
+      const row = moonpay({status,merchant_setup:true},catalog);
+      assert.equal(row.status, status === 'available' ? (catalog?'available':'unknown') : 'setup_open');
+      assert.equal(row.gateway_status,status);
+      assert.equal(row.setupHref,'/OpenTILLPayments?tab=commerce');
+      assert.equal(row.setupLabel,'Set up MoonPay');
+      assert.doesNotMatch(row.setupHelp,/stripe/i);
+      assert.equal(row.directSetup,false);
+      assert.equal(row.chip?.recurring_price_usd,catalog?'75':undefined);
+      assert.equal(row.chipHref,catalog?'/chipdetail?id=opentill-feature-moonpay_commerce':null);
+      assert.equal(row.chip_status,catalog?'available':'unknown');
+      assert.equal(row.price_usd,undefined);
+      assert.equal(row.price_duc,undefined);
+    }
+    const closed = moonpay({status:'coming_soon',merchant_setup:false},catalog);
+    assert.equal(closed.status,'coming_soon');
+    assert.equal(closed.setupHref,'/UserGuide');
+    for (const bad of [{status:'available'}, {status:'available',merchant_setup:false},
+      {status:'coming_soon',merchant_setup:'true'}, {status:'connected',merchant_setup:true},null]) {
+      const row = moonpay(bad,catalog);
+      assert.equal(row.status,'unknown');
+      assert.equal(row.setupHref,'/UserGuide');
+    }
+  }
 });
 
 test('future, ended and exhausted Chip offers never appear available', () => {
@@ -110,7 +150,12 @@ test('missing or failed responses have unknown statuses, never guessed availabil
     { chips: [fixture()], gatewayStatus: { success: true, gateways: {} }, catalogAvailable: true },
   ]) {
     for (const row of paymentGatewayCards(input)) {
-      assert.equal(row.gateway_status, 'unknown');
+      if(row.directSetup){
+        assert.equal(row.status,input.gatewayStatus===gatewayStatus?'available':'unknown');
+        assert.equal(row.chip_status,'not_required');
+        continue;
+      }
+      assert.equal(row.gateway_status, row.id==='moonpay_commerce'&&input.gatewayStatus===gatewayStatus?'available':'unknown');
       assert.equal(row.chip_status, 'unknown');
       assert.equal(row.status, 'unknown');
     }

@@ -10,7 +10,11 @@ export class FlockRelay {
   constructor(probe) { this.probe = probe; }
   peers = new Map();
   latency(id) { return this.peers.get(id)?.rtt ?? Infinity; }
-  resources(id, fingerprint) { return usageView(this.peers.get(id), fingerprint); }
+  resources(id, fingerprint) {
+    const peer=this.peers.get(id), view=usageView(peer,fingerprint);
+    if(!view)return null;
+    return {...view,delivery:peer.delivery??null,capacity:peer.capacity??null};
+  }
 
   close(id) {
     const peer = this.peers.get(id);

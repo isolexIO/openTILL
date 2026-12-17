@@ -99,7 +99,7 @@ test('openTILL PAY lists exactly the supported internet readers with setup and c
  assert.deepEqual(Object.fromEntries(devices.map(p=>[p.device_type,p.model])),STRIPE_INTERNET_READERS);
  for(const p of devices){
   assert.equal(p.category,'card_readers');assert.equal(p.integration_status,'merchant_setup_required');
-  assert.equal(terminalStatusLabel(p),'openTILL PAY setup required');assert.match(p.integration_note,/US and other Stripe-supported countries/);assert.match(p.integration_note,/active Chip/);assert.match(p.integration_note,/registered/);assert.match(p.integration_note,/does not support offline/);assert.match(p.integration_note,/in-person test before live use/);
+  assert.equal(terminalStatusLabel(p),'openTILL PAY setup required');assert.match(p.integration_note,/US and other Stripe-supported countries/);assert.doesNotMatch(p.integration_note,/active Chip/);assert.match(p.integration_note,/registered/);assert.match(p.integration_note,/does not support offline/);assert.match(p.integration_note,/in-person test before live use/);
   assert.ok(deviceMatchesFilters(p,{category:'card_readers',msp:'stripe'}));assert.ok(deviceMatchesFilters(p,{category:'card_readers'},'openTILL PAY'));
   assert.equal(publicDevice(p).device_type,p.device_type);assert.equal(p.certified,undefined);
  }

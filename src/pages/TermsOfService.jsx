@@ -1,3 +1,5 @@
+import {solanaPayTerms, optionalServiceTerms, referralTerms, ambassadorTerms} from '../../shared/commerce-terms.js';
+import {bonusTerms} from '../../shared/ambassador-bonus-terms.js';
 import RoleTermsDirectory from '@/components/auth/RoleTermsDirectory';
 import { Button } from '@/components/ui/button';
 import { FileText, AlertTriangle, Scale, Shield, Mail, Link2 } from 'lucide-react'; // Added Link2
@@ -15,9 +17,13 @@ export default function TermsOfServicePage() {
               <FileText className="w-12 h-12 text-purple-600" />
             </div>
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Terms of Service</h1>
-            <p className="text-gray-600 dark:text-gray-400">Last Updated: July 2026</p>
+            <p className="text-gray-600 dark:text-gray-400">Updated December 17, 2026</p>
           </div>
 
+          <aside className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5 leading-relaxed text-blue-950 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
+            <h2 className="font-semibold">What changed on December 17</h2>
+            <p className="mt-1">We clarified optional subscriptions, customer fees for <a className="font-medium underline" href="#solana-pay-fees">Solana Pay</a> and <a className="font-medium underline" href="#ambassador-bonuses">referral and Chip commissions</a>. Your signed receipt keeps the agreement you accepted.</p>
+          </aside>
           <RoleTermsDirectory/>
 
           {/* Beta Release Notice */}
@@ -89,12 +95,9 @@ export default function TermsOfServicePage() {
           <section className="mb-8">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">4. Account Activation and Fees</h2>
 
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">No Subscription Plans or Platform Fees</h3>
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Core access and optional services</h3>
             <p className="text-gray-700 leading-relaxed dark:text-gray-300">
-              Isolex does not offer subscription plans and does not charge a recurring platform fee for use of
-              the Service. There is no free trial because there is no paid subscription to convert to. Once your
-              merchant account is activated, you may use the Service without paying any recurring software
-              license or platform access fee.
+              {optionalServiceTerms}
             </p>
 
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Activation</h3>
@@ -106,15 +109,10 @@ export default function TermsOfServicePage() {
 
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Payment Processing Fees</h3>
             <p className="text-gray-700 leading-relaxed dark:text-gray-300">
-              While there is no platform subscription fee, payment processing fees apply to transactions you
-              process through the Service. These fees are set by the underlying payment processor (e.g.,
-              North), depend on the payment method used (card, crypto, EBT, etc.), and are deducted from each
-              transaction. You are responsible for reviewing and accepting the applicable processing rates
-              before accepting payments.
+              Processing rates, deductions and settlement depend on the payment method and provider agreement.
+              Review your rates and any required notices before offering a payment method. The Solana Pay customer
+              fee is explained in <a className="underline" href="#solana-pay-fees">Section 6</a>.
             </p>
-
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Optional Hardware and Chip Purchases</h3>
-            
           </section>
 
           {/* Section 5: Acceptable Use */}
@@ -164,15 +162,16 @@ export default function TermsOfServicePage() {
 
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Payment Gateways</h3>
             <p className="text-gray-700 leading-relaxed dark:text-gray-300">
-              You may integrate third-party payment gateways (North and supported wallet networks). You are responsible 
-              for complying with each provider's terms of service and maintaining valid credentials.
+              Available gateways vary by merchant, country and approval status. You are responsible for complying
+              with each provider’s terms and maintaining valid credentials. Merchants must ensure any customer
+              fees are permitted and clearly disclosed wherever they sell.
             </p>
 
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Cryptocurrency Payments</h3>
-            <p className="text-gray-700 leading-relaxed dark:text-gray-300">
-              Crypto payments via Solana Pay are final and irreversible. You assume all risks associated with 
-              cryptocurrency volatility and blockchain transactions.
-            </p>
+            <section id="solana-pay-fees" className="mt-6 scroll-mt-48 space-y-3 leading-relaxed text-gray-700 dark:text-gray-300">
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Solana Pay customer fees</h3>
+              {solanaPayTerms.map(text=><p key={text.slice(0,24)}>{text}</p>)}
+              <p>Use a compatible wallet for SOL, USDC, USDT, DUC or a supported custom token. Token prices can change. If a quote expires, check your wallet for a completed payment before requesting another quote.</p>
+            </section>
 
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">EBT/SNAP Benefits</h3>
             <p className="text-gray-700 leading-relaxed dark:text-gray-300">
@@ -204,11 +203,15 @@ export default function TermsOfServicePage() {
 
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">Ambassador & Builder Payouts</h3>
             <p className="text-gray-700 leading-relaxed dark:text-gray-300">
-              Ambassadors and Builders may earn commissions and bonuses payable in DUC for platform earnings; approved North processing residuals are paid directly by North, at
-              the platform's discretion. Payouts depend on accurate payout-destination details you provide; we are not
-              liable for funds sent to an incorrect or outdated wallet or Stripe account you configured. Ambassadors do
-              not pay platform fees; bonus structures are set per ambassador and may be changed by the platform.
+              USD-denominated ambassador commissions, approved upfront bonuses and agency-paid processing residuals are payable in USDC on Solana. DUC awards and any residuals paid directly by a processor follow their own agreements. Verify your payout address before each payment. Ambassadors pay no platform fees. Individual written terms and eligibility requirements apply.
             </p>
+            <section id="ambassador-bonuses" className="mt-6 scroll-mt-48 space-y-4 text-gray-700 dark:text-gray-300">
+              <h4 className="text-lg font-semibold">Referrals, Chip commissions and sub-ambassadors</h4>
+              <p>{referralTerms}</p>
+              {ambassadorTerms.map(text=><p key={text.slice(0,24)}>{text}</p>)}
+              <h4 className="text-lg font-semibold">Ambassador activity and upfront bonus recovery</h4>
+              {bonusTerms.split('\n\n').map(text=><p key={text.slice(0,28)} className="leading-relaxed">{text}</p>)}
+            </section>
 
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 mt-6">SNS Subdomains & Web3 Identity</h3>
             <p className="text-gray-700 leading-relaxed dark:text-gray-300">

@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Vault, Save, RefreshCw } from 'lucide-react';
 import AdminVaultWallet from '@/components/vault/AdminVaultWallet';
 import SolanaWalletProvider from '@/components/auth/SolanaWalletProvider';
+import JupiterSwapControl from './JupiterSwapControl';
 import DUCDispenserAdmin from './DUCDispenserAdmin';
 import ThirdPartyStakingSettings, { canConfigureStakingProvider } from './ThirdPartyStakingSettings';
 
@@ -317,11 +318,12 @@ export default function VaultManager() {
           <ThirdPartyStakingSettings />
         </TabsContent>}
 
-        <TabsContent value="jupiter">
+        <TabsContent value="jupiter" className="space-y-4">
+          <JupiterSwapControl/>
           <Card>
             <CardHeader>
-              <CardTitle>Jupiter Integration</CardTitle>
-              <CardDescription>Configure Jupiter swap with referral code</CardDescription>
+              <CardTitle>Saved referral code</CardTitle>
+              <CardDescription>This legacy field is separate from the global swap switch.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -332,7 +334,7 @@ export default function VaultManager() {
                   placeholder="Your Jupiter referral account address"
                 />
                 <p className="text-sm text-gray-500 mt-1">
-                  All swaps will use this referral code to earn fees
+                  Current wallet links use the openTILL referral tag. Editing this field does not change those links.
                 </p>
               </div>
             </CardContent>

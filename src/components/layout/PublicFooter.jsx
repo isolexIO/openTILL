@@ -5,13 +5,33 @@ import CommunityLinks from '@/components/shared/CommunityLinks';
 import FeedbackButton from '@/components/feedback/FeedbackButton';
 import { useLanguage } from '@/lib/i18n/useLanguage';
 import { Download, Smartphone } from 'lucide-react';
-import { mobileAppRelease } from '@/config/mobileAppRelease';
+import { mobileAppRelease, storeTarget } from '@/config/mobileAppRelease';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { isNativeWebShell as inAndroidApp } from '@/lib/mobileLaunch';
 
 export default function PublicFooter() {
   const { t } = useLanguage();
   const [settings, setSettings] = useState(null);
   const isNativeWebShell = inAndroidApp();
+  const storeHref = storeTarget(isNativeWebShell);
+  const showQR = storeHref === mobileAppRelease.storeShareUrl;
+  const [storeOpen, setStoreOpen] = useState(() => window.location.hash === '#solana-dapp-store');
+  const [qr, setQr] = useState('');
+
+  useEffect(() => {
+    const syncStore = () => setStoreOpen(window.location.hash === '#solana-dapp-store');
+    window.addEventListener('hashchange', syncStore);
+    return () => window.removeEventListener('hashchange', syncStore);
+  }, []);
+
+  useEffect(() => {
+    if (!storeOpen || !showQR || qr) return;
+    let mounted = true;
+    import('qrcode').then(({default: code}) => code.toDataURL(mobileAppRelease.storeShareUrl, {width: 264, margin: 4}))
+      .then(url => { if (mounted) setQr(url); })
+      .catch(() => { if (mounted) setQr('unavailable'); });
+    return () => { mounted = false; };
+  }, [storeOpen, showQR, qr]);
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -130,24 +150,43 @@ export default function PublicFooter() {
                   <span>Download Android APK</span>
                   <span className="text-xs font-normal text-sky-200">v{mobileAppRelease.versionName}</span>
                 </a>
-                  <a
-                    href={isNativeWebShell ? 'https://node1.opentill.io/home#mobile-app-downloads' : mobileAppRelease.storeListingUrl}
-                    title="Open from your phone browser with the Solana dApp Store app installed."
+                <a
+                    href={storeHref}
+                    aria-haspopup={showQR ? 'dialog' : undefined}
+                    onClick={event => {
+                      if (!showQR || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      setStoreOpen(true);
+                    }}
                     className="inline-flex min-h-12 items-center gap-3 rounded-xl border border-violet-300/30 bg-violet-400/15 px-5 py-3 text-sm font-semibold text-violet-100 transition-colors hover:bg-violet-400/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300"
                   >
                     <Smartphone className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <span>{isNativeWebShell ? 'Open store link in browser' : 'Solana dApp Store'}</span>
-                    {!mobileAppRelease.storeListingLive && (
-                      <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-violet-100">Not yet available</span>
-                    )}
-                  </a>
+                    <span>Solana dApp Store</span>
+                    <span className="text-xs font-normal text-violet-200">v{mobileAppRelease.storeVersion}</span>
+                </a>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-300">
                 <span>Android 9 or later</span>
-                <span>Open the store link from your phone browser with the Solana dApp Store installed</span>
+                <span>{showQR ? 'Select Solana dApp Store to scan with your phone.' : 'If the store doesn’t open, search for openTILL in the Solana dApp Store.'}</span>
                 <a href={mobileAppRelease.checksumUrl} className="underline underline-offset-4 hover:text-white">Verify download</a>
                 <a href={createPageUrl('UserGuide')} className="underline underline-offset-4 hover:text-white">Installation &amp; wallet recovery</a>
               </div>
+              <Dialog open={storeOpen} onOpenChange={open => {
+                setStoreOpen(open);
+                if (!open && window.location.hash === '#solana-dapp-store') {
+                  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+                }
+              }}>
+                <DialogContent className="z-[10000] max-h-[90dvh] w-[min(92vw,24rem)] overflow-auto rounded-2xl border-violet-400/40 bg-slate-950 text-center text-white">
+                  <DialogTitle className="mt-3">openTILL on the Solana dApp Store</DialogTitle>
+                  <DialogDescription className="text-slate-200">
+                    {showQR ? 'Scan with your Solana phone, then tap Open in Solana dApp Store.' : 'Open the published openTILL listing on this phone.'}
+                  </DialogDescription>
+                  {showQR && qr && qr !== 'unavailable' && <img className="mx-auto w-56 rounded-xl" src={qr} width="224" height="224" alt="Scan on your phone to open the openTILL store link" />}
+                  {!showQR && <a className="rounded-xl bg-violet-600 px-4 py-3 font-semibold text-white hover:bg-violet-700" href={isNativeWebShell ? mobileAppRelease.externalStoreUrl : mobileAppRelease.storeListingUrl}>Open in Solana dApp Store</a>}
+                  <p className="text-sm leading-6 text-slate-300">You can also search for <strong className="text-white">openTILL</strong> in the Solana dApp Store on your device.</p>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
 

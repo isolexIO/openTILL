@@ -8,29 +8,46 @@ import {scope,get,text,fail,route,throttle,transaction,parse} from './workflow-s
 import {recordNorthAttribution,northAttributionStatus} from './north-attribution.js';
 import {northReadiness} from './north-payments.js';
 import {publicConfig,validateConfigInput} from './north-config.js';
-import {seal} from './north-core.js';
+import {listCheckouts,registerCheckout,merchantCipher,persistNorthMerchant,verifiedAdmin} from './north-certified-checkouts.js';
+import {getCardGateways} from './card-gateways.js';
+import {getPaymentAvailability} from './payment-availability.js';
+import {merchantCurrency} from '../shared/currency.js';
+import {northProfileReady} from './north-config.js';
 const router=Router(),superRoles=new Set(['root_admin','super_admin']);
-function superAdmin(req,res,next){if(req.merchantPreview||req.merchantContext||req.demoSession||req.user?.is_impersonating||req.user?.demo_session||parse(req.user?.profile).is_demo||!superRoles.has(req.user?.role))return res.status(403).json({error:'Super Admin permission required outside demo and merchant sessions'});next();}
+function superAdmin(req,res,next){if(req.actor||req.merchantPreview||req.merchantContext||req.demoSession||req.user?.is_impersonating||req.user?.demo_session||parse(req.user?.profile).is_demo||!superRoles.has(req.user?.role))return res.status(403).json({error:'Super Admin permission required outside demo and merchant sessions'});next();}
 function merchantId(req){const id=text(req.body?.merchant_id,100);if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))throw fail(400,'Valid merchant ID required');return id;}
 async function merchant(req,id,allowDemo=false){scope(req,'merchant',id);const m=await get(pool,'Merchant',id);if(!m)throw fail(404,'Merchant not found');if(m.is_demo===true&&!allowDemo)throw fail(409,'North setup requires a live merchant account; demo merchants cannot open payment processing accounts');return m;}
+router.post('/api/functions/registerNorthCertifiedCheckout',requireAuth,superAdmin,throttle(5),
+ route(req=>transaction(northStore,db=>registerCheckout(db,req))));
 router.post('/api/functions/getNorthAdminOverview',requireAuth,superAdmin,route(async()=>{
  const [rows]=await pool.query("SELECT id,record_json FROM entity_records WHERE entity_name='Merchant' ORDER BY created_at DESC LIMIT 2000");
  const [configs]=await northStore.query('SELECT * FROM north_merchant_configs');const map=new Map(configs.map(c=>[c.scope_key,publicConfig(c)]));
- return {success:true,merchants:rows.map(r=>{const m=typeof r.record_json==='string'?JSON.parse(r.record_json):r.record_json;return {id:r.id,business_name:m.business_name||m.display_name||r.id,status:m.status,ambassador_id:m.ambassador_id||m.dealer_id||null,north_referral_assignment:m.north_referral_assignment||null,attribution_status:northAttributionStatus(m,map.get(r.id)||null),is_demo:m.is_demo===true,config:map.get(r.id)||null};}).filter(m=>!m.is_demo)};
+ const [checkouts,gateways,availability]=await Promise.all([listCheckouts(),getCardGateways(),getPaymentAvailability()]);
+ const gateway_enabled=gateways.gateways.some(g=>g.id==='north'&&g.enabled),cards_available=availability.card==='available';
+ return {success:true,checkouts,gateway_enabled,cards_available,merchants:rows.map(r=>{const m=typeof r.record_json==='string'?JSON.parse(r.record_json):r.record_json;
+ const c=map.get(r.id),verified=northAttributionStatus(m,c||null).verified;
+ const profile_configured=!!(c&&c.has_private_key&&(!c.useCertifiedCheckout||checkouts.some(k=>k.checkoutId===c.checkoutId))&&
+   northProfileReady(c,{requireEnabled:false}));
+ const setup_status=!c?.mid?'MID required':!c?.profileId?'Profile ID required':!profile_configured?'Production approval or credentials required':
+   m.status!=='active'||m.is_demo||merchantCurrency(m)!=='USD'?'Active USD merchant required':!verified?'Confirm attribution':
+   !c.enabled?'Merchant disabled':!gateway_enabled?'Gateway paused':!cards_available?'Cards paused':'Configured';
+ return {id:r.id,setup_status,business_name:m.business_name||m.display_name||r.id,status:m.status,ambassador_id:m.ambassador_id||m.dealer_id||null,north_referral_assignment:m.north_referral_assignment||null,attribution_status:northAttributionStatus(m,map.get(r.id)||null),is_demo:m.is_demo===true,config:map.get(r.id)||null};}).filter(m=>!m.is_demo)};
 }));
 router.post('/api/functions/saveNorthMerchantConfig',requireAuth,superAdmin,throttle(20),route(async req=>{
  const id=merchantId(req);if(id==='platform')throw fail(403,'North is for merchant customer payments; platform subscriptions use DUC');await merchant(req,id);
  const db=await northStore.getConnection();try{await db.beginTransaction();
- const lockedMerchant=await get(db,'Merchant',id,true);if(!lockedMerchant||lockedMerchant.is_demo===true)throw fail(409,'Choose a live merchant');
+ await verifiedAdmin(db,req);
+ const lockedMerchant=await get(db,'Merchant',id,true);if(!lockedMerchant||lockedMerchant.id!==id||lockedMerchant.is_demo===true)throw fail(409,'Choose a live merchant');
  const [[row]]=await db.query('SELECT * FROM north_merchant_configs WHERE scope_key=? FOR UPDATE',[id]),old=publicConfig(row);
- if(Number(req.body.version||0)!==Number(old?.version||0))throw fail(409,'North settings changed. Reload before saving');
+ if((row&&row.scope_key!==id)||Number(req.body.version||0)!==Number(old?.version||0))throw fail(409,'North settings changed. Reload before saving');
  const c=validateConfigInput(req.body,old);
- if(c.enabled&&(lockedMerchant.status!=='active'||!northAttributionStatus(lockedMerchant,c).verified))throw fail(409,'An active merchant and recorded North confirmation of the exact MID and referring ambassador assignment are required before activation');
+ if(c.enabled&&(lockedMerchant.status!=='active'||merchantCurrency(lockedMerchant)!=='USD'||lockedMerchant.demo_session_id||lockedMerchant.is_deleted||!northAttributionStatus(lockedMerchant,c).verified))throw fail(409,'An active USD merchant and recorded North confirmation of the exact MID and referring ambassador assignment are required before activation');
  if(!row||(row.checkout_id!== (c.checkoutId||null)||row.profile_id!==(c.profileId||null)||row.environment!==c.environment||row.merchant_mid!==(c.mid||null))){const [[a]]=await db.query('SELECT id FROM north_payment_attempts WHERE config_scope=? LIMIT 1',[id]);if(a)throw fail(409,'Existing payments must be reconciled before changing the North merchant profile or environment');}
- const cipher=c.privateKey?seal(c.privateKey,process.env.JWT_SECRET,'credential'):row?.private_key_cipher||null;
- await db.query(`INSERT INTO north_merchant_configs (scope_key,merchant_mid,checkout_id,profile_id,private_key_cipher,environment,currency,enabled,certified,onboarding_status,onboarding_url,approval_reference,updated_by)
- VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE merchant_mid=VALUES(merchant_mid),checkout_id=VALUES(checkout_id),profile_id=VALUES(profile_id),private_key_cipher=VALUES(private_key_cipher),environment=VALUES(environment),enabled=VALUES(enabled),certified=VALUES(certified),onboarding_status=VALUES(onboarding_status),onboarding_url=VALUES(onboarding_url),approval_reference=VALUES(approval_reference),updated_by=VALUES(updated_by),version=version+1`,[id,c.mid||null,c.checkoutId||null,c.profileId||null,cipher,c.environment,'USD',c.enabled,c.certified,c.onboardingStatus,c.onboardingUrl,c.approvalReference||null,req.user.id]);
- await db.query('INSERT INTO audit_logs (user_id,action,entity_name,record_id,ip_address,details) VALUES (?,?,?,?,?,?)',[req.user.id,'north.configuration.updated','Merchant',id,req.ip,JSON.stringify({enabled:c.enabled,environment:c.environment,certified:c.certified,onboarding_status:c.onboardingStatus,key_replaced:!!c.privateKey})]);
+ if(c.environment==='production'&&c.enabled&&req.body.productionProfileConfirmed!==true)
+   throw fail(409,'Confirm the live MID and production Profile ID assigned by North.');
+ const cipher=await merchantCipher(db,id,c,row,req.body);
+ await persistNorthMerchant(db,id,c,cipher,row,req.user.id);
+ await db.query('INSERT INTO audit_logs (user_id,action,entity_name,record_id,ip_address,details) VALUES (?,?,?,?,?,?)',[req.user.id,'north.configuration.updated','Merchant',id,req.ip,JSON.stringify({enabled:c.enabled,environment:c.environment,certified:c.certified,onboarding_status:c.onboardingStatus,key_replaced:!!c.privateKey,certified_checkout_link:req.body.useCertifiedCheckout===true,production_profile_confirmed:req.body.productionProfileConfirmed===true})]);
  await db.commit();return {success:true};
  }catch(e){await db.rollback();if(e.code==='ER_DUP_ENTRY')throw fail(409,'This North MID or checkout/profile is already assigned to another account');throw e;}finally{db.release();}
 }));

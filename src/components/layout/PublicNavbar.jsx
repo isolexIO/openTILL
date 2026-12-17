@@ -1,6 +1,7 @@
 import {useAuth} from '@/lib/AuthContext';
 import {signupReferral} from '@/lib/referralEntry';
 import {merchantEntryUrl} from '@/lib/merchantEntry';
+import CountryMarquee from './CountryMarquee';
 import PriceTicker from '@/components/vault/PriceTicker';
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -48,7 +49,7 @@ export default function PublicNavbar() {
   const buildOnboardingUrl = () => merchantEntryUrl(entryUser, signupReferral());
 
   return (
-    <header data-duc-header className="sticky top-0 z-40">
+    <header data-duc-header className="sticky top-0 z-40 grid min-w-0 max-h-[100dvh] grid-cols-1 grid-rows-[auto_auto_auto_minmax(0,1fr)]">
       <nav className="relative z-10 bg-slate-950/95 backdrop-blur-md border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2">
           <div className="flex min-h-12 items-center justify-between gap-2">
@@ -123,9 +124,10 @@ export default function PublicNavbar() {
         </div>
       </nav>
       <PriceTicker/>
+      <CountryMarquee/>
 
       {mobileMenuOpen && (
-        <div id="public-mobile-menu" className="min-[1440px]:hidden bg-black/80 backdrop-blur-md border-b border-white/10 px-6 py-4 space-y-1 max-h-[calc(100dvh-100px)] overflow-y-auto">
+        <div id="public-mobile-menu" className="min-[1440px]:hidden bg-black/80 backdrop-blur-md border-b border-white/10 px-6 py-4 space-y-1 min-h-0 overflow-y-auto overscroll-contain">
           <a href={createPageUrl('Home')} className="block text-green-300 font-semibold py-2">{t('nav.home')}</a>
           <a href="/posdemo" className="block text-green-300 font-semibold hover:text-white py-2">Try POS demo · No signup</a>
           <a href={createPageUrl('Marketplace')} className="block text-white hover:text-green-300 py-2">{t('nav.marketplace')}</a>

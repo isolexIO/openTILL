@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 
 // Platform-admin-only UI. Server remains authoritative for authorization.
 // Manual records are NOT NFT ownership or DUC purchases.
-const chipIds=['stripe_payments','paypal','solana_pay','online_ordering',
+const chipIds=['paypal','solana_pay','online_ordering',
  'kitchen_display','customer_display','doordash','uber_eats',
  'external_terminals','ai_website_generator'];
 export default function ChipsProvisioningPanel(){

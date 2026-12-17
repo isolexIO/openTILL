@@ -6,7 +6,15 @@ import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/compo
 import {Button} from '@/components/ui/button';
 import {ArrowUpRight, CreditCard, Loader2} from 'lucide-react';
 
-export default function DUCOnrampSetup() {
+export function StripeFundingPanel(){
+  const [ready,setReady]=useState(null);
+  useEffect(()=>{let open=true;openTILL.functions.invoke('getStripeFundingStatus',{}).then(({data})=>{if(open)setReady(data?.ready===true);}).catch(()=>{if(open)setReady(false);});return ()=>{open=false;};},[]);
+  return <Card className="mb-5"><CardHeader><CardTitle>Stripe wallet funding</CardTitle><CardDescription>Personal SOL and USDC purchases on Solana</CardDescription></CardHeader>
+    <CardContent><p className="font-semibold">{ready===null?'Checking access…':ready?'Live account access verified':'Access unavailable'}</p>
+    <p className="mt-2 text-sm">Stripe verifies eligibility at checkout. Jupiter quotes and merchant card processing are separate. MoonPay settings below cover the optional services only.</p></CardContent></Card>;
+}
+
+export default function DUCOnrampSetup({showStripe=true}) {
   const [status, setStatus] = useState(null), [busy, setBusy] = useState('load'), [error, setError] = useState('');
   const [sandboxSession,setSandboxSession]=useState(null);
   async function prepareSandbox(){setBusy('sandbox');setError('');setSandboxSession(null);try{const linked=await openTILL.functions.invoke('getDUCOnrampWallet',{}),walletAddress=verifiedOnrampWallet(linked.data);const usdAmount='25.00';const {data}=await openTILL.functions.invoke('prepareMoonPaySandbox',{usd_amount:usdAmount});const url=validateSandboxTopUpResponse(data,{walletAddress,usdAmount});setSandboxSession({url,walletAddress});}catch(e){setError(e.response?.data?.error||e.message||'Unable to prepare the sandbox checkout.');}finally{setBusy('');}}
@@ -32,7 +40,7 @@ export default function DUCOnrampSetup() {
   const ready=onrampReady(status);
   const sandboxConfigured=status?.configuration?.sandbox_publishable_key_present&&status?.configuration?.sandbox_secret_key_present;
   async function reload(){setBusy('load');setError('');try{const {data}=await openTILL.functions.invoke('getDUCOnrampConfiguration',{});if(!data?.success)throw new Error('Unable to refresh setup');setStatus(data);}catch(e){setError(e.response?.data?.error||e.message);}finally{setBusy('');}}
-  return <><MoonPayRampSetup/><Card>
+  return <>{showStripe&&<StripeFundingPanel/>}<MoonPayRampSetup/><Card>
     <CardHeader>
       <CardTitle className="flex items-center gap-2"><CreditCard className="h-5 w-5 text-blue-700"/>Optional DUC wallet top-ups</CardTitle>
       <CardDescription>Optional MoonPay Gateway funding for DUC wallet balances, platform subscriptions and Chips. Merchant card checkout uses Commerce with USDC settlement.</CardDescription>

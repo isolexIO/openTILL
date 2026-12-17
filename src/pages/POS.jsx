@@ -13,11 +13,13 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle } from "lucide-react";
 import { createPageUrl } from "@/utils";
 import { initPOSSession } from "@/lib/posInit";
+import OwnerStationSetup from '@/components/pos/OwnerStationSetup';
 import { useActiveStaff } from "@/hooks/useActiveStaff";
 import { useActiveLocation } from "@/hooks/useActiveLocation";
 import { OnlineOrdersView, OpenTicketsView } from "../components/pos/POSOrderViews";
 import { logStaffAction } from "@/lib/posAudit";
 import POSToolbar from "../components/pos/POSToolbar";
+import POSTables, {useTableView} from "../components/pos/POSTables";
 import POSMainLayout from "../components/pos/POSMainLayout";
 import {merchantCurrency} from '../../shared/currency.js';
 import POSDialogs from "../components/pos/POSDialogs";
@@ -79,9 +81,11 @@ export default function POSPage() {
   useEffect(()=>{posMountedRef.current=true;return()=>{posMountedRef.current=false;};},[]);
   const [stationName, setStationName] = useState('');
   const [viewMode, setViewMode] = useState('pos');
+  const tableView=useTableView();
   const [openTickets, setOpenTickets] = useState([]);
   const [pendingOnlineOrders, setPendingOnlineOrders] = useState([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
+  const [stationSetup, setStationSetup] = useState(null);
   const [posProductView, setPosProductView] = useState('departments');
   const [isOpenItemDialogOpen, setIsOpenItemDialogOpen] = useState(false);
   const [isAgeVerificationOpen, setIsAgeVerificationOpen] = useState(false);
@@ -99,7 +103,9 @@ export default function POSPage() {
   const loadingTicketsRef = useRef(false);
   const barcodeHandlerRef = useRef(null);
 
-  const isKitchenDisplayEnabled = settings?.kitchen_display?.enabled !== false && (settings?.merchant_id === 'demo' || settings?.demo_session === true || hasChipFeature('kitchen_display'));
+  const isKitchenDisplayEnabled = settings?.merchant_id === 'demo' || settings?.demo_session === true
+    ? settings?.kitchen_display?.enabled !== false
+    : settings?.kitchen_display?.enabled === true && hasChipFeature('kitchen_display');
 
   // Active staff / cashier operating this terminal. The station session
   // (merchant login) persists; locking only clears the active cashier and
@@ -125,6 +131,8 @@ export default function POSPage() {
   const isDemoSession = settings?.demo_session === true;
   const { activeStaff, staffProof, isLocked, lock, setStaff } = useActiveStaff(stationId, settings?.merchant_id);
   const [isMerchantPreview, setIsMerchantPreview] = useState(null);
+  const tablesOpen=tableView.open && viewMode==='pos' && (isDemo||isDemoSession||isMerchantPreview||(!isLocked&&!!staffProof));
+  useEffect(()=>{tableView.setOpen(false);},[viewMode,stationId,settings?.merchant_id,activeStaff?.id,isLocked,isMerchantPreview]);
 
   useEffect(() => {
     let active = true;
@@ -243,7 +251,11 @@ export default function POSPage() {
         console.log('POS: Starting initialization...');
 
         // **THE FIX**: Ensure settings are loaded BEFORE anything else.
-        await initPOSSession({ setSettings, setStationId, setStationName, setInitError });
+        const session = await initPOSSession({ setSettings, setStationId, setStationName, setInitError });
+        if (session?.stationSetup) {
+          setStationSetup(session);
+          return;
+        }
 
         // Now that settings (including merchant_id) are guaranteed to be loaded,
         // load the rest of the data.
@@ -546,6 +558,7 @@ export default function POSPage() {
 
   // Add keyboard barcode scanner listener
   useEffect(() => {
+    if(tablesOpen)return;
     console.log('POS: Barcode scanner setup check:', {
       hasSettings: !!settings,
       enabled: settings?.hardware?.barcodeScanner?.enabled,
@@ -620,7 +633,7 @@ export default function POSPage() {
       document.removeEventListener('keydown', handleKeyDown, true);
       console.log('POS: Keyboard scanner listener removed');
     };
-  }, [settings?.hardware?.barcodeScanner]);
+  }, [settings?.hardware?.barcodeScanner,tablesOpen]);
 
   const updatePreviewOrder = async () => {
     // Live wallet orders are created and priced through the audited checkout endpoint.
@@ -1126,7 +1139,9 @@ export default function POSPage() {
     let surchargeAmount = 0;
     let surchargeLabel = '';
 
-    if (cardProvider === 'north' && isDualPricingEnabled && settings?.merchant_id !== 'demo') { // Only apply if not in demo mode
+    // openTILL PAY sends the unadjusted total until the reader verifies the card.
+    const totalsProvider = stripePending ? 'stripe' : cardProvider;
+    if (totalsProvider === 'north' && isDualPricingEnabled && settings?.merchant_id !== 'demo') {
       // Use only the configured North fee schedule; do not inherit Stripe prices.
       const northRate = settings?.payment_gateways?.north?.processing_rate_percent ?? 0;
       const northFlat = settings?.payment_gateways?.north?.processing_flat_fee ?? 0;
@@ -1167,6 +1182,7 @@ export default function POSPage() {
       discountAmount: discountAmount.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
       taxableAmount: taxableAmount.toFixed(2),
+      cardProvider: totalsProvider,
       surchargeAmount: surchargeAmount.toFixed(2),
       surchargeLabel: surchargeAmount > 0 ? surchargeLabel : '',
       cashTotal: cashTotal.toFixed(2),
@@ -1428,11 +1444,15 @@ export default function POSPage() {
       if(!cart.length&&!resumeStripe||!stationId||isDemo){alert('Add products at an active merchant station first.');return;}
       if(!stripeOrderData){
         const totals=calculateTotals();
+        // The server verifies this base against the catalog. Never carry a
+        // previous provider's fee, price estimate, or pending adjustment.
+        const baseCents = Math.round(Number(totals.cashTotal) * 100);
+        const tipCents = Math.round(Number(order?.tip_amount || 0) * 100);
         setStripeOrderData({
           items:cart.map(item=>({product_id:item.id,quantity:posCheckoutQuantity(item),modifiers:item.modifiers||[],is_open_item:item.is_open_item||false,unit_price:item.price})),
           discount_amount:Number(totals.discountAmount),tip_amount:Number(order?.tip_amount||0),surcharge_amount:0,
           customer_id:selectedCustomer?.id||null,table_number:tableNumber||null,age_verification:ageVerificationData||null,
-          total:Number(totals.cashTotal)+Number(order?.tip_amount||0),
+          total:(baseCents + tipCents) / 100,
         });
       }
       setStripeOrderScope(`${settings?.merchant_id}:${stationId}`);
@@ -1555,8 +1575,8 @@ export default function POSPage() {
         subtotal: parseFloat(totals.subtotal),
         tax_amount: parseFloat(totals.taxAmount),
         discount_amount: parseFloat(totals.discountAmount),
-        surcharge_amount: parseFloat(totals.surchargeAmount),
-        surcharge_label: totals.surchargeLabel,
+        surcharge_amount: paymentData?.method === 'card' ? Number(totals.surchargeAmount) : 0,
+        surcharge_label: paymentData?.method === 'card' ? totals.surchargeLabel : '',
         tip_amount: paymentData?.tipAmount || 0,
         // The total amount for the order from all payment methods combined
         total: paymentData?.total || 0, // This should be the true total paid from the modal
@@ -2047,7 +2067,7 @@ export default function POSPage() {
   };
 
   const openKitchenDisplay = () => {
-    if (!isKitchenDisplayEnabled) { alert('Activate the Kitchen Display Chip and enable the display in Settings first.'); return; }
+    if (!isKitchenDisplayEnabled) { alert('Check Kitchen Display access on Motherboard and enable Kitchen Display System in Settings → General.'); return; }
     if (!settings?.merchant_id) {
       alert('Cannot open kitchen display: missing merchant information');
       return;
@@ -2115,6 +2135,16 @@ export default function POSPage() {
     );
   }
 
+  if (stationSetup) {
+    return <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <a href="/SystemMenu" className="font-medium text-blue-800 underline">Back to System Menu</a>
+        {stationSetup.owner ? <OwnerStationSetup merchant={stationSetup.stationSetup}/> :
+          <p role="alert">Open your assigned station link. If you need a station or a PIN, contact the business owner.</p>}
+      </div>
+    </main>;
+  }
+
   if (!settings || !stationId) {
     return (
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900 dark:to-red-800">
@@ -2122,13 +2152,13 @@ export default function POSPage() {
           <AlertCircle className="w-20 h-20 text-red-600 dark:text-red-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Setup Required</h2>
           <p className="text-gray-600 dark:text-gray-300 mb-6">
-            Your POS terminal needs to be configured. Please log in through the PIN Login page.
+            Open Point of Sale from your System Menu to finish setting up this station.
           </p>
           <Button
-            onClick={() => window.location.href = createPageUrl('PinLogin')}
+            onClick={() => window.location.href = createPageUrl('SystemMenu')}
             className="w-full"
           >
-            Go to Login
+            Back to System Menu
           </Button>
         </div>
       </div>
@@ -2196,6 +2226,13 @@ export default function POSPage() {
         onSwitchLocation={switchLocation}
         viewMode={viewMode}
         setViewMode={setViewMode}
+        tablesOpen={tablesOpen}
+        onToggleTables={next=>{
+          if(!next){tableView.setOpen(false);return;}
+          if(waitingForCustomer||hasPendingPayment())return;
+          if(!isDemo&&!isDemoSession&&!isMerchantPreview&&(!requireStaff()||!staffProof)){lock();return;}
+          tableView.setOpen(true);
+        }}
         isKitchenDisplayEnabled={isKitchenDisplayEnabled}
         openTicketsCount={openTickets.length}
         onLoadOpenTickets={loadOpenTickets}
@@ -2231,6 +2268,14 @@ export default function POSPage() {
         scaleSettings={settings?.hardware?.scale}
         scopeKey={`${settings?.merchant_id || ''}:${stationId || ''}:${activeStaff?.id || ''}`}
       />
+      {tablesOpen?<POSTables key={[settings.merchant_id,stationId,activeLocationId,activeStaff?.id].join(':')}
+        view={tableView} client={openTILL} merchantId={settings.merchant_id} stationId={stationId}
+        locationId={activeLocationId} staffProof={staffProof} demo={isDemo||isDemoSession}
+        preview={!!isMerchantPreview&&!isDemoSession&&!isDemo} tableNumber={tableNumber}
+        onUse={number=>{
+          if(waitingForCustomer||hasPendingPayment()||(!isDemoSession&&!requireStaff()))return;
+          setTableNumber(number);tableView.setOpen(false);
+        }}/>:
       <POSMainLayout
         currency={merchantCurrency({settings})}
         isMobile={isMobile}
@@ -2252,7 +2297,7 @@ export default function POSPage() {
         filteredProducts={filteredProducts}
         onAddToCart={addToCart}
         posMode={posMode}
-      />
+      />}
 
       <POSDialogs
         isCameraScannerEnabled={isCameraScannerEnabled}

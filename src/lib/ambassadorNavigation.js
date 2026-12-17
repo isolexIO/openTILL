@@ -19,7 +19,7 @@ export const AMBASSADOR_TOOL_GROUPS = [
     {id:'analytics',label:'Merchant analytics',description:'Review performance across your referred merchant accounts.',icon:'BarChart3'},
     {id:'payouts',label:'Payout history',description:'Track commissions, pending earnings and payout records.',icon:'Wallet'},
     {id:'wallet',label:'My wallet',description:'Switch between your connected wallet and SMPF wallet in a full-screen view.',icon:'Coins',href:'/SMPFWallet',linkLabel:'My wallet — opens full screen'},
-    {id:'moonpay',label:'Buy & sell crypto',description:'Buy SOL or USDC for your own wallet, or sell supported crypto through MoonPay.',logo:'/moonpay-logo.svg',logoAlt:'MoonPay',href:'/MoonPay',linkLabel:'Buy & sell crypto — open MoonPay wallet services'},
+    {id:'moonpay',label:'Fund wallet',description:'Buy SOL or USDC with Stripe for your Solana wallet.',logo:'/duc-token.png',logoAlt:'SMPF wallet',href:'/FundWallet',linkLabel:'Fund your Solana wallet'},
   ]},
   {id:'learn',label:'Learn & equip',description:'Prepare for useful merchant conversations and demos.',tone:'amber',tools:[
     {id:'training',label:'Ambassador Academy',description:'Learn prospecting, merchant demos, POS features and SMPF basics.',icon:'GraduationCap'},

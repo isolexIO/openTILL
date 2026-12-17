@@ -42,7 +42,7 @@ export function assertSolanaSettlementTarget(intent,target,type){
   if(target.id!==intent.order_id||target.merchant_id!==intent.merchant_id||amount!==Number(intent.usd_amount))throw fail(409,'Payment target changed; merchant reconciliation is required');
 }
 export function settledSolanaTarget(target,type,intent,signature,now=new Date().toISOString()){
-  return {...target,status:type==='invoice'?'paid':type==='online_order'?'confirmed':'completed',payment_status:'paid',payment_method:'solana_pay',payment_provider:'solana_pay',transaction_id:signature,paid_at:now,payment_details:{signature,reference:intent.reference,mint:intent.mint,amount:intent.amount,token:intent.token,network:intent.network}};
+  return {...target,status:type==='invoice'?'paid':type==='online_order'?'confirmed':'completed',payment_status:'paid',payment_method:'solana_pay',payment_provider:'solana_pay',transaction_id:signature,paid_at:now,payment_details:{...(intent.platform_fee?{platform_fee:intent.platform_fee,customer_token_amount:intent.customer_amount}:{}),signature,reference:intent.reference,mint:intent.mint,amount:intent.amount,token:intent.token,network:intent.network}};
 }
 export function priceSolanaPOS(input,products,settings={},allowDiscount=false){
   if(!Array.isArray(input.items)||!input.items.length||input.items.length>100)throw fail(400,'Order must contain 1 to 100 catalog items');

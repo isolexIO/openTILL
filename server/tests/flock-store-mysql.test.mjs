@@ -4,7 +4,7 @@ import {randomBytes, randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {setTimeout as wait} from 'node:timers/promises';
 import {
-  authenticateAgent, autoBalance, effectiveEntry, enroll, initializeFlock, issueCode, manageFlock,
+  addOperatorNode, authenticateAgent, autoBalance, effectiveEntry, enroll, initializeFlock, issueCode, manageFlock,
   operatorMembership, overview, proofFor,
 } from '../flock-store.js';
 import {initializeFlockPayments, managePayments, processFlockPayments, withPayments} from '../flock-payouts.js';
@@ -86,6 +86,75 @@ async function temporaryStore(t, payments = false) {
   if (payments) await initializeFlockPayments(db);
   return db;
 }
+
+test('Flock MySQL one operator reserves and enrolls a separate node without disturbing existing agents', {
+  skip: process.env.FLOCK_MYSQL_TEST !== '1', timeout: 30_000,
+}, async t => {
+  const db = await temporaryStore(t);
+  const relay = {
+    peers: new Map(), sweep() {}, close(id) { this.peers.delete(id); },
+    live(id, fingerprint) { return this.peers.get(id)?.fingerprint === fingerprint; },
+  };
+  const account = role => ({id: randomUUID(), role, status: 'active', email: role + '@example.test'});
+  const admin = account('super_admin'), alice = account('builder'), bob = account('ambassador');
+  const req = (user, body = {}) => ({user, body, loginWallet:user.id, ip: '127.0.0.1'});
+  const manage = (action, fields) => manageFlock(db, relay, req(admin, {action, ...fields}));
+  const code = (user, node_id) => issueCode(db, relay, req(user, {node_id}));
+  const status = (node_id, status) => manage('status', {node_id, status});
+  const denied = (promise, status) => assert.rejects(promise, e => e.status === status);
+  await db.query('INSERT INTO users (id,name,email,password_hash,role,status,profile) VALUES ?',
+    [[admin, alice, bob].map(u => [u.id, u.role, u.email, 'fixture', u.role, u.status, '{}'])]);
+  await db.query('INSERT INTO user_wallets (wallet_address,user_id) VALUES ?',[[[alice.id,alice.id],[bob.id,bob.id]]]);
+  assert.equal(await operatorMembership(db, req(alice)), false);
+  await denied(manageFlock(db, relay, req(alice, {action: 'create', email: bob.email})), 403);
+  assert.equal((await manage('create', {email: alice.email})).hostname, 'node2.opentill.io');
+  assert.equal((await manage('create', {email: bob.email})).hostname, 'node3.opentill.io');
+  assert.equal(await operatorMembership(db, req(alice)), true);
+  assert.equal(await operatorMembership(db, {...req(alice),loginWallet:bob.id}), false);
+  await denied(issueCode(db,relay,{...req(alice,{node_id:2}),loginWallet:bob.id}),403);
+  await denied(code(bob, 2), 403);
+  const add = (after_node_id, extra={}) => addOperatorNode(db,req(alice,{action:'add_node',after_node_id,...extra}));
+  await denied(add(2),409);
+  async function start(id) {
+    const ticket = await code(alice,id);
+    await denied(enroll(db,ticket.code,'node3.opentill.io'),403);
+    const identity = await enroll(db,ticket.code,'node'+id+'.opentill.io');
+    const agent = await authenticateAgent(db,identity.token,'1.2.0');
+    assert.equal(agent.id,id);
+    await denied(status(id,'active'),409);
+    await proofFor(db,agent).confirm(null);
+    relay.peers.set(id,agent);
+    await status(id,'active');
+    return identity;
+  }
+  const original=await start(2);
+  const own=()=>overview(db,relay,req(alice),false);
+  assert.equal((await own()).add_node_blocker,null);
+  await denied(add(2,{operator_id:bob.id}),400);
+  await denied(add(2,{status:'active'}),400);
+  await denied(addOperatorNode(db,{...req(alice,{action:'add_node',after_node_id:2}),loginWallet:bob.id}),403);
+  await denied(add(3),409);
+  assert.deepEqual(await add(2),{success:true,node_id:4,hostname:'node4.opentill.io'});
+  await denied(add(2),409);
+  await denied(add(4),409);
+  const waiting=await own();
+  assert.match(waiting.add_node_blocker,/pending/);
+  assert.deepEqual(waiting.nodes.map(n=>[n.id,n.status,n.enrolled]),[[2,'active',true],[4,'pending',false]]);
+  assert.deepEqual((await overview(db,relay,req(bob),false)).nodes.map(n=>n.id),[3]);
+  await denied(code(bob,4),403);
+  const next=await start(4);
+  assert.deepEqual((await own()).nodes.map(n=>[n.id,n.healthy]),[[2,true],[4,true]]);
+  await denied(add(2),409);
+  await code(alice,4);
+  assert.equal((await authenticateAgent(db,original.token,'1.1.1')).id,2);
+  await denied(authenticateAgent(db,next.token,'1.2.0'),401);
+  assert.deepEqual([...relay.peers.keys()],[2]);
+  await start(4);
+  await db.query('INSERT INTO flock_nodes (id,operator_id) VALUES (?,?)',[20,bob.id]);
+  await denied(add(4),409);
+  assert.match((await own()).add_node_blocker,/reserved/);
+  assert.equal((await db.query("SELECT record_id FROM audit_logs WHERE action='flock.add_node'"))[0].length,1);
+});
 
 test('Flock MySQL lifecycle uses isolated operator identities, verified assignment and bounded coverage', {
   skip: process.env.FLOCK_MYSQL_TEST !== '1', timeout: 30_000,

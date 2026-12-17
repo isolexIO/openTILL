@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createCommerceWebhook} from '../moonpay-commerce-routes.js';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import {commerceCredentials} from '../moonpay-commerce-api.js';
@@ -22,6 +23,10 @@ function fixture() {
       if (sql.startsWith('SELECT id,record_json FROM entity_records')) {const row = records.get(args[0] + ':' + args[1]); return [row ? [{id: row.id, record_json: structuredClone(row)}] : []];}
       if (sql.startsWith('INSERT INTO entity_records')) {const [entity, id, json] = args, key = entity + ':' + id; if (records.has(key)) throw Error('duplicate'); records.set(key, JSON.parse(json)); return [{affectedRows: 1}];}
       if (sql.startsWith('UPDATE entity_records')) {records.set(args[1] + ':' + args[2], JSON.parse(args[0])); return [{affectedRows: 1}];}
+      if (sql.startsWith('SELECT record_json FROM moonpay_commerce_attempts WHERE paylink_id=?')) {
+        const a = [...attempts.values()].find(a => a.paylink_id === args[0] && a.charge_id && a.state !== 'paid');
+        return [a ? [{record_json: structuredClone(a)}] : []];
+      }
       if (sql.startsWith('SELECT record_json FROM moonpay_commerce_attempts WHERE target_key=')) {const a = [...attempts.values()].find(a => a.target_key === args[0]); return [a ? [{record_json: structuredClone(a)}] : []];}
       if (sql.startsWith('SELECT record_json FROM moonpay_commerce_attempts WHERE id=')) {const a = attempts.get(args[0]); return [a ? [{record_json: structuredClone(a)}] : []];}
       if (sql.startsWith('INSERT INTO moonpay_commerce_attempts')) {const a = JSON.parse(args[4]); assert.equal([...attempts.values()].some(old => old.target_key === a.target_key), false); attempts.set(a.id, a); return [{affectedRows: 1}];}
@@ -123,4 +128,42 @@ test('historical POS Commerce attempts remain reconcilable after POS hosted crea
  assert.equal((await getMoonPayCommerceCheckout({body:{checkout_id:c.checkout_id,checkout_token:c.checkout_token}},f.deps)).status,'paid');
  assert.equal(f.records.get('Order:order-1').payment_status,'paid');
  await assert.rejects(createMoonPayCommerceCheckout({...f.req,body:{target_type:'order',order_id:'order-1'}},f.deps),{code:'POS_TERMINAL_REQUIRED'});
+});
+
+test('only a signed matching Pay Link event wakes a charge, and only verified settlement pays it once', async t => {
+  const key = 'MOONPAY_COMMERCE_WEBHOOK_SECRET', prior = process.env[key];
+  t.after(() => { if (prior == null) delete process.env[key]; else process.env[key] = prior; });
+  process.env[key] = 'synthetic-webhook-test-only';
+  const f = fixture();
+  await createMoonPayCommerceCheckout(f.req, f.deps);
+  const handler = createCommerceWebhook(f.deps);
+  const event = {event:'CREATED', chargeToken:sampleAttempt.charge_token,
+    transactionObject:{paylinkId:sampleAttempt.paylink_id, meta:{transactionStatus:'SUCCESS'}}};
+  async function send(payload, tamper = false, fn = handler) {
+    const body = Buffer.from(typeof payload === 'string' ? payload : JSON.stringify(payload));
+    const signature = crypto.createHmac('sha256', process.env[key]).update(body).digest('hex');
+    const req = {body:tamper ? Buffer.concat([body,Buffer.from(' ')]) : body, get:header => header === 'x-signature' ? signature : null};
+    const res = {status(code){this.code=code; return this;}, json(data){return {code:this.code, data};}};
+    return fn(req,res);
+  }
+  const baseline = f.calls.length;
+  assert.equal((await send(event,true)).code,401);
+  assert.equal((await send('{')).code,400);
+  for (const payload of [null,{}, {...event,event:'PAYLINK_DEPOSIT_UNDERPAID'},
+    {...event,chargeToken:'7'.repeat(36)}, {...event,transactionObject:{paylinkId:'9'.repeat(24)}},
+    {...event,transactionObject:{paylinkId:['invalid']}}]) {
+    assert.deepEqual(await send(payload),{code:200,data:{success:true}});
+  }
+  const errorHandler = createCommerceWebhook({db:{query:async()=>{throw Error('private details');}}});
+  assert.deepEqual(await send(event,false,errorHandler),{code:503,data:{success:false,error:'Reconciliation temporarily unavailable'}});
+  assert.equal(f.calls.length,baseline);
+  assert.equal((await send(event)).code,200);
+  assert.equal(f.calls.length,baseline+1);
+  assert.equal(f.records.get('OnlineOrder:order-1').payment_status,'unpaid');
+  f.set({providerPaid:true,enabled:false,time:now+20000});
+  assert.equal((await send(event)).code,200);
+  assert.equal((await send(event)).code,200);
+  assert.equal(f.calls.length,baseline+2);
+  assert.equal(f.records.get('OnlineOrder:order-1').payment_status,'paid');
+  assert.equal([...f.records.keys()].filter(k=>k.startsWith('SolanaPaymentReceipt:')).length,1);
 });

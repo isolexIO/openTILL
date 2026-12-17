@@ -10,7 +10,7 @@ export const nativeUSDC = currency => currency?.symbol === 'USDC' && currency.mi
 
 export function commerceCredentials(env = process.env) {
   const apiKey = env.MOONPAY_COMMERCE_API_KEY, secret = env.MOONPAY_COMMERCE_API_SECRET;
-  if (typeof apiKey !== 'string' || apiKey.length < 12 || apiKey.length > 1024 || typeof secret !== 'string' || secret.length < 12 || secret.length > 4096 || /[\s\r\n]/.test(apiKey + secret)) {
+  if (/^(?:pk|sk|wk)_(?:live|test)_/.test(apiKey) || /^(?:pk|sk|wk)_(?:live|test)_/.test(secret) || typeof apiKey !== 'string' || apiKey.length < 12 || apiKey.length > 1024 || typeof secret !== 'string' || secret.length < 12 || secret.length > 4096 || /[\s\r\n]/.test(apiKey + secret)) {
     throw fail(503, 'MoonPay Commerce platform credentials are required.', 'COMMERCE_CREDENTIALS_REQUIRED');
   }
   if (env.MOONPAY_COMMERCE_PLATFORM_APPROVED !== 'true') throw fail(503, 'MoonPay Commerce platform approval is required.', 'COMMERCE_PLATFORM_APPROVAL_REQUIRED');
@@ -26,11 +26,14 @@ export async function callCommerceApi(config, path, {method = 'GET', body} = {},
   url.searchParams.set('apiKey', config.apiKey);
   try {
     const response = await fetchImpl(url, {method, redirect: 'error', signal: AbortSignal.timeout(15000), headers: {Authorization: 'Bearer ' + config.secret, 'x-merchant-id': config.companyId, 'Content-Type': 'application/json', Accept: 'application/json'}, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
+    if (!response.ok && method==='GET' && [401,403].includes(response.status) && path==='/wallet/all')
+      throw fail(409,'MoonPay could not authorize this merchant. Confirm Platform API access and ask MoonPay to link this Merchant ID to openTILL.','COMMERCE_LINK_REQUIRED');
     if (!response.ok) throw Error('Provider rejected request');
     const result = await response.json();
     if (!result || typeof result !== 'object') throw Error('Invalid response');
     return result;
-  } catch {
+  } catch (error) {
+    if(error?.code==='COMMERCE_LINK_REQUIRED')throw fail(409,'MoonPay could not authorize this merchant. Confirm Platform API access and ask MoonPay to link this Merchant ID to openTILL.','COMMERCE_LINK_REQUIRED');
     // Do not expose provider errors, request URLs, credentials, or customer data.
     throw fail(503, 'MoonPay Commerce could not verify this operation. Check its status before retrying.', 'COMMERCE_RESPONSE_UNCERTAIN');
   }
