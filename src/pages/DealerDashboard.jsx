@@ -211,6 +211,7 @@ function DealerDashboard() {
     training:<AmbassadorTraining key={currentUser?.id||dealer.id} accountId={currentUser?.id} embedded/>,
     devices:<DeviceShopPage embedded requestedFilters={deviceRequest}/>,
     payouts:<PayoutDashboard dealer={dealer} onUpdate={loadDealerData}/>,
+    'chip-commissions':<PayoutDashboard chipsOnly onOpenPayouts={()=>openTool('payouts')}/>,
     ambassadors:<AmbassadorRecruitment dealer={dealer}/>,
     staff:<StaffManagement dealerId={linkedDealerId}/>,
     branding:<DealerBrandingSettings dealer={dealer} onUpdate={loadDealerData}/>,

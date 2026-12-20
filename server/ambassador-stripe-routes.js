@@ -74,9 +74,20 @@ router.use(prefix,requireAuth,guard,throttle(40));
 router.post(prefix+'/chip-rates',route(req=>rateSettings(pool,req)));
 router.post(prefix+'/save-chip-rate',route(req=>transaction(pool,db=>saveRate(db,req))));
 router.post(prefix+'/review-chip',route(req=>transaction(pool,db=>reviewChipCommission(db,req))));
+router.post(prefix+'/chip-status',route(async req=>{
+ const a=await owner(req);
+ return {success:true,chip_rate_bps:await currentChipRate(pool,a.id),chip_earnings:await chipEarnings(pool,a.id)};
+}));
+router.post(prefix+'/admin-chips',route(async req=>{
+ root(req);
+ const {members}=await rateSettings(pool,req);
+ const [payouts]=await pool.query("SELECT id,ambassador_id,kind,source_reference,amount_cents,currency,status,created_at FROM ambassador_usd_payouts WHERE kind='chip_commission' ORDER BY created_at DESC,id DESC LIMIT 500");
+ const vault=await usdcVault().catch(()=>null);
+ return {success:true,ambassadors:members.map(({id,name})=>({id,name})),payout_vault:vault?.vault||null,chip_earnings:await chipEarnings(pool),payouts};
+}));
 router.post(prefix+'/status',route(async req=>{
- const a=await owner(req),state=await verification(a.id),[payouts]=await pool.query('SELECT id,ambassador_id,kind,source_reference,amount_cents,currency,status,transfer_id,created_at FROM ambassador_usd_payouts WHERE ambassador_id=? ORDER BY created_at DESC LIMIT 200',[a.id]);
- return {success:true,...state,chip_rate_bps:await currentChipRate(pool,a.id),chip_earnings:await chipEarnings(pool,a.id),payouts:await paymentRows(pool,payouts),bonus:await bonusSummary(pool,a),provider:'solana_usdc',currencies:['USDC'],earnings_currency:'USD',identity_provider:'stripe',duc_bonus_provider:'duc',bank_payment_confirmed:false};
+ const a=await owner(req),state=await verification(a.id),[payouts]=await pool.query("SELECT id,ambassador_id,kind,source_reference,amount_cents,currency,status,transfer_id,created_at FROM ambassador_usd_payouts WHERE ambassador_id=? AND kind<>'chip_commission' ORDER BY created_at DESC LIMIT 200",[a.id]);
+ return {success:true,...state,payouts:await paymentRows(pool,payouts),bonus:await bonusSummary(pool,a),provider:'solana_usdc',currencies:['USDC'],earnings_currency:'USD',identity_provider:'stripe',duc_bonus_provider:'duc',bank_payment_confirmed:false};
 }));
 router.post(prefix+'/onboarding',route(async()=>{throw fail(410,'Stripe payout onboarding is retired. Verify identity and link a Solana USDC wallet instead');}));
 router.post(prefix+'/identity',route(async req=>{
@@ -90,10 +101,10 @@ router.post(prefix+'/identity',route(async req=>{
 }));
 router.post(prefix+'/admin',route(async req=>{
  root(req);const ambassadors=(await list(pool,'Ambassador')).filter(a=>!a.is_demo&&!a.is_deleted&&!['inactive','suspended','disabled','deleted','archived'].includes(a.status));
- const [payouts]=await pool.query('SELECT * FROM ambassador_usd_payouts ORDER BY created_at DESC LIMIT 500');
+ const [payouts]=await pool.query("SELECT * FROM ambassador_usd_payouts WHERE kind<>'chip_commission' ORDER BY created_at DESC LIMIT 500");
  const options=await adminBonusOptions(pool,ambassadors);
  options.ambassadors=await payoutTerms(pool,options.ambassadors);
- const vault=await usdcVault().catch(()=>null);return {success:true,payout_vault:vault?.vault||null,...options,chip_earnings:await chipEarnings(pool),payouts:await paymentRows(pool,payouts),configured:!!process.env.STRIPE_SECRET_KEY};
+ const vault=await usdcVault().catch(()=>null);return {success:true,payout_vault:vault?.vault||null,...options,payouts:await paymentRows(pool,payouts),configured:!!process.env.STRIPE_SECRET_KEY};
 }));
 router.post(prefix+'/bonus-terms',route(req=>transaction(pool,async db=>{
  const a=await owner(req,db);

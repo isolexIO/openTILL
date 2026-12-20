@@ -806,7 +806,7 @@ export default function DealerManagement() {
                 <div className="border-t pt-4 space-y-4">
                   <div>
                     <p className="font-semibold text-sm">Subscription commissions</p>
-                    <p className="text-xs text-gray-500"><a className="font-medium underline" href="/SuperAdmin?tab=commissions&amp;section=chips">Manage Chip commission rates</a> · Card residuals and Chip commissions have separate rates.</p>
+                    <p className="text-xs text-gray-500"><a className="font-medium underline" href="/SuperAdmin?tab=chip-commissions">Manage Chip commission rates</a> · Card residuals and Chip commissions have separate rates.</p>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>

@@ -581,7 +581,7 @@ export const topics = {
     "Receive USDC commissions and separate DUC bonuses"),
   chip_earnings: topic("Chip commissions",
     "Track eligible subscriptions and renewals by referred merchants.",
-    "Open Chip commissions under Payouts.",
+    "Open Chip commissions under Performance & payouts on the Ambassador Dashboard.",
     "Check your rate and the paid subscription’s USD value.",
     "Compare each verified payment or renewal with its commission entry.",
     "Chip subscription commissions"),
@@ -728,7 +728,7 @@ const routes = {
 
 const panels = {
   ambassador: {
-    overview: 'dealer_dashboard', marketing: 'campaigns', 'msp-guide': 'msp',
+    overview: 'dealer_dashboard', 'chip-commissions': 'chip_earnings', marketing: 'campaigns', 'msp-guide': 'msp',
     'north-residuals': 'residuals', wallet: 'smpf_wallet', moonpay: 'moonpay_ramps',
     mercury: 'mercury_invite', domains: 'sns', staff: 'users', settings: 'branding',
   },
@@ -750,7 +750,7 @@ const panels = {
   driver: { available: 'driver', active: 'driver_active', history: 'driver_history' },
   // Only public feature overviews. Operational instructions stay in the restricted manual.
   admin: {
-    'platform-payments': 'subscriptions', 'north-payments': 'opentill_payments', commissions: 'payouts', 'site-content': 'demo',
+    'platform-payments': 'subscriptions', 'north-payments': 'opentill_payments', commissions: 'payouts', 'chip-commissions': 'chip_earnings', 'site-content': 'demo',
     customers: 'customers', dashboard: 'super_admin', merchants: 'setup', dealers: 'dealer_dashboard',
     devices: 'devices', amazon: 'devices', payouts: 'payouts', vault: 'duc_vault', chips: 'marketplace',
     builders: 'builder', ads: 'advertise', recruitment: 'ambassadors', brochure: 'brochures',

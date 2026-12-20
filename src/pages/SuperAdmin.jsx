@@ -1,4 +1,5 @@
 import QuickGuide from '@/components/support/QuickGuide';
+import ChipCommissionPayouts from '@/components/payment/AmbassadorStripePanel';
 import {ChipCommissionRates} from '@/components/payment/ChipCommissions';
 import NorthCompensationPanel from '@/components/payment/NorthCompensationPanel';
 import SubAmbassadorNetworkSettings from '@/components/rootadmin/SubAmbassadorNetworkSettings';
@@ -66,7 +67,7 @@ import DealerLandingEditor from '../components/superadmin/DealerLandingEditor';
 import DemoMenuManager from '../components/superadmin/DemoMenuManager';
 import DealerManagement from '../components/rootadmin/DealerManagement';
 import SuperAdminDashboard from '../components/superadmin/SuperAdminDashboard';
-import {canManageFlock, superAdminTab} from '@/lib/superAdminInsights';
+import {canManageFlock, superAdminTab, superAdminTabFromSearch} from '@/lib/superAdminInsights';
 import FlockNetwork from '@/components/superadmin/FlockNetwork';
 import AmazonAffiliateManager from '../components/superadmin/AmazonAffiliateManager';
 import VaultManager from '../components/superadmin/VaultManager';
@@ -85,7 +86,7 @@ export default function SuperAdminPage() {
   const { t } = useLanguage();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState(()=>superAdminTab(new URLSearchParams(window.location.search).get('tab')));
+  const [activeTab, setActiveTab] = useState(()=>superAdminTabFromSearch(window.location.search));
   const navigateTab = (tab) => {
     const next=superAdminTab(tab);
     setActiveTab(next);setSidebarOpen(false);
@@ -94,7 +95,7 @@ export default function SuperAdminPage() {
     window.history.replaceState(window.history.state,'',url);
   };
   useEffect(()=>{
-    const changed=()=>setActiveTab(superAdminTab(new URLSearchParams(window.location.search).get('tab')));
+    const changed=()=>setActiveTab(superAdminTabFromSearch(window.location.search));
     window.addEventListener('popstate',changed);return()=>window.removeEventListener('popstate',changed);
   },[]);
   const [headerBottom,setHeaderBottom]=useState(0);
@@ -261,6 +262,7 @@ export default function SuperAdminPage() {
       items: [
         { key: 'north-payments', icon: CreditCard, label: 'Payment gateways' },
         { key: 'commissions', icon: Wallet, label: 'Commissions & referrals' },
+        { key: 'chip-commissions', icon: Cpu, label: 'Chip commissions' },
         { key: 'platform-payments', icon: Wallet, label: 'Platform payments' },
         { key: 'site-invoices', icon: CreditCard, label: 'One-time invoices' },
         { key: 'subscriptions', icon: CreditCard, label: t('superAdmin.subscriptions') },
@@ -310,7 +312,7 @@ export default function SuperAdminPage() {
   ];
 
   const tabLabels = {
-    'north-payments': 'Payment gateways', commissions: 'Commissions & referrals', 'site-content': 'Website & demo',
+    'north-payments': 'Payment gateways', commissions: 'Commissions & referrals', 'chip-commissions': 'Chip commissions', 'site-content': 'Website & demo',
     'signup-bonuses': '$DUC signup bonuses',
     customers: 'All customers',
     dashboard: 'Dashboard', merchants: t('superAdmin.tabMerchants'), dealers: t('superAdmin.tabDealers'),
@@ -428,15 +430,21 @@ export default function SuperAdminPage() {
         <div className="p-4 md:p-6">
           {/* Tab Content */}
           {activeTab === 'north-payments' && <PaymentSettingsManager />}
-          {activeTab === 'commissions' && <Tabs defaultValue={new URLSearchParams(window.location.search).get('section')==='chips'?'chips':'rates'} className="space-y-5">
+          {activeTab === 'chip-commissions' && <Tabs defaultValue="rates" className="space-y-5">
+            <TabsList aria-label="Chip commissions" className="h-auto flex flex-wrap justify-start gap-1 p-1">
+              <TabsTrigger value="rates">Commission rates</TabsTrigger>
+              <TabsTrigger value="earnings">Review &amp; pay</TabsTrigger>
+            </TabsList>
+            <TabsContent value="rates"><ChipCommissionRates /></TabsContent>
+            <TabsContent value="earnings"><ChipCommissionPayouts admin chipsOnly /></TabsContent>
+          </Tabs>}
+          {activeTab === 'commissions' && <Tabs defaultValue="rates" className="space-y-5">
             <TabsList aria-label="Commission settings" className="h-auto flex flex-wrap justify-start gap-1 p-1">
               <TabsTrigger value="rates">Card rates &amp; bonuses</TabsTrigger>
-              <TabsTrigger value="chips">Chip commissions</TabsTrigger>
               <TabsTrigger value="batches">Referrals &amp; card batches</TabsTrigger>
               <TabsTrigger value="network">Sub-ambassadors &amp; autopay</TabsTrigger>
             </TabsList>
             <TabsContent value="rates"><NorthCompensationPanel admin /></TabsContent>
-            <TabsContent value="chips"><ChipCommissionRates /></TabsContent>
             <TabsContent value="batches"><CustomerReferralSettings /></TabsContent>
             <TabsContent value="network"><SubAmbassadorNetworkSettings /></TabsContent>
             <Button variant="outline" onClick={()=>navigateTab('payouts')}>Review earnings, payouts &amp; clawbacks →</Button>
@@ -562,7 +570,8 @@ export default function SuperAdminPage() {
             <div className="space-y-6">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {[
-                  ['commissions','Commissions & referrals','Card & Chip rates, bonuses, batches and sub-ambassadors'],
+                  ['commissions','Commissions & referrals','Card rates, bonuses, batches and sub-ambassadors'],
+                  ['chip-commissions','Chip commissions','Subscription rates, renewal commissions and USDC transfers'],
                   ['north-payments','Payment gateways','Merchant connections, applications, terminals and wallet funding'],
                   ['payouts','Payouts','USDC earnings, residuals, clawbacks and DUC reviews'],
                   ['platform-payments','Platform payments','Isolex checkout for subscriptions, invoices, Chips and ads'],

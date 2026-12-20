@@ -1,8 +1,14 @@
-export const SUPER_ADMIN_TABS=Object.freeze(['dashboard','merchants','customers','dealers','builders','recruitment','users','north-payments','commissions','site-content','site-invoices','platform-payments','subscriptions','payouts','vault','signup-bonuses','chips','devices','amazon','security','public-files','logs','reports','blog','ads','notifications','feedback','brochure','settings','flock','signup-terms','compliance','support']);
+export const SUPER_ADMIN_TABS=Object.freeze(['dashboard','merchants','customers','dealers','builders','recruitment','users','north-payments','commissions','chip-commissions','site-content','site-invoices','platform-payments','subscriptions','payouts','vault','signup-bonuses','chips','devices','amazon','security','public-files','logs','reports','blog','ads','notifications','feedback','brochure','settings','flock','signup-terms','compliance','support']);
 
 export function canManageFlock(user) {
   return ['super_admin', 'root_admin'].includes(user?.role) &&
     !user.is_impersonating && !user.demo_session && !user.is_demo;
+}
+
+export function superAdminTabFromSearch(search){
+  const params=new URLSearchParams(search);
+  if(params.get('tab')==='commissions'&&params.get('section')==='chips')return 'chip-commissions';
+  return superAdminTab(params.get('tab'));
 }
 
 export function superAdminTab(value){

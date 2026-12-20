@@ -17,7 +17,8 @@ export const AMBASSADOR_TOOL_GROUPS = [
   ]},
   {id:'performance',label:'Performance & payouts',description:'Understand your results and review earnings.',tone:'violet',tools:[
     {id:'analytics',label:'Merchant analytics',description:'Review performance across your referred merchant accounts.',icon:'BarChart3'},
-    {id:'payouts',label:'Payout history',description:'Track commissions, pending earnings and payout records.',icon:'Wallet'},
+    {id:'payouts',label:'Payout history',description:'Review card residuals, upfront bonuses and other platform earnings.',icon:'Wallet'},
+    {id:'chip-commissions',label:'Chip commissions',description:'See your rate and USDC earnings from referred merchants’ paid Chip subscriptions and renewals.',icon:'Coins'},
     {id:'wallet',label:'My wallet',description:'Switch between your connected wallet and SMPF wallet in a full-screen view.',icon:'Coins',href:'/SMPFWallet',linkLabel:'My wallet — opens full screen'},
     {id:'moonpay',label:'Fund wallet',description:'Buy SOL or USDC with Stripe for your Solana wallet.',logo:'/duc-token.png',logoAlt:'SMPF wallet',href:'/FundWallet',linkLabel:'Fund your Solana wallet'},
   ]},

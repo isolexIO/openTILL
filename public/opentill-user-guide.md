@@ -1007,7 +1007,7 @@ Brochures link back to main.opentill.io. Do not replace your assigned link with 
 
 ### Chip subscription commissions
 
-Open **Payouts → Chip commissions** to see your current rate and earnings. Each verified paid Chip subscription and each paid renewal by a merchant you referred earns a separate commission. The calculation uses the USD subscription price at payment, even when the merchant pays in DUC. Your individual rate takes precedence over the default. Later rate changes apply only to future payments.
+Open **Ambassador Dashboard → Performance & payouts → Chip commissions** to see your current rate, subscription payments and renewals. Each entry shows its original rate, the USD price, the USDC commission and the review or transfer status. Use **Payout wallet & identity** to check your verified wallet and identity. Card residuals and upfront bonuses stay in **Payout history**. Each verified paid Chip subscription and each paid renewal by a merchant you referred earns a separate commission. The calculation uses the USD subscription price at payment, even when the merchant pays in DUC. Your individual rate takes precedence over the default. Later rate changes apply only to future payments.
 
 For example, at 10%, a $75 monthly PayPal Chip earns **7.50 USDC** for each paid month. The merchant’s PayPal sales earn no processing residuals and do not count toward the $1,000 card threshold. The same distinction applies to MoonPay. Chip commissions do not require any minimum card volume.
 

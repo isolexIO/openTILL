@@ -31,8 +31,8 @@ export function ChipCommissionRates(){
     }catch(e){setError(e.message||'The rate could not be saved.');}finally{setBusy(false);}
   }
   return <section className={panel+' space-y-4'}>
-    <h3 className="text-xl font-bold">Chip commissions</h3>
-    <p className="text-sm">The referring ambassador earns a percentage of each verified paid Chip subscription and renewal, including PayPal. The rate applies to the Chip’s USD price. The $1,000 card threshold does not apply.</p>
+    <h3 className="text-xl font-bold">Chip subscription rates</h3>
+    <p className="text-sm">The referring ambassador earns a percentage of each verified paid Chip subscription and renewal, including paid PayPal and MoonPay Chips. The rate applies to the Chip’s USD price. The $1,000 card threshold does not apply.</p>
     {rates&&<><div className="flex flex-wrap items-center gap-3 text-sm">
       <span className="rounded-lg bg-blue-50 px-3 py-2 font-semibold text-blue-900">Default · {percent(rates.defaults.share_bps)}%</span>
       <span>{rates.members.filter(a=>a.share_bps!=null).length} individual overrides</span>
@@ -52,7 +52,7 @@ export function ChipCommissionRates(){
       <Button disabled={busy||!value} onClick={()=>save()}>{target==='*'?'Save default rate':'Save individual rate'}</Button>
       {target!=='*'&&selected?.share_bps!=null&&<Button variant="outline" disabled={busy} onClick={()=>save(true)}>Restore default</Button>}
     </div></>}
-    <p className="text-sm">Use 0% to stop new commissions. Free and included Chips earn nothing. PayPal and MoonPay processing do not earn residuals. Review earned commissions in Payouts.</p>
+    <p className="text-sm">Use 0% to stop new commissions. Free and included Chips earn nothing. PayPal and MoonPay processing do not earn residuals. Open Review & pay to verify Chip earnings and review USDC transfers.</p>
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert">{error} <button className="underline" onClick={()=>load(target)}>Refresh rates</button></p>}
   </section>;
@@ -62,12 +62,12 @@ export function ChipEarnings({rows=[],admin,rate,ambassadors=[],act,busy}){
   const [selected,setSelected]=useState(null),[funding,setFunding]=useState(''),[checked,setChecked]=useState(false);
   const names=new Map(ambassadors.map(a=>[a.id,a.name]));
   return <section className={panel+' space-y-3'}>
-    <h3 className="text-lg font-semibold">Chip commissions</h3>
-    <p className="text-sm">{!admin&&Number.isInteger(rate)&&<strong>Your current rate is {percent(rate)}%. </strong>}Only verified paid Chip subscriptions and renewals earn commission. Payouts use USDC after earnings and funding review.</p>
+    <h3 className="text-lg font-semibold">Subscriptions and renewals</h3>
+    <p className="text-sm">{!admin&&Number.isInteger(rate)&&<strong>Your current rate is {percent(rate)}%. </strong>}Only verified paid Chip subscriptions and renewals earn commission. There is no minimum card volume. The rate shown on each entry is the rate at payment.</p>
     {!rows.length?<p className="text-sm">No paid Chip commissions yet.</p>:<div className="max-h-96 space-y-3 overflow-y-auto">
       {rows.map(row=><article key={row.purchase_id} className="space-y-2 rounded-lg border p-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>{row.chip_name} · {row.renewal?'Renewal':'Subscription'}</strong>
+          <strong className="min-w-0 break-words">{row.chip_name} · {row.renewal?'Renewal':'Subscription'}</strong>
           <strong>{(Number(row.amount_cents)/100).toFixed(2)} USDC</strong>
         </div>
         <p>{new Date(row.created_at).toLocaleDateString()} · {percent(row.share_bps)}% of ${Number(row.price_usd)} · {row.payout_id?(row.status||'Review required').replaceAll('_',' '):'Awaiting review'}</p>

@@ -3,10 +3,10 @@
   "scanned_files": 698,
   "excluded_files": 57,
   "translated_components": 566,
-  "static_text_occurrences": 9547,
-  "static_attribute_occurrences": 685,
+  "static_text_occurrences": 9555,
+  "static_attribute_occurrences": 686,
   "existing_dictionary_keys": 954,
-  "unique_sources": 9062,
+  "unique_sources": 9072,
   "skipped": {
     "brand_only": 103,
     "code_or_input_content": 28,
@@ -1499,8 +1499,8 @@
     {
       "file": "src/components/payment/AmbassadorStripePanel.jsx",
       "components": 1,
-      "sources": 41,
-      "text_occurrences": 40,
+      "sources": 48,
+      "text_occurrences": 47,
       "attribute_occurrences": 1,
       "skipped": {
         "currency_or_token": 1,
@@ -1559,7 +1559,7 @@
     {
       "file": "src/components/payment/ChipCommissions.jsx",
       "components": 2,
-      "sources": 26,
+      "sources": 27,
       "text_occurrences": 27,
       "attribute_occurrences": 0,
       "skipped": {
@@ -4456,9 +4456,9 @@
     {
       "file": "src/pages/SuperAdmin.jsx",
       "components": 1,
-      "sources": 17,
-      "text_occurrences": 13,
-      "attribute_occurrences": 4,
+      "sources": 19,
+      "text_occurrences": 14,
+      "attribute_occurrences": 5,
       "skipped": {
         "empty_or_nonlinguistic": 2,
         "url_or_email": 2
