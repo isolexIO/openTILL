@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import JupiterQuote from '@/components/smpf/JupiterQuote';
 import MoonPayRamps from '@/components/payments/MoonPayRamps';
 import WalletSourceSwitch from '@/components/smpf/WalletSourceSwitch';
@@ -392,6 +393,7 @@ export default function SMPFWallet() {
             <div>
               <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
                 openTILL Wallet
+                <QuickGuide area="wallet" topic={activeTab} />
               </h1>
               <p className="text-xs text-white/60 font-mono">Structured Merchant Participation Framework</p>
             </div>

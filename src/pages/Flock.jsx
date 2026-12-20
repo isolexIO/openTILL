@@ -12,15 +12,56 @@ const steps = [
   [Wallet, 'Track your DUC', 'Check your home and temporary merchant counts, verified activity and eligible volume. Follow approved rewards through to payment in your verified wallet.']
 ];
 
-function RateExample() {
-  const [volume, setVolume] = useState(25000);
-  const [terms, setTerms] = useState(null);
+function useFlockSummary() {
+  const [summary, setSummary] = useState(undefined);
   useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/public/flock', { credentials:'omit', cache:'no-store', signal:controller.signal })
-      .then(r=>r.ok ? r.json() : null).then(data=>{ if (!controller.signal.aborted && data?.success) setTerms(data); }).catch(()=>{});
-    return ()=>controller.abort();
+    let controller;
+    let timer;
+    async function refresh() {
+      clearTimeout(timer);
+      controller?.abort();
+      controller = null;
+      if (document.hidden) return;
+      const request = new AbortController();
+      controller = request;
+      const timeout = setTimeout(() => request.abort(), 10000);
+      try {
+        const response = await fetch('/api/public/flock', { credentials:'omit', cache:'no-store', signal:request.signal });
+        const data = response.ok ? await response.json() : null;
+        if (controller === request) setSummary(data?.success ? data : null);
+      } catch {
+        if (controller === request) setSummary(null);
+      } finally {
+        clearTimeout(timeout);
+        if (controller === request) timer = setTimeout(refresh, 30000);
+      }
+    }
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      clearTimeout(timer);
+      controller?.abort();
+      controller = null;
+    };
   }, []);
+  return summary;
+}
+
+function NodeCount({ summary }) {
+  const { online_nodes: online, approved_nodes: total } = summary || {};
+  const known = Number.isSafeInteger(online) && Number.isSafeInteger(total) && online >= 0 && total >= online;
+  const dot = known && online > 0 ? 'bg-emerald-300' : 'bg-slate-400';
+  return <p role="status" aria-atomic="true" data-flock-count=""
+    className="inline-flex items-center gap-2 rounded-full border border-cyan-200/30 bg-slate-950/50 px-3 py-1.5 text-sm font-medium text-slate-100 tabular-nums">
+    <span aria-hidden="true" className={'h-2 w-2 rounded-full ' + dot} />
+    {known ? <span><strong className="text-cyan-200">{format(online)}</strong> {online === 1 ? 'node' : 'nodes'} online · <strong className="text-cyan-200">{format(total)}</strong> approved</span>
+      : summary === undefined ? 'Checking nodes…' : 'Node count unavailable'}
+  </p>;
+}
+
+function RateExample({ terms }) {
+  const [volume, setVolume] = useState(25000);
   const current = terms?.rewards_enabled && Number(terms.rate_duc)>0;
   const rate = current ? Number(terms.rate_duc) : 10;
   return <section id="rewards" className="grid gap-8 border-y border-slate-200 py-12 md:grid-cols-2 md:items-center md:gap-14 lg:py-20">
@@ -51,6 +92,7 @@ function RateExample() {
 
 export default function Flock() {
   const {user} = useAuth();
+  const summary = useFlockSummary();
   return <main className="bg-white text-slate-950">
     <section className="relative isolate overflow-hidden bg-[#031638] text-white">
       <img src="/flock-flight.webp" alt="The green DUC duck in sunglasses leads a flock over the city at sunset" width="1881" height="836"
@@ -58,7 +100,10 @@ export default function Flock() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,transparent_16%,#031638_35%)] md:bg-[linear-gradient(90deg,#031638_0%,rgba(3,22,56,.94)_21%,rgba(3,22,56,.78)_47%,rgba(3,22,56,0)_66%)] lg:bg-[linear-gradient(90deg,#031638_0%,rgba(3,22,56,.94)_21%,rgba(3,22,56,.73)_37%,rgba(3,22,56,0)_65%)]" />
       <div className="mx-auto max-w-7xl px-6 pb-12 max-md:-mt-4 md:flex md:min-h-[clamp(500px,44vw,710px)] md:items-center md:py-12 lg:px-10">
         <div className="md:w-[49%]">
-          <p className="mb-5 flex items-center gap-2 text-lg font-semibold tracking-wide text-cyan-200"><Bird aria-hidden="true" />openTILL Flock</p>
+          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="flex items-center gap-2 text-lg font-semibold tracking-wide text-cyan-200"><Bird aria-hidden="true" />openTILL Flock</p>
+            <NodeCount summary={summary} />
+          </div>
           <h1 className="text-[clamp(2.6rem,5.35vw,5.3rem)] font-black leading-[1.02] tracking-[-0.045em]">Birds of a<br/>feather ... <br/><span className="text-cyan-200">right!?</span></h1>
           <p className="mt-5 max-w-md text-lg leading-7 text-slate-100">Host a storefront node for openTILL merchants and earn DUC for verified service as their customers pay.</p>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -89,7 +134,7 @@ export default function Flock() {
           </div>
         </div>
       </section>
-      <RateExample/>
+      <RateExample terms={summary}/>
       <section id="join" className="grid gap-8 py-12 md:grid-cols-2 md:gap-16 lg:py-20">
         <div><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ready to host?</h2>
           <p className="mt-4 leading-7 text-slate-700">Email us your hosting region, the computer you’ll run and the address where you’d like your invitation. Use your existing openTILL email if you have an account. You can also start with a new address.</p>

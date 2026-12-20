@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { openTILL } from '@/api/openTILLClient';
 import { useAuth } from '@/lib/AuthContext';
@@ -318,7 +319,7 @@ function CustomerPortalSession({ platformUser, logout }) {
           <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10" onClick={() => setActiveTab('overview')}><ArrowLeft size={17} />Back to customer portal</button>
         </header>
         <main aria-label="Customer wallet" className="w-full px-4 py-6 sm:px-8">
-          <div className="mb-6"><h1 className="text-2xl font-bold sm:text-3xl">My wallet</h1><p className="mt-2 text-sm text-slate-300">Your digital assets, with room to manage them.</p></div>
+          <div className="mb-6"><h1 className="text-2xl font-bold sm:text-3xl">My wallet <QuickGuide topic="smpf_wallet" /></h1><p className="mt-2 text-sm text-slate-300">Your digital assets, with room to manage them.</p></div>
           <CustomerInlineWallet customerKey={customer.email || identifier} customerId={customer.id} sessionPin={sessionPinRef.current} boundAddress={customer.smpf_wallet_address || ''} />
         </main>
       </div>
@@ -330,7 +331,7 @@ function CustomerPortalSession({ platformUser, logout }) {
       <div className="customer-portal">
         <header className="customer-header"><div className="customer-header-inner">{brand}<nav aria-label="Customer navigation">{navItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={activeTab === id ? 'is-active' : ''} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}><Icon size={17} /><span>{label}</span></button>)}</nav><button type="button" className="customer-signout" onClick={handleSignOut}><LogOut size={17} /><span>Sign out</span></button></div></header>
         <main className="customer-dashboard">
-          <div className="customer-page-heading"><div><p className="customer-eyebrow">YOUR EVERYDAY, REWARDED</p><h1>{activeTab === 'overview' ? `Hey ${firstName}, welcome back.` : navItems.find(item => item.id === activeTab)?.label}</h1><p>{activeTab === 'overview' ? 'A little more rewarding, every time you shop.' : activeTab === 'merchants' ? 'Keep your favorite businesses close.' : activeTab === 'wallet' ? 'Your digital assets, all in one place.' : activeTab === 'advertising' ? 'Create a campaign and reach the openTILL community.' : 'Your latest purchases and rewards.'}</p></div><div className="customer-member"><span>{customer.name?.slice(0, 1)?.toUpperCase() || 'C'}</span><div><strong>{customer.name}</strong><small>Customer member</small></div></div></div>
+          <div className="customer-page-heading"><div><p className="customer-eyebrow">YOUR EVERYDAY, REWARDED</p><h1>{activeTab === 'overview' ? `Hey ${firstName}, welcome back.` : navItems.find(item => item.id === activeTab)?.label} <QuickGuide area="customer" topic={activeTab} /></h1><p>{activeTab === 'overview' ? 'A little more rewarding, every time you shop.' : activeTab === 'merchants' ? 'Keep your favorite businesses close.' : activeTab === 'wallet' ? 'Your digital assets, all in one place.' : activeTab === 'advertising' ? 'Create a campaign and reach the openTILL community.' : 'Your latest purchases and rewards.'}</p></div><div className="customer-member"><span>{customer.name?.slice(0, 1)?.toUpperCase() || 'C'}</span><div><strong>{customer.name}</strong><small>Customer member</small></div></div></div>
 
           {activeTab === 'overview' && <>
             {sessionPinRef.current && customer.email && <div className="customer-wallet-invite">
@@ -375,7 +376,7 @@ function CustomerPortalSession({ platformUser, logout }) {
             {step === 'welcome' ? <>
               <div className="customer-form-icon"><Wallet size={25} /></div>
               <p className="customer-eyebrow">CUSTOMER SIGN IN</p>
-              <h2>Get back to your rewards.</h2>
+              <h2>Get back to your rewards. <QuickGuide topic="customer" /></h2>
               <p className="customer-form-description">Sign in with your linked wallet. Just approve the sign-in message to open your account.</p>
               <button type="button" className="customer-button customer-button-lime customer-submit" onClick={() => setStep('wallet_login')}>Sign in with wallet <ArrowRight size={18} /></button>
               <button type="button" className="customer-button customer-submit customer-pin-option" onClick={() => setStep('lookup')}>Use email or phone and PIN <Lock size={17} /></button>

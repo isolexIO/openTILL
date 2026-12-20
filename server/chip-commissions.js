@@ -34,7 +34,11 @@ export function paidSubscription(q){
   return q?.status==='active'&&q.recurring===true&&q.billing_type==='RECURRING'&&!q.included&&
     ['MONTH','MONTHLY','YEAR','YEARLY'].includes(q.interval)&&q.pricing_currency==='USD'&&
     !q.is_demo&&!q.is_test&&!q.refunded&&!q.refunded_at&&!q.reversed_at&&!q.voided_at&&
-    !!q.payment?.recipient&&!!q.payment?.mint&&/^[1-9]\d*$/.test(String(q.net_units))&&
+    (q.payment_provider==='stripe_site'
+      ? q.site_attempt_id&&/^stripe:pi_[A-Za-z0-9]{8,72}$/.test(q.site_signature||'')&&q.site_signature!==q.signature
+      : q.payment_provider==='moonpay_site'
+      ? q.site_attempt_id&&/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(q.site_signature||'')&&q.site_signature!==q.signature
+      : !!q.payment?.recipient&&!!q.payment?.mint&&/^[1-9]\d*$/.test(String(q.net_units)))&&
     !!q.signature&&!!q.activated_at&&!!q.ends_at&&Number(q.usd_amount)>0;
 }
 

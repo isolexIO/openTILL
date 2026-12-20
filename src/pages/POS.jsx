@@ -579,6 +579,11 @@ export default function POSPage() {
     let lastKeyTime = Date.now();
 
     const handleKeyDown = (e) => {
+      // The scanner listens in capture phase, before a dialog can handle Enter.
+      if (e.target?.closest?.('dialog.quick-guide[open]')) {
+        barcodeBuffer = '';
+        return;
+      }
       const currentTime = Date.now();
       const timeDiff = currentTime - lastKeyTime;
       lastKeyTime = currentTime;
@@ -587,6 +592,8 @@ export default function POSPage() {
       if (timeDiff > (settings?.hardware?.barcodeScanner?.scanTimeout || 150)) {
         barcodeBuffer = '';
       }
+
+      if (!barcodeBuffer && (e.key === 'Enter' || e.key === ' ') && e.target?.closest?.('[data-quick-guide]')) return;
 
       // Only process if we're not in an input field
       const activeElement = document.activeElement;

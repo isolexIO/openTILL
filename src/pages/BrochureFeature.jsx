@@ -161,9 +161,9 @@ const PITCH = {
   },
   sec_deviceshop: {
     lead:
-      "Need hardware? The openTILL Device Shop curates the card readers, receipt printers, and POS hardware that work best with the platform — and lets you buy them directly.",
+      "Build your counter with a POS workstation, receipt printer, scanner and the accessories you need.",
     body:
-      "Browse a vetted device catalog, place orders with tracking, and follow hardware pairing guides that walk you through setup. Supported readers include Verifone, Clover, Pax, Ellipal, and Square, so you're never locked into a single hardware vendor.",
+      "Compare product details and connection requirements in Device Shop. Confirm compatibility with your operating system before ordering. Choose your card reader with your payment processor so it can be provisioned for your account.",
   },
   sec_delivery: {
     lead:

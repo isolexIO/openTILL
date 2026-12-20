@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import {signupReferral,clearReferral,referralHomeUrl,removeSignupReferral,isReferralSignupError} from '@/lib/referralEntry';
 import {walletEntryTarget} from '@/lib/canonicalAuth';
 import MainAuthRedirect from '@/components/auth/MainAuthRedirect';
@@ -85,7 +86,7 @@ function Form({ defaultRole }) {
         <SignupReferralBanner dealerId={form.dealer_id} referralCode={form.referral_code}/>
         <section aria-labelledby="signup-title" className="rounded-3xl border border-white/15 bg-[#101b31] p-5 shadow-xl shadow-black/15 sm:p-8">
           <p className="mb-3 text-xs font-bold uppercase tracking-[.18em] text-cyan-300">Make yourself at home</p>
-          <h1 id="signup-title" className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Create your {labels[form.role]} account</h1>
+          <h1 id="signup-title" className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Create your {labels[form.role]} account <QuickGuide topic="signup" /></h1>
           <p className="mt-4 text-sm leading-relaxed text-slate-300">Choose your role, review the terms, and connect your Solana wallet. Sign a fee-free message to create your account.</p>
 
           <form onSubmit={signup} className="mt-7 space-y-6">

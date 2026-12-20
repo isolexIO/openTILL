@@ -10,7 +10,7 @@ import { managePayments, processFlockPayments, withPayments } from './flock-payo
 import * as chain from './flock-chain.js';
 import {
   addOperatorNode, authenticateAgent, autoBalance, effectiveEntry, eligibleMerchant, enroll, issueCode, manageFlock,
-  merchantCard, operatorMembership, overview, proofFor, resourceOverview
+  merchantCard, operatorMembership, overview, proofFor, publicNodeCounts, resourceOverview
 } from './flock-store.js';
 
 import {Delivery,probeCapacity} from './flock-content.js';
@@ -22,9 +22,11 @@ export const agentRoutes = Router();
 const router = Router();
 export default router;
 
-router.get('/api/public/flock',throttle(90),route(async()=>{
+router.get('/api/public/flock',throttle(90),route(async req=>{
+  req.res.set('Cache-Control','no-store');
   const [[s]]=await pool.query('SELECT enabled,rate_duc FROM flock_policy WHERE id=1');
-  return {success:true,rewards_enabled:!!s.enabled,rate_duc:s.enabled?Number(s.rate_duc):0};
+  const counts = await publicNodeCounts(pool, relay).catch(() => ({approved_nodes:null, online_nodes:null}));
+  return {success:true,rewards_enabled:!!s.enabled,rate_duc:s.enabled?Number(s.rate_duc):0,...counts};
 }));
 
 // Credentials are never accepted in the URL. The agent only has a long-poll

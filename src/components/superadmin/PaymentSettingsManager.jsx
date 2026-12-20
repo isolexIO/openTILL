@@ -39,6 +39,9 @@ export default function PaymentSettingsManager(){
        {sections.map(p=><TabsTrigger key={p.id} value={p.id}>{p.name}</TabsTrigger>)}
      </TabsList>
      {sections.map(({id})=><TabsContent key={id} value={id} className="space-y-5 pt-3">
+       {['all','stripe','moonpay_commerce'].includes(id)&&<p className="rounded-xl border bg-slate-50 p-4 text-sm text-slate-800">
+         Looking for Isolex checkout? <a className="font-semibold text-blue-800 underline" href="/SuperAdmin?tab=platform-payments">Open Platform payments</a>
+       </p>}
        {id==='wallet'?<JupiterSwapControl/>:<CardGatewayManager gateway={id==='all'?null:id} onSelect={open}/>}
        {id==='all'&&<div className="rounded-xl border p-4 text-sm">Select a provider above to manage its connections, applications and reports. <a href="/SuperAdmin?tab=commissions" className="font-semibold underline">Set commissions &amp; referral bonuses →</a></div>}
        {id==='north'&&<><PaymentAvailabilitySettings/><NorthMerchantManager/></>}

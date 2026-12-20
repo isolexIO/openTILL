@@ -8,19 +8,17 @@ import {merchantEntryUrl} from '@/lib/merchantEntry';
 import SignupReferralBanner from '@/components/onboarding/SignupReferralBanner';
 import {customFeatureSlug} from '../../shared/feature-content.js';
 import HeroCommunity from '@/components/home/HeroCommunity';
-import NorthTerminalsSection from '@/components/home/NorthTerminalsSection';
+import CounterHardware from '@/components/home/NorthTerminalsSection';
 import SupportSubscriptionsSection from '@/components/home/SupportSubscriptionsSection';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import AdPlacement from '@/components/advertising/AdPlacement';
-import { Badge } from '@/components/ui/badge';
 import { createPageUrl } from '@/utils';
 import { openTILL } from '@/api/openTILLClient';
 import {
   CreditCard,
   Lock,
-  CheckCircle,
   ArrowRight,
   Star,
   DollarSign,
@@ -41,7 +39,7 @@ import {
 import { motion } from 'framer-motion';
 import OpenTILLPaymentsSection from '@/components/home/OpenTILLPaymentsSection';
 import ShopOverview from '@/components/home/ShopOverview';
-import DUCPresaleSection from '@/components/home/DUCPresaleSection';
+
 import { useLanguage } from '@/lib/i18n/useLanguage';
 
 const FEATURE_ICONS = {
@@ -61,6 +59,79 @@ const FEATURE_ACCENTS = {
   cyan: 'from-cyan-400 to-blue-600',
   amber: 'from-amber-400 to-orange-600'
 };
+
+const coreFeatures = [
+  ['inventory', 'Inventory', Package, 'blue'],
+  ['reports', 'Analytics', BarChart3, 'emerald'],
+  ['payment-options', 'MultiPay', CreditCard, 'indigo'],
+  ['kitchen-display', 'Kitchen', ChefHat, 'orange'],
+  ['customer-display', 'CustomerDisplay', Monitor, 'teal'],
+  ['invoices', 'Invoicing', FileText, 'purple'],
+  ['delivery', 'Delivery', Truck, 'green'],
+  ['solana-pay', 'SolanaPay', Wallet, 'purple'],
+  ['dual-pricing', 'DualPricing', DollarSign, 'green'],
+  ['ebt-snap', 'Ebt', CreditCard, 'blue'],
+  ['feature-chips', 'Nft', Cpu, 'pink'],
+  ['wallet-login', '2fa', Shield, 'indigo'],
+  ['modular-features', 'Chip', Cpu, 'cyan'],
+];
+
+function FeatureDirectory({settings, availability}) {
+  const {t} = useLanguage();
+  const features = settings?.features?.length
+    ? settings.features.map(feat => ({...feat, slug:customFeatureSlug(feat), Icon:FEATURE_ICONS[feat.icon] || Cpu}))
+    : coreFeatures.map(([slug, key, Icon, accent]) => ({
+        slug, Icon, accent, title:t('home.feat'+key+'Title'), description:t('home.feat'+key+'Desc')
+      }));
+  function grid(items) {
+    return (
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(({Icon, ...feat}, i) => {
+          const notice = paymentFeatureNotice(feat, availability);
+          return (
+            <a key={feat.slug + i} href={'/features/'+feat.slug}
+              className="group flex min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 text-start transition-colors hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-gray-900">
+              <span className={'grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-white '+(FEATURE_ACCENTS[feat.accent] || FEATURE_ACCENTS.blue)}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1 break-words">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-bold leading-6 text-slate-950 dark:text-white">{feat.title}</h3>
+                  <ArrowRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-slate-500 group-hover:text-blue-600 dark:text-slate-300"/>
+                </div>
+                {notice ? <p className="mt-1 text-sm font-semibold leading-5 text-amber-900 dark:text-amber-200">{notice}</p> :
+                  <p className="mt-1 text-sm leading-5 text-slate-600 dark:text-slate-300">{feat.description}</p>}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <section id="features" className="scroll-mt-40 bg-slate-50 px-5 py-10 dark:bg-slate-800 sm:py-14">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="text-balance text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+          {settings?.features_section?.headline || t('home.featuresHeadline')}
+        </h2>
+        <p className="mb-6 mt-2 max-w-3xl leading-7 text-slate-600 dark:text-slate-300">
+          {settings?.features_section?.subheadline || t('home.featuresSubheadline')}
+        </p>
+        {grid(features.slice(0,6))}
+        {features.length > 6 && (
+          <details className="group mt-4">
+            <summary className="mx-auto mb-4 w-fit cursor-pointer rounded-lg px-4 py-3 font-bold text-blue-800 hover:bg-blue-100 dark:text-cyan-200 dark:hover:bg-slate-700">
+              <span className="group-open:hidden">Show {features.length-6} more features</span>
+              <span className="hidden group-open:inline">Show fewer features</span>
+            </summary>
+            {grid(features.slice(6))}
+          </details>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function FeaturedChipsSection() {
   const { t } = useLanguage();
@@ -90,9 +161,9 @@ function FeaturedChipsSection() {
   if (chips.length === 0) return null;
 
   return (
-    <section className="py-20 bg-gradient-to-br from-cyan-50 to-blue-100 dark:from-gray-800 dark:to-gray-900">
+    <section className="py-10 sm:py-14 bg-gradient-to-br from-cyan-50 to-blue-100 dark:from-gray-800 dark:to-gray-900">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-12">
+        <div className="text-center mb-7">
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-full text-sm font-bold mb-4">
             <Cpu className="w-4 h-4" />
             {t('home.featuredChips')}
@@ -103,27 +174,27 @@ function FeaturedChipsSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           {chips.map(chip => (
-            <Card key={chip.id} className="hover:shadow-xl transition-all border-2 hover:border-cyan-400 bg-white dark:bg-gray-800">
-              <CardHeader>
-                <img 
+            <Card key={chip.id} className="flex min-w-0 flex-col justify-between border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-gray-800">
+              <CardHeader className="grid grid-cols-[4rem_1fr] items-center gap-x-4 space-y-0 p-5">
+                <img loading="lazy"
                   src={chip.image_url || '/duc-token.png'}
                   alt={chip.name}
-                  className="w-[90%] mx-auto aspect-square rounded-lg object-cover mb-4"
+                  className="row-span-2 h-16 w-16 rounded-lg object-contain"
                 />
-                <CardTitle className="text-gray-900 dark:text-white">{chip.name}</CardTitle>
+                <CardTitle className="break-words text-lg leading-snug text-gray-900 dark:text-white">{chip.name}</CardTitle>
                 <CardDescription>{chip.short_description}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <span className="text-sm text-gray-500">{t('home.price')}</span>
-                  <span className="font-bold text-cyan-600">
+                  <span className="font-bold text-cyan-800 dark:text-cyan-200">
                     <DUCPrice chip={chip} suffix={chip.billing_type==='RECURRING' ? '/'+String(chip.interval||'period').toLowerCase() : ''}/>
                   </span>
                 </div>
                 <Button asChild
-                  className="w-full bg-cyan-600 hover:bg-cyan-700"
+                  className="w-full bg-cyan-800 hover:bg-cyan-900"
                 >
                   <a href={createPageUrl(`ChipDetail?id=${encodeURIComponent(chip.id)}`)}>{t('home.viewDetails')}</a>
                 </Button>
@@ -135,7 +206,7 @@ function FeaturedChipsSection() {
         <div className="text-center">
           <Button asChild
             size="lg"
-            className="bg-cyan-600 hover:bg-cyan-700"
+            className="bg-cyan-800 hover:bg-cyan-900"
           >
             <a href={createPageUrl('Marketplace')}>
               {t('home.viewMarketplace')}
@@ -160,7 +231,7 @@ export default function HomePage() {
     if (loading) return;
     const hash = window.location.hash;
     if (!hash) return;
-    const el = document.querySelector(hash);
+    const el = document.getElementById(hash.slice(1));
     if (el) {
       const tmo = setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 100);
       return () => clearTimeout(tmo);
@@ -301,477 +372,34 @@ export default function HomePage() {
 
       <ShopOverview signupUrl={buildOnboardingUrl()} />
 
-      {/* openTILL Payments Section */}
+      <FeatureDirectory settings={settings} availability={availability} />
       <OpenTILLPaymentsSection />
-
-
-      {/* Featured Chips Section */}
+      <section id="pricing" aria-labelledby="price-heading" className="scroll-mt-40 bg-slate-950 px-5 py-10 text-white sm:py-14">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="price-heading" className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{t('home.pricingHeadline')}</h2>
+          <div className="mt-7 grid gap-6 rounded-2xl border border-white/15 bg-white/5 p-6 sm:p-8 md:grid-cols-2 md:gap-10">
+            <div>
+              <h3 className="text-xl font-bold text-lime-300">{t('home.coreSystem')} · $0/month</h3>
+              <p className="mt-3 max-w-lg leading-7 text-slate-200">Take orders, track inventory, reward regulars and close the day with 14 included tools.</p>
+              <a href={buildOnboardingUrl()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-lime-300 px-4 font-bold text-slate-950 hover:bg-lime-200">{t('home.getStartedFree')} <ArrowRight className="h-4 w-4" /></a>
+            </div>
+            <div className="border-t border-white/15 pt-6 md:border-s md:border-t-0 md:ps-9 md:pt-0">
+              <h3 className="text-xl font-bold text-cyan-200">Optional Chips</h3>
+              <p className="mt-3 max-w-lg leading-7 text-slate-200">Add individual tools as your shop grows. Check the Marketplace for free, one-time and subscription options.</p>
+              <a href={createPageUrl('Marketplace')} className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-cyan-200 hover:underline">{t('home.viewMarketplace')} <ArrowRight className="h-4 w-4" /></a>
+            </div>
+          </div>
+          <p className="mt-4 text-sm leading-6 text-slate-300">Hardware, payment processing and optional support plans can cost extra. Check the terms for your region and provider.</p>
+          <a className="inline-flex min-h-11 items-center gap-2 font-semibold text-cyan-200 hover:underline" href="/DUCDispenser">Explore the $DUC Dispenser <ArrowRight aria-hidden="true" className="h-4 w-4"/></a>
+        </div>
+      </section>
       <FeaturedChipsSection />
-
-      {/* Features Section */}
-      <section id="features" className="py-24 bg-gray-50 dark:bg-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4 text-gray-900 dark:text-white">
-              {settings?.features_section?.headline || t('home.featuresHeadline')}
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              {settings?.features_section?.subheadline || t('home.featuresSubheadline')}
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {settings?.features?.length > 0 ? (
-              settings.features.map((feat, i) => {
-                const Icon = FEATURE_ICONS[feat.icon] || Cpu;
-                const accent = FEATURE_ACCENTS[feat.accent] || FEATURE_ACCENTS.blue;
-                return (
-                  <motion.a href={"/features/"+customFeatureSlug(feat)}
-                    key={i}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: (i % 3) * 0.1 }}
-                    className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-                  >
-                    <div className={`w-12 h-12 bg-gradient-to-br ${accent} rounded-lg flex items-center justify-center mb-4`}>
-                      <Icon className="w-6 h-6 text-white" />
-                    </div>
-                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                      {feat.title}
-                    </h3>
-                    <p className="text-gray-600 dark:text-gray-300">
-                      {feat.description}
-                      {paymentFeatureNotice({...feat,slug:customFeatureSlug(feat)},availability)&&<strong className="mt-3 block text-sm text-amber-800 dark:text-amber-200">{paymentFeatureNotice({...feat,slug:customFeatureSlug(feat)},availability)}</strong>}
-                    </p>
-                  <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-                );
-              })
-            ) : (
-              <>
-            {/* Dual Pricing Feature */}
-            <motion.a href="/features/dual-pricing"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center mb-4">
-                <DollarSign className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featDualPricingTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featDualPricingDesc')}{!availability.cardsAvailable&&<strong className="mt-3 block text-sm text-amber-800 dark:text-amber-200">North credit / debit payments — Coming soon</strong>}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Solana Pay Feature */}
-            <motion.a href="/features/solana-pay"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="bg-gradient-to-br from-purple-50 to-green-50 dark:from-purple-900/20 dark:to-green-900/20 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border-2 border-purple-200 dark:border-purple-700"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <img
-                  src="https://solana.com/src/img/branding/solanaLogoMark.svg"
-                  alt="Solana Pay"
-                  className="w-12 h-12"
-                />
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                    {t('home.featSolanaPayTitle')}
-                  </h3>
-                  <p className="text-xs text-purple-600 dark:text-purple-400">
-                    {t('home.featSolanaPayPoweredBy')}
-                  </p>
-                </div>
-              </div>
-              <p className="text-gray-700 dark:text-gray-200">
-                {t('home.featSolanaPayDesc')}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="text-xs px-2 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full font-medium">
-                  {t('home.tagInstant')}
-                </span>
-                <span className="text-xs px-2 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 rounded-full font-medium">
-                  {t('home.tagNearZeroFees')}
-                </span>
-              </div>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* EBT/SNAP Feature */}
-            <motion.a href="/features/ebt-snap"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center mb-4">
-                <CreditCard className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featEbtTitle')}{!availability.ebtAvailable&&<span className="mt-2 block text-sm text-amber-800 dark:text-amber-200">Coming soon</span>}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {availability.ebtAvailable?t('home.featEbtDesc'):'EBT / SNAP payment processing is coming soon. Start with Solana Pay and configure your eligible inventory in advance.'}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Multi-Payment Feature */}
-            <motion.a href="/features/payment-options"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.3 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-lg flex items-center justify-center mb-4">
-                <Wallet className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featMultiPayTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {availability.cardsAvailable&&availability.ebtAvailable?t('home.featMultiPayDesc'):'Start with Solana Pay and merchant-enabled cash. Add optional PayPal checkout with an active PayPal Chip and your own verified Live PayPal configuration.'}<strong className="mt-3 block text-sm text-amber-800 dark:text-amber-200">{paymentFeatureNotice({slug:'payment-options'},availability)}</strong>
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Inventory Feature */}
-            <motion.a href="/features/inventory"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.4 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-lg flex items-center justify-center mb-4">
-                <Package className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featInventoryTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featInventoryDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Reports Feature */}
-            <motion.a href="/features/reports"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.5 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-lg flex items-center justify-center mb-4">
-                <BarChart3 className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featAnalyticsTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featAnalyticsDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* NFT-Gated Features */}
-            <motion.a href="/features/feature-chips"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.6 }}
-              className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border-2 border-blue-200 dark:border-blue-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center mb-4">
-                <Cpu className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featNftTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featNftDesc')}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="text-xs px-2 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-full font-medium">
-                  {t('home.tagMotherboard')}
-                </span>
-                <span className="text-xs px-2 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full font-medium">
-                  {t('home.tagNftVerified')}
-                </span>
-              </div>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Wallet Authentication */}
-            <motion.a href="/features/wallet-login"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.7 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-pink-400 to-pink-600 rounded-lg flex items-center justify-center mb-4">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.feat2faTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.feat2faDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Modular Feature System */}
-            <motion.a href="/features/modular-features"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.8 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-600 rounded-lg flex items-center justify-center mb-4">
-                <Package className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featChipTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featChipDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Kitchen Display */}
-            <motion.a href="/features/kitchen-display"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.9 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-600 rounded-lg flex items-center justify-center mb-4">
-                <ChefHat className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featKitchenTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featKitchenDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Customer Display */}
-            <motion.a href="/features/customer-display"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 1.0 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-lg flex items-center justify-center mb-4">
-                <Monitor className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featCustomerDisplayTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featCustomerDisplayDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Invoicing & Paylinks */}
-            <motion.a href="/features/invoices"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 1.1 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-lg flex items-center justify-center mb-4">
-                <FileText className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featInvoicingTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featInvoicingDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-            {/* Delivery Management */}
-            <motion.a href="/features/delivery"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 1.2 }}
-              className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-green-600 rounded-lg flex items-center justify-center mb-4">
-                <Truck className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {t('home.featDeliveryTitle')}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                {t('home.featDeliveryDesc')}
-              </p>
-            <span className="mt-5 inline-flex font-semibold text-indigo-700 dark:text-indigo-300">Learn more →</span></motion.a>
-
-
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Section */}
-      <section id="pricing" className="py-24 px-6 bg-white dark:bg-gray-900">
-        <div className="container mx-auto max-w-6xl">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
-              {t('home.pricingHeadline')}
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300">
-              {t('home.pricingSubheadline')}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {/* Free Core System */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              viewport={{ once: true }}
-            >
-              <Card className="h-full border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
-                <CardContent className="p-8">
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-                    {t('home.coreSystem')}
-                  </h3>
-                  <div className="mb-6">
-                    <span className="text-5xl font-bold text-green-600">
-                      {t('home.free')}
-                    </span>
-                    <span className="text-gray-600 dark:text-gray-400"> {t('home.forever')}</span>
-                  </div>
-                  <Button
-                    className="w-full mb-6 bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100"
-                    size="lg"
-                    onClick={() => window.location.href = buildOnboardingUrl()}
-                  >
-                    {t('home.getStartedFree')}
-                  </Button>
-                  <ul className="space-y-3">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.coreFullPos')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.coreInventory')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.coreCustomers')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.coreReports')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.coreMultiPay')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.coreEmailSupport')}</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            {/* Premium Features via Chips */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              viewport={{ once: true }}
-            >
-              <Card className="h-full border-4 border-purple-500 shadow-2xl bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20">
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <Badge className="bg-gradient-to-r from-purple-600 to-green-500 text-white px-4 py-1 text-sm font-semibold">
-                    <Cpu className="w-3 h-3 mr-1" />
-                    {t('home.modular')}
-                  </Badge>
-                </div>
-                <CardContent className="p-8">
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-                    {t('home.premiumFeatures')}
-                  </h3>
-                  <div className="mb-6">
-                    <span className="text-3xl font-bold text-purple-600">
-                      {t('home.chipBased')}
-                    </span>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                      {t('home.payOnlyNeeded')}
-                    </p>
-                  </div>
-                  <Button
-                    className="w-full mb-6 bg-gradient-to-r from-purple-600 to-green-500 hover:from-purple-700 hover:to-green-600 text-white"
-                    size="lg"
-                    onClick={() => window.location.href = buildOnboardingUrl()}
-                  >
-                    {t('home.exploreFeatures')}
-                  </Button>
-                  <ul className="space-y-3">
-                    <li className="flex items-start gap-2">
-                      <Cpu className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.premiumAnalytics')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Cpu className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.premiumAi')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Cpu className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.premiumWebsite')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Cpu className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.premiumIntegrations')}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Cpu className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-700 dark:text-gray-300">{t('home.premiumNft')}</span>
-                    </li>
-                    <li className="text-sm text-purple-600 dark:text-purple-400 mt-4">
-                      {t('home.oneTimeRecurring')}
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </div>
-
-          <div className="mt-12 text-center">
-            <p className="text-gray-600 dark:text-gray-400">
-              {t('home.allMerchantsStart')}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <NorthTerminalsSection/>
+      <CounterHardware />
       <SupportSubscriptionsSection />
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><AdPlacement placement="home"/></div>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+      <section className="py-12 bg-gradient-to-r from-blue-800 to-indigo-900 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -779,10 +407,10 @@ export default function HomePage() {
             transition={{ duration: 0.8 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-4xl font-bold mb-6">
+            <h2 className="text-3xl font-bold mb-3">
               {settings?.cta_section?.headline || t('home.ctaHeadline')}
             </h2>
-            <p className="text-xl mb-8 text-blue-100">
+            <p className="text-lg mb-5 text-blue-100">
               {settings?.cta_section?.subheadline || t('home.ctaSubheadline')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -800,11 +428,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Price Ticker */}
-
-
-      {/* $DUC dispenser */}
-      <DUCPresaleSection />
     </div>
   );
 }

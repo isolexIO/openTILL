@@ -1,3 +1,4 @@
+import ProcessorReaders from '@/components/payment/ProcessorReaders';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -223,7 +224,7 @@ export default function DevicesTab({ hardware: devices, onUpdateHardware: onUpda
 
   return (
     <div className="space-y-5">
-      {stripeSetupAvailable&&<Card className="border-violet-200 dark:border-violet-800"><CardHeader><CardTitle>openTILL PAY card readers</CardTitle><CardDescription>Connect your Stripe account, register a supported internet reader and check its online status. Saved hardware inventory below does not connect payment devices.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-3"><Button asChild><a href="/Settings?tab=stripe#opentill-pay-readers">Connect account &amp; reader</a></Button><Button variant="outline" asChild><a href="/DeviceShop?category=card_readers&msp=stripe">Shop compatible readers</a></Button></CardContent></Card>}
+      {stripeSetupAvailable&&<Card className="border-violet-200 dark:border-violet-800"><CardHeader><CardTitle>openTILL PAY card readers</CardTitle><CardDescription>Connect your Stripe account, register a supported internet reader and check its online status. Saved hardware inventory below does not connect payment devices.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-3"><Button asChild><a href="/Settings?tab=stripe#opentill-pay-readers">Connect account &amp; reader</a></Button><ProcessorReaders processor="stripe" /></CardContent></Card>}
       {/* Quick Setup Guide */}
       <Card className="border-blue-200 bg-blue-50/50">
         <CardHeader className="pb-3">

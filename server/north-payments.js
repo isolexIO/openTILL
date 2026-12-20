@@ -12,7 +12,7 @@ import {cents,seal,unseal,verifiedReceipt} from './north-core.js';
 const host='https://checkout.north.com';
 // Credentials are deliberately outside entity_records and all generic entity APIs.
 export async function requireNorthConfig(scope,confirming=false) {
- if(scope==='platform')throw fail(409,'Platform subscriptions are payable only in DUC','DUC_SUBSCRIPTION_REQUIRED');
+ if(scope==='platform')throw fail(409,'Open the support invoice to choose a platform payment method.','DUC_SUBSCRIPTION_REQUIRED');
  if(!confirming){await requirePaymentAvailable('card');await requireCardGateway('north');}
  const c=await loadNorthConfig(scope);
  if(!c?.privateKey||!c.checkoutId||!c.profileId||c.currency!=='USD'||c.environment!=='production'||(!confirming&&!northConfigurationReady(c)))throw fail(503,'North live card payments are awaiting merchant configuration and production certification','NORTH_NOT_CONFIGURED');
@@ -20,7 +20,7 @@ export async function requireNorthConfig(scope,confirming=false) {
  return c;
 }
 export async function northReadiness(scope){
- if(scope==='platform')return {provider:'duc',configured:false,hosted_checkout:false,can_accept_payments:false,terminal_ready:false,reason:'Platform subscriptions are payable only in DUC'};
+ if(scope==='platform')return {provider:'duc',configured:false,hosted_checkout:false,can_accept_payments:false,terminal_ready:false,reason:'Open the support invoice to choose a platform payment method.'};
  try{
   const c=await loadNorthConfig(scope),availability=await getPaymentAvailability(),gatewayEnabled=(await getCardGateways()).gateways.find(g=>g.id==='north')?.enabled===true;
   const merchant=await get(northStore,'Merchant',scope),attribution=northAttributionStatus(merchant,c),configured=!!(c?.privateKey&&c.checkoutId&&c.profileId),configurationReady=merchantCurrency(merchant)==='USD'&&northConfigurationReady(c)&&merchant?.status==='active'&&merchant.is_demo!==true&&attribution.verified,ready=configurationReady&&availability.card==='available'&&gatewayEnabled;
@@ -37,7 +37,7 @@ export async function callNorthApi(c,path,{method='GET',body,token,secondary=fal
  try {const r=await fetch(host+path,{method,headers:{Authorization:'Bearer '+c.privateKey,'Content-Type':'application/json','User-Agent':'openTILL Embedded Checkout',...(token?{SessionToken:token,checkoutId:c.checkoutId}:{}),...(secondary?{CheckoutId:c.checkoutId,ProfileId:c.profileId}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(Math.min(120000,Math.max(1000,timeoutMs))),redirect:'error'});if(!r.ok)throw new Error('provider');return await r.json();}catch{throw fail(503,'North did not return a verified response. Do not retry a payment until its status is checked.','NORTH_RESPONSE_UNCERTAIN');}
 }
 export async function createNorthSession({kind,id,merchantId,amount,platform=false}) {
- if(platform||merchantId==='platform')throw fail(409,'Platform subscriptions are payable only in DUC','DUC_SUBSCRIPTION_REQUIRED');
+ if(platform||merchantId==='platform')throw fail(409,'Open the support invoice to choose a platform payment method.','DUC_SUBSCRIPTION_REQUIRED');
  const scope=merchantId,c=await requireNorthConfig(scope),total=cents(amount),target=kind+':'+id;
  if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32)throw fail(503,'North session encryption is unavailable');
  await assertNoPendingSolanaPayment({kind,id,merchantId,amount});
@@ -63,7 +63,7 @@ export async function createNorthSession({kind,id,merchantId,amount,platform=fal
 }
 function response(a,resumeOnly=false){return {success:true,provider:'north',session_id:a.id,north_session:{id:a.id,token:unseal(a.token_cipher,process.env.JWT_SECRET),amount:a.amount_cents/100,expires_at:Number(a.expires_at),resume_only:resumeOnly}};}
 export async function confirmNorthSession({kind,id,merchantId,amount,attemptId,platform=false}){
- if(platform||merchantId==='platform')throw fail(409,'Platform subscriptions are payable only in DUC','DUC_SUBSCRIPTION_REQUIRED');
+ if(platform||merchantId==='platform')throw fail(409,'Open the support invoice to choose a platform payment method.','DUC_SUBSCRIPTION_REQUIRED');
  const [[a]]=await northStore.query('SELECT * FROM north_payment_attempts WHERE id=? AND target_key=?',[attemptId,kind+':'+id]);
  if(!a||a.merchant_id!==merchantId||a.config_scope!==(platform?'platform':merchantId)||a.amount_cents!==cents(amount))throw fail(403,'North payment does not belong to this account and amount');
  if(!['open','declined','uncertain','approved'].includes(a.state))throw fail(409,'This North payment has an adjustment or unresolved operation and cannot be confirmed again','NORTH_ADJUSTMENT_PENDING');

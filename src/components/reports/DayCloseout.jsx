@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowLeft, Banknote, Check, ClipboardCheck, Printer, RefreshCw} from 'lucide-react';
@@ -149,7 +150,7 @@ export default function DayCloseout({merchantId,preview=false,onBack}) {
         <ArrowLeft size={17}/> System Menu
       </button>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight"><ClipboardCheck className="text-teal-600"/>End of day</h1>
+        <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight"><ClipboardCheck className="text-teal-600"/>End of day <QuickGuide topic="day_closeout" /></h1>
           {data&&<p className="mt-1 break-words text-sm text-slate-600 dark:text-slate-300">{data.merchant} · All POS stations and locations</p>}
         </div>
         {data&&<div className="flex max-w-full items-end gap-2">

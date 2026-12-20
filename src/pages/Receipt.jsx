@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { openTILL } from '@/api/openTILLClient';
@@ -55,7 +56,7 @@ export default function Receipt() {
     <div className="min-h-screen bg-gray-100">
       <div className="max-w-md mx-auto bg-white min-h-screen shadow-lg relative">
         <div className="print:hidden sticky top-0 bg-white/90 backdrop-blur border-b px-4 py-3 flex items-center justify-between z-10">
-          <h1 className="font-bold text-base text-gray-900">Digital Receipt</h1>
+          <h1 className="font-bold text-base text-gray-900">Digital Receipt</h1> <QuickGuide topic="receipt" />
           <Button size="sm" variant="outline" onClick={() => window.print()}>
             <Printer className="w-4 h-4 mr-1" /> Print
           </Button>

@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
-import LeadDetailDialog from './LeadDetailDialog';
+import LeadDetailDialog,{DailyBusinessContact} from './LeadDetailDialog';
 import LeadImportDialog from './LeadImportDialog';
 import LeadBulkActionBar from './LeadBulkActionBar';
 import LeadListsPanel from './LeadListsPanel';
@@ -34,7 +34,7 @@ const STATUS_CONFIG = {
 
 const SOURCE_LABELS = {
   mining: 'Mining',
-  pos_intent: 'Daily POS prospect',
+  pos_intent: 'Daily POS lead',
   referral: 'Referral',
   website: 'Website',
   social_media: 'Social Media',
@@ -68,6 +68,7 @@ const EMPTY_LEAD = {
 };
 
 export default function LeadManagement({ dealerId, active = true }) {
+  const [incomplete,setIncomplete]=useState([]);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -125,19 +126,23 @@ export default function LeadManagement({ dealerId, active = true }) {
       });
       if (res.data?.success) {
         setLeads(res.data.leads || []);
+        setIncomplete(res.data.incomplete||[]);
       } else {
-        setLeads([]);
+        setLeads([]);setIncomplete([]);
       }
     } catch (error) {
       console.error('Error loading leads:', error);
-      setLeads([]);
+      setLeads([]);setIncomplete([]);
     } finally {
       setLoading(false);
     }
   };
 
   const handleSave = async () => {
-    if (!formData.business_name) {
+    if(editingLead?.needs_contact&&!formData.email?.trim()&&!formData.phone?.trim()){
+      alert('Enter a public business email or phone first.');return;
+    }
+    if (!formData.business_name.trim()) {
       alert('Please enter a business name');
       return;
     }
@@ -462,7 +467,10 @@ export default function LeadManagement({ dealerId, active = true }) {
   };
 
   const filteredLeads = leads.filter((lead) => {
+    const digits=searchTerm.replace(/\D/g,'');
     const matchesSearch =
+      (digits.length>2&&String(lead.phone||'').replace(/\D/g,'').includes(digits)) ||
+      String(lead.website||'').toLowerCase().includes(searchTerm.toLowerCase()) ||
       !searchTerm ||
       lead.business_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       lead.contact_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -513,6 +521,14 @@ export default function LeadManagement({ dealerId, active = true }) {
       {activeTab === 'earnings' && <StaffEarningsPanel dealerId={dealerId} token={token} />}
 
       <div style={{ display: activeTab === 'leads' ? 'block' : 'none' }} className="space-y-6">
+      {incomplete.length>0&&<details className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+        <summary className="cursor-pointer font-semibold">Earlier records without contacts ({incomplete.length})</summary>
+        <p className="my-2">These earlier requests are outside the active list. Add a confirmed business name and a public email or phone to restore a record.</p>
+        {incomplete.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
+          <span>{row.intent_date} · {row.tags?.[0]||'POS inquiry'} · {STATUS_CONFIG[row.status]?.label||row.status}</span>
+          <button type="button" className="min-h-10 font-semibold text-teal-900 underline" onClick={()=>handleEdit(row)}>Add business details</button>
+        </div>)}
+      </details>}
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <Card><CardContent className="p-4">
@@ -574,7 +590,7 @@ export default function LeadManagement({ dealerId, active = true }) {
         <div className="flex gap-2 flex-1">
           <div className="flex-1 max-w-md relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input placeholder="Search leads..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+            <Input placeholder="Search by name, email, phone or website" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
@@ -777,9 +793,9 @@ export default function LeadManagement({ dealerId, active = true }) {
                     </button>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <h3 className="font-semibold text-gray-900 truncate">{lead.business_name}</h3>
+                        <h3 className="font-semibold text-gray-900 break-words">{lead.business_name}</h3>
                         <Badge className={statusCfg.color}>{statusCfg.label}</Badge>
-                        <Badge variant="outline" className="text-xs">{BUSINESS_LABELS[lead.business_type] || lead.business_type}</Badge>
+                        {lead.business_type&&<Badge variant="outline" className="text-xs">{BUSINESS_LABELS[lead.business_type] || lead.business_type}</Badge>}
                         {upcomingAppts.length > 0 && (
                           <Badge variant="outline" className="text-xs text-blue-600 border-blue-300">
                             <Calendar className="w-2 h-2 mr-1" />{upcomingAppts.length} appt
@@ -797,10 +813,11 @@ export default function LeadManagement({ dealerId, active = true }) {
                           </Badge>
                         )}
                       </div>
+                      <DailyBusinessContact lead={lead}/>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
                         {lead.contact_name && <span className="flex items-center gap-1"><UserPlus className="w-3 h-3" />{lead.contact_name}</span>}
-                        {lead.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</span>}
-                        {lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>}
+                        {!lead.contact_checked_at && lead.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</span>}
+                        {!lead.contact_checked_at && lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>}
                         {lead.estimated_value > 0 && <span className="flex items-center gap-1"><TrendingUp className="w-3 h-3" />${lead.estimated_value.toLocaleString()}/mo</span>}
                       </div>
                       {lead.tags?.length > 0 && (
@@ -821,8 +838,7 @@ export default function LeadManagement({ dealerId, active = true }) {
                           })}
                         </div>
                       )}
-                      {lead.source==='pos_intent' && /^https:\/\/community\.shopify\.com\/t\/\d+\/1$/.test(lead.intent_url) && <a href={lead.intent_url} target="_blank" rel="noopener noreferrer" className="block mt-2 text-sm underline">Read the original POS discussion</a>}
-                      {lead.notes && <p className="text-sm text-gray-600 mt-2 line-clamp-2">{lead.notes}</p>}
+                      {lead.notes && lead.notes!==lead.intent_summary+" · "+lead.intent_date && <p className="text-sm text-gray-600 mt-2 line-clamp-2">{lead.notes}</p>}
                       {recentActivities.length > 0 && (
                         <div className="mt-2 space-y-0.5">
                           {recentActivities.map((a, i) => (

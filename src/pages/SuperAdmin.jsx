@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import {ChipCommissionRates} from '@/components/payment/ChipCommissions';
 import NorthCompensationPanel from '@/components/payment/NorthCompensationPanel';
 import SubAmbassadorNetworkSettings from '@/components/rootadmin/SubAmbassadorNetworkSettings';
@@ -47,9 +48,13 @@ import BlogManager from '../components/superadmin/BlogManager';
 import ChipManagement from '../components/superadmin/ChipManagement';
 import ChipsAdminWorkspace from '../components/admin/ChipsAdminWorkspace';
 import ChipManager from '../components/superadmin/ChipManager';
+import SiteCardSettings from '../components/superadmin/SiteCardSettings';
+import SiteCommerceProfile from '../components/superadmin/SiteCommerceProfile';
+import SiteInvoices from '../components/superadmin/SiteInvoices';
 import SubscriptionManagement from '../components/superadmin/SubscriptionManagement';
 import DeviceShopManagement from '../components/superadmin/DeviceShopManagement';
 import SystemLogs from '../components/superadmin/SystemLogs';
+import PublicFiles from '../components/superadmin/PublicFiles';
 import SecurityMonitor from '../components/superadmin/SecurityMonitor';
 import GlobalReports from '../components/superadmin/GlobalReports';
 import SubscriptionPlansManager from '../components/superadmin/SubscriptionPlansManager';
@@ -84,6 +89,7 @@ export default function SuperAdminPage() {
   const navigateTab = (tab) => {
     const next=superAdminTab(tab);
     setActiveTab(next);setSidebarOpen(false);
+    if (window.matchMedia('(max-width: 1023px)').matches) window.scrollTo({top:0,behavior:'instant'});
     const url=new URL(window.location.href);url.searchParams.set('tab',next);url.searchParams.delete('section');
     window.history.replaceState(window.history.state,'',url);
   };
@@ -255,6 +261,8 @@ export default function SuperAdminPage() {
       items: [
         { key: 'north-payments', icon: CreditCard, label: 'Payment gateways' },
         { key: 'commissions', icon: Wallet, label: 'Commissions & referrals' },
+        { key: 'platform-payments', icon: Wallet, label: 'Platform payments' },
+        { key: 'site-invoices', icon: CreditCard, label: 'One-time invoices' },
         { key: 'subscriptions', icon: CreditCard, label: t('superAdmin.subscriptions') },
         { key: 'payouts', icon: Wallet, label: t('superAdmin.payoutsNav') },
         { key: 'vault', icon: Vault, label: t('superAdmin.vault') },
@@ -293,6 +301,7 @@ export default function SuperAdminPage() {
       items: [
         { key: 'settings', icon: Settings, label: 'Settings & access' },
         ...(canManageFlock(user) ? [{ key: 'flock', icon: Bird, label: 'Flock network' }] : []),
+        ...(canManageFlock(user) ? [{ key: 'public-files', icon: FileText, label: 'IPFS files' }] : []),
         { key: 'signup-terms', icon: FileText, label: 'Signup Terms' },
         { key: 'compliance', icon: ShieldAlert, label: t('superAdmin.compliance') },
         { key: 'support', icon: LifeBuoy, label: t('superAdmin.support') },
@@ -305,7 +314,7 @@ export default function SuperAdminPage() {
     'signup-bonuses': '$DUC signup bonuses',
     customers: 'All customers',
     dashboard: 'Dashboard', merchants: t('superAdmin.tabMerchants'), dealers: t('superAdmin.tabDealers'),
-    subscriptions: t('superAdmin.tabSubscriptions'), devices: t('superAdmin.tabDevices'), amazon: t('superAdmin.tabAmazon'),
+    'platform-payments': 'Platform payments', 'site-invoices': 'One-time invoices', subscriptions: t('superAdmin.tabSubscriptions'), devices: t('superAdmin.tabDevices'), amazon: t('superAdmin.tabAmazon'),
     payouts: t('superAdmin.tabPayouts'), vault: t('superAdmin.tabVault'), chips: t('superAdmin.tabChips'), builders: t('superAdmin.tabBuilders'), users: t('superAdmin.tabUsers'), logs: t('superAdmin.tabLogs'),
     reports: t('superAdmin.tabReports'), ads: t('superAdmin.tabAds'), notifications: t('superAdmin.tabNotifications'), settings: t('superAdmin.tabSettings'),
     support: t('superAdmin.tabSupport'), feedback: t('superAdmin.tabFeedback'), brochure: t('superAdmin.tabBrochure'),
@@ -314,6 +323,7 @@ export default function SuperAdminPage() {
     blog: 'News & Insights',
     'signup-terms': 'Signup Terms and Conditions',
     security: 'Security Monitor',
+    'public-files': 'IPFS files',
     flock: 'Flock network',
   };
 
@@ -329,21 +339,21 @@ export default function SuperAdminPage() {
 
       {/* Sidebar */}
       <div style={{'--admin-header':headerBottom+'px'}} className={`
-        fixed top-[var(--admin-header)] h-[calc(100dvh-var(--admin-header))] z-30 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 overflow-y-auto transition-transform duration-300
+        fixed top-[var(--admin-header)] h-[calc(100dvh-var(--admin-header))] overscroll-contain z-30 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 overflow-y-auto transition-transform duration-300
         w-64
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         lg:translate-x-0 lg:sticky lg:self-start lg:flex-shrink-0
       `}>
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="sticky top-0 z-10 border-b border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 lg:static">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3 [&_p]:break-all">
               <Shield className="w-8 h-8 text-red-600" />
               <div>
                 <h1 className="text-lg font-bold text-gray-900 dark:text-white">{t('superAdmin.title')}</h1>
                 {user && <p className="text-xs text-gray-500 dark:text-gray-400">{user.email}</p>}
               </div>
             </div>
-            <button aria-label="Close admin navigation" className="lg:hidden p-1 rounded text-gray-500 hover:bg-gray-100" onClick={() => setSidebarOpen(false)}>
+            <button aria-label="Close admin navigation" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-gray-500 hover:bg-gray-100 lg:hidden" onClick={() => setSidebarOpen(false)}>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
@@ -401,17 +411,17 @@ export default function SuperAdminPage() {
 
       {/* Main Content */}
       <div className="flex-1 lg:ml-0 min-w-0">
-        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 relative z-10 shadow-sm">
-          <div className="px-4 py-3 flex items-center gap-3">
+        <div data-admin-section-header style={{top: headerBottom}} className="sticky z-20 border-b border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:static lg:z-auto">
+          <div className="flex items-center gap-2 px-2 py-1 lg:gap-3 lg:px-4 lg:py-3">
             <button
               aria-label="Open admin navigation"
               aria-expanded={sidebarOpen}
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-md text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 lg:hidden"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">{tabLabels[activeTab]}</h2>
+            <h2 className="min-w-0 flex-1 break-words text-base font-bold leading-tight text-gray-900 dark:text-white lg:flex-none lg:text-xl">{tabLabels[activeTab]}</h2> <QuickGuide area="admin" topic={activeTab} />
           </div>
         </div>
 
@@ -455,6 +465,21 @@ export default function SuperAdminPage() {
             <DealerManagement />
           )}
 
+          {activeTab === 'platform-payments' && (
+            <div className="mx-auto max-w-4xl space-y-5">
+              <section className="rounded-xl bg-slate-900 p-5 text-white">
+                <h3 className="text-xl font-bold">Isolex Corporation · openTILL SMPF</h3>
+                <p className="mt-2 text-sm text-slate-200">Manage checkout for support subscriptions, one-time invoices, Chips and advertising. Each provider has its own controls. Merchant processing is managed in Payment gateways.</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {[['subscriptions','Subscriptions'],['site-invoices','One-time invoices'],['north-payments','Merchant gateways']].map(([key,title])=>
+                    <button type="button" key={key} onClick={()=>navigateTab(key)} className="rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-blue-100">{title}</button>)}
+                </div>
+              </section>
+              <SiteCardSettings/>
+              <SiteCommerceProfile/>
+            </div>
+          )}
+          {activeTab === 'site-invoices' && <SiteInvoices />}
           {activeTab === 'subscriptions' && (
             <Tabs defaultValue="accounts"><TabsList><TabsTrigger value="accounts">Subscriptions</TabsTrigger><TabsTrigger value="plans">Plans &amp; pricing</TabsTrigger></TabsList><TabsContent value="accounts"><SubscriptionManagement /></TabsContent><TabsContent value="plans"><SubscriptionPlansManager /></TabsContent></Tabs>
           )}
@@ -494,6 +519,7 @@ export default function SuperAdminPage() {
             <UserManagement />
           )}
 
+          {activeTab === 'public-files' && canManageFlock(user) && <PublicFiles />}
           {activeTab === 'security' && <SecurityMonitor user={user} />}
 
           {activeTab === 'flock' && (canManageFlock(user)
@@ -539,6 +565,8 @@ export default function SuperAdminPage() {
                   ['commissions','Commissions & referrals','Card & Chip rates, bonuses, batches and sub-ambassadors'],
                   ['north-payments','Payment gateways','Merchant connections, applications, terminals and wallet funding'],
                   ['payouts','Payouts','USDC earnings, residuals, clawbacks and DUC reviews'],
+                  ['platform-payments','Platform payments','Isolex checkout for subscriptions, invoices, Chips and ads'],
+                  ['site-invoices','One-time invoices','Bill an openTILL user or customer'],
                   ['subscriptions','Subscriptions','Plans, prices and active subscriptions'],
                   ['signup-bonuses','Wallet signup bonuses','DUC incentives for new accounts'],
                   ['site-content','Website & demo','Home, features, public profiles and demo menu'],

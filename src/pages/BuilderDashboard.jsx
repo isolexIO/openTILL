@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import DUCPlatformPayoutPanel from '@/components/payment/DUCPlatformPayoutPanel';
 import React, { useState, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
@@ -123,7 +124,7 @@ export default function BuilderDashboardPage() {
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start mb-8">
           <div>
-            <h1 className="text-2xl sm:text-4xl font-black text-gray-900">Builder Dashboard</h1>
+            <h1 className="text-2xl sm:text-4xl font-black text-gray-900">Builder Dashboard <QuickGuide area="builder" topic={activeTab} /></h1>
             <p className="text-gray-600 mt-2">
               Welcome back, <span className="font-bold">{builder.company_name}</span>
             </p>

@@ -34,7 +34,7 @@ router.post('/api/functions/getNorthAdminOverview',requireAuth,superAdmin,route(
  return {id:r.id,setup_status,business_name:m.business_name||m.display_name||r.id,status:m.status,ambassador_id:m.ambassador_id||m.dealer_id||null,north_referral_assignment:m.north_referral_assignment||null,attribution_status:northAttributionStatus(m,map.get(r.id)||null),is_demo:m.is_demo===true,config:map.get(r.id)||null};}).filter(m=>!m.is_demo)};
 }));
 router.post('/api/functions/saveNorthMerchantConfig',requireAuth,superAdmin,throttle(20),route(async req=>{
- const id=merchantId(req);if(id==='platform')throw fail(403,'North is for merchant customer payments; platform subscriptions use DUC');await merchant(req,id);
+ const id=merchantId(req);if(id==='platform')throw fail(403,'North handles merchant customer payments. Use the support invoice for platform payments.');await merchant(req,id);
  const db=await northStore.getConnection();try{await db.beginTransaction();
  await verifiedAdmin(db,req);
  const lockedMerchant=await get(db,'Merchant',id,true);if(!lockedMerchant||lockedMerchant.id!==id||lockedMerchant.is_demo===true)throw fail(409,'Choose a live merchant');
@@ -72,7 +72,7 @@ router.post('/api/functions/requestNorthOnboarding',requireAuth,throttle(5),rout
  }catch(e){await db.rollback();throw e;}finally{db.release();}
 }));
 router.post('/api/functions/getNorthPaymentReport',requireAuth,throttle(60),route(async req=>{
- const id=merchantId(req),isSuper=superRoles.has(req.user.role);if(id==='all'){if(!isSuper||req.merchantPreview)throw fail(403,'Super Admin permission required');}else if(id==='platform'){throw fail(403,'Platform subscriptions use DUC');}else await merchant(req,id,true);
+ const id=merchantId(req),isSuper=superRoles.has(req.user.role);if(id==='all'){if(!isSuper||req.merchantPreview)throw fail(403,'Super Admin permission required');}else if(id==='platform'){throw fail(403,'Open the support invoice to choose a platform payment method.');}else await merchant(req,id,true);
  const days=Number(req.body?.days||30);if(![7,30,90,365].includes(days))throw fail(400,'Choose a valid reporting period');
  const where=["a.config_scope<>'platform'",'a.created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)'],values=[days];if(id==='platform'){where.push("a.config_scope='platform'");}else if(id!=='all'){where.push('a.merchant_id=?',"a.config_scope<>'platform'");values.push(id);}
  const page=Math.max(1,Math.min(10000,Number(req.body?.page)||1));if(!Number.isInteger(page))throw fail(400,'Valid report page required');

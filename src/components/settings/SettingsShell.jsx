@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import {Button} from '@/components/ui/button';
 import {Badge} from '@/components/ui/badge';
 import {ArrowLeft} from 'lucide-react';
@@ -19,7 +20,7 @@ export default function SettingsShell({t, merchant, user, tabs, activeTab, setAc
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('settings.title')}</h1>
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('settings.title')} <QuickGuide area="settings" topic={activeTab} /></h1>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                   {merchant.business_name || merchant.display_name}
                 </p>

@@ -1,6 +1,6 @@
 # Public source publication
 
-Updated December 17, 2026. The machine-readable omission record is [source-publication.json](../source-publication.json).
+Updated December 19, 2026. The machine-readable omission record is [source-publication.json](../source-publication.json).
 
 This is a curated source snapshot for the public `isolexIO/openTILL` repository. It is source-visible proprietary material under [LICENSE](../LICENSE), with the exceptions in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). GitHub viewing/forking rights remain available; public visibility does not prevent downloading or supply general reuse and deployment permission.
 
@@ -34,7 +34,7 @@ This section describes technical setup for operators who have separate permissio
 1. Use an isolated checkout, a compatible Node.js/npm installation and a dedicated MySQL database with JSON/InnoDB support. The `.nvmrc` pins Node 24.23.0; `package.json` permits >=22.20.0 <23 or >=24.12.0 <25. Verify installation warnings for your platform.
 2. Run `npm ci --ignore-scripts` from the repository root, then `npm ci --prefix runtime/chip-mint --ignore-scripts` to install the separate locked Metaplex/Umi runtime before backend tests or API startup. The committed `.npmrc` enables `legacy-peer-deps=true`: without this compatibility mode, the optional React Native peer dependency chain attempts to combine React 19 with the web app's React 18 and a clean install fails. Preserve the lockfile and this setting together. No dependency versions were upgraded for this publication, and this workaround does not certify a React Native application. Review any necessary dependency lifecycle hooks separately before executing them. Keep the local BigInt package tarball; do not substitute unrelated dependency versions to silence warnings.
 3. Create a private `.env` for this local instance. The repository does not provide usable secrets. Set at least the database connection and a newly generated authentication secret. Use unique local credentials and keep provider secrets unset unless an explicitly authorized test requires them.
-4. Build the frontend with `npm run build`, then start the API from the repository root with `npm start`. The API defaults to port 3006, serves an available `dist/` build and mounts `/api` routes. It binds to all interfaces; restrict network exposure for local testing.
+4. Build the frontend with `npm run build`, then start the API from the repository root with `npm start`. The API defaults to port 3006, serves an available `dist/` build and mounts `/api` routes. The API listens on loopback (127.0.0.1).
 5. Check `/api/health` on your local instance. A healthy MySQL response proves only API/database connectivity. Complete separate authentication, isolation, wallet, payment, webhook and hardware checks for the functions being evaluated.
 
 Core environment names read by this source:
@@ -75,6 +75,14 @@ Synthetic provider identifiers under `server/tests/` are isolated test fixtures,
 Do not bypass merchant ownership, Chip entitlement, staff PINs, wallet confirmation, webhook verification or reconciliation checks to make an unconfigured deployment appear functional. Existing payment records and uncertain attempts must be reconciled through their original workflows.
 
 ## Documentation and validation
+
+### December 19 changes
+
+The [User Guide](opentill-user-guide.md) covers separate gateway commission terms, reviewed lead contacts, platform checkout and support renewals, reader purchases and public file sharing. The web guide and Markdown download use the same text.
+
+Optional public IPFS storage requires a separately installed Kubo runtime. Private records and ordinary uploads stay outside this library. The source snapshot includes no node data or credentials.
+
+The SQL review references match the source files distributed here. Removing deployment-specific configuration changes the positions of some reviewed statements. The checks still require exact statement and file hashes.
 
 ### December 17 changes
 

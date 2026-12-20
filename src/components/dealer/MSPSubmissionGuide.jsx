@@ -1,3 +1,4 @@
+import ProcessorReaders from '@/components/payment/ProcessorReaders';
 import {
   ArrowRight, Building2, CheckCircle2, ClipboardList, CreditCard,
   ExternalLink, Link2, ShieldCheck, Store,
@@ -65,7 +66,7 @@ export default function MSPSubmissionGuide({toolHref = tab => '/DealerDashboard?
         {[
           {icon: Store, title: '1. Record the opportunity', text: 'Save the business in Leads, confirm the contact wants to discuss payments and record the next step.', toolId: 'leads', href: toolHref('leads'), action: 'Open leads'},
           {icon: Link2, title: '2. Keep your referral attached', text: 'Share your merchant invitation link from Merchants. The merchant should use that link to join openTILL before payment setup.', toolId: 'merchants', href: toolHref('merchants'), action: 'Open merchant invitations'},
-          {icon: CreditCard, title: '3. Confirm the right hardware', text: 'Check the MSP label and integration status in Device Shop. A matching manufacturer alone does not make a terminal compatible.', toolId: 'devices', options: {category:'card_readers'}, href: '/DeviceShop?category=card_readers', action: 'Compare card readers'},
+          {icon: CreditCard, title: '3. Confirm the right hardware', text: 'Check reader options under each processor below. Confirm the exact model and connection before ordering. Use Device Shop for the rest of the counter.', toolId: 'devices', href: '/DeviceShop', action: 'Browse POS hardware'},
         ].map(({icon: Icon, title, text, href, toolId, options, action}) => (
           <article key={title} className={panel}>
             <Icon className="h-6 w-6 text-indigo-700 dark:text-indigo-300" aria-hidden="true" />
@@ -108,7 +109,7 @@ export default function MSPSubmissionGuide({toolHref = tab => '/DealerDashboard?
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
           <ToolLink href={SHIFT4_DEALER_URL} primary external>Log in to your Shift4 dealer account</ToolLink>
           <ToolLink href={toolHref('shift4')} toolId="shift4" onOpenTool={onOpenTool}>Dealer access & support</ToolLink>
-          <ToolLink href="/DeviceShop?msp=shift4" toolId="devices" options={{msp:'shift4',category:'card_readers'}} onOpenTool={onOpenTool}>Shift4 terminals</ToolLink>
+          <ProcessorReaders processor="shift4" />
         </div>
         <p className={'mt-3 ' + secondary}>Need your own dealer access? Use the dealer signup request in the Shift4 tool. You can also request optional application support from Super Admin. These internal requests do not create portal credentials, submit the merchant’s Shift4 application or accept a partner agreement.</p>
       </section>
@@ -127,7 +128,7 @@ export default function MSPSubmissionGuide({toolHref = tab => '/DealerDashboard?
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
           <ToolLink href={toolHref('north-residuals')} toolId="north-residuals" onOpenTool={onOpenTool} primary>Open North & AppSubmit</ToolLink>
           <ToolLink href={toolHref('merchants')} toolId="merchants" onOpenTool={onOpenTool}>Merchant invitations</ToolLink>
-          <ToolLink href="/DeviceShop?msp=north" toolId="devices" options={{msp:'north',category:'card_readers'}} onOpenTool={onOpenTool}>North terminals</ToolLink>
+          <ProcessorReaders processor="north" />
         </div>
       </section>
 
@@ -139,10 +140,10 @@ export default function MSPSubmissionGuide({toolHref = tab => '/DealerDashboard?
         <Steps items={[
           {title: 'Record the lead and preserve your referral.', body: 'Use the same openTILL merchant invitation process. Record the business’s existing CardPointe account and terminal model as non-sensitive setup information; never request their API key or login password.'},
           {title: 'Guide the merchant owner or Super Admin to Card terminals.', body: 'In the merchant’s payment settings, choose CardPointe and complete the connection request. The owner or authorized merchant administrator submits from their own account; Super Admin can also coordinate the linked merchant setup.'},
-          {title: 'Confirm provisioning before ordering or promising activation.', body: 'A CardPointe-provisioned terminal, correct merchant association and provider integration access are required. Device Shop distinguishes listed provider hardware from an active openTILL payment connector.'},
+          {title: 'Confirm provisioning before ordering or promising activation.', body: 'A CardPointe-provisioned terminal, correct merchant association and provider integration access are required. Check the processor’s reader options for model and connector status.'},
         ]} />
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <ToolLink href="/DeviceShop?msp=cardpointe" toolId="devices" options={{msp:'cardpointe',category:'card_readers'}} onOpenTool={onOpenTool} primary>View CardPointe terminals</ToolLink>
+          <ProcessorReaders processor="cardpointe" />
           <ToolLink href={toolHref('merchants')} toolId="merchants" onOpenTool={onOpenTool}>Open your merchants</ToolLink>
         </div>
       </section>

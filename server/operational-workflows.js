@@ -1,3 +1,4 @@
+import {earlierIntent} from './intent-business.js';
 import {formatMoney,orderCurrency} from '../shared/currency.js';
 import {validateBranding,brandReceipt} from './receipt-branding.js';
 import {Router} from 'express';
@@ -53,7 +54,16 @@ router.post('/api/functions/manageLead',requireAuth,throttle(),route(async req=>
   const b=req.body||{},dealerId=text(b.dealer_id,100),rawAction=text(b.action,50),action=({list_create:'create_list',list_update:'update_list',list_delete:'delete_list',assign_staff:'assign',bulk_assign_staff:'bulk_assign',bulk_set_list:'bulk_move'})[rawAction]||rawAction;scope(req,'dealer',dealerId);
   const owns=r=>r&&String(r.dealer_id||r.ambassador_id||'')===dealerId;
   const own=async(entity,id)=>{const r=await get(db,entity,id,true);if(!owns(r))throw fail(404,'Record not found');return r;};
-  if(action==='list')return {success:true,leads:(await list(db,'Lead')).filter(owns)};
+  if(action==='list'){
+    const leads=[],incomplete=[];
+    for(const lead of (await list(db,'Lead')).filter(owns)){
+      if(earlierIntent(lead)){
+        const {intent_url,...record}=lead;
+        incomplete.push({...record,business_name:'',contact_name:'',notes:lead.tags?.[0]||'POS inquiry',needs_contact:true});
+      }else leads.push(lead);
+    }
+    return {success:true,leads,incomplete};
+  }
   if(action==='list_list')return {success:true,lists:(await list(db,'LeadList')).filter(owns)};
   if(action==='list_earnings')return {success:true,earnings:(await list(db,'StaffEarning')).filter(owns)};
   if(action==='list_staff'){
@@ -96,6 +106,12 @@ router.post('/api/functions/manageLead',requireAuth,throttle(),route(async req=>
     if(data.estimated_value!==undefined&&(!Number.isFinite(Number(data.estimated_value))||Number(data.estimated_value)<0))throw fail(400,'Invalid lead value');
     const old=action==='update'?await own('Lead',b.lead_id):{};
     if(action==='create'&&!text(data.business_name,200))throw fail(400,'Business name required');
+    if(earlierIntent(old)){
+      if(!text(data.business_name,200).trim()||data.business_name===old.business_name||
+        (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(data.email,254))&&!/^\+?[\d(). -]{8,28}$/.test(text(data.phone,40))))
+        throw fail(400,'Enter the business name and a public business email or phone.');
+      delete old.intent_url;
+    }
     const lead=await put(db,'Lead',{...old,...data,dealer_id:dealerId},action==='update');await audit(db,req,'lead.'+action,'Lead',lead.id);return {success:true,lead};
   }
   if(['delete','bulk_delete'].includes(action)){

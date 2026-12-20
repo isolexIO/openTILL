@@ -81,6 +81,33 @@ export async function saveAdDraft(req,{db=pool,transact=transaction}={}){
   await saveCampaign(conn,next,!c);await audit(conn,req,'advertising.draft.saved','AdCampaign',next.id,{owner_key:actor.ownerKey,revision:next.revision});return {success:true,campaign:safeCampaign(next)};
  });
 }
+
+export const siteAd={
+ ensure:ensureAdCommerceSchema,
+ async locate(db,req){
+   const actor=authorizeAdActor(req);
+   await activeActor(db,actor);
+   const c=assertAdOwner(await campaignById(db,req.body.campaign_id,true),actor);
+   return {id:c.id,owner:actor.ownerKey,c,attempt:c.site_attempt_id};
+ },
+ async reserve(db,req,{c},a){
+   if(c.status!=='draft'||c.payment_status==='paid'||c.revision!==req.body.revision)throw fail(409,'Refresh and review the saved draft first.');
+   const terms=purchaseTerms(c,await currentRates(db));
+   const placements=adCampaignPlacements(c).map(item=>({...item,...terms.placements.find(p=>p.placement===item.placement)}));
+   await saveCampaign(db,{...c,...terms,placements,status:'site_pending',site_attempt_id:a.id,amount_duc:null,active_quote_id:null});
+   return {amount:terms.usd_amount,...terms,creative_hash:crypto.createHash('sha256').update(creativeSnapshot(c)).digest('hex')};
+ },
+ async finish(db,req,a,r){
+   const c=await campaignById(db,a.target_id,true);
+   if(c?.site_attempt_id!==a.id||c.owner_key!==a.owner||c.status!=='site_pending'||!purchasedTermsMatch(c,a.terms)||
+      crypto.createHash('sha256').update(creativeSnapshot(c)).digest('hex')!==a.terms.creative_hash)throw fail(409,'Campaign changed.');
+   if(r.status==='expired'){await saveCampaign(db,{...c,status:'draft',site_attempt_id:null});return;}
+   const q={...a.terms,id:a.id,campaign_id:c.id,owner_key:c.owner_key,provider:a.provider||'moonpay_site',status:'verified',revision:c.revision,placement:c.placement};
+   await saveQuote(db,q,true);
+   await applyAdInspection(db,req,{...c,payment_provider:a.provider||'moonpay_site'},q,{state:'paid',signature:r.signature});
+ }
+};
+
 export async function quoteAdPurchase(req,{db=pool,rpc=adRPC(),market=getDUCMarketPrice,transact=transaction,prepare=prepareAdPayment}={}){
  const actor=authorizeAdActor(req);
  const snapshot=await transact(db,async conn=>{

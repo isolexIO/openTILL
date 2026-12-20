@@ -33,6 +33,8 @@ import {validateChipUSDPrices} from './duc-pricing-migration.js';
 import paypalConfigRoutes from './paypal-config-routes.js';
 import paypalRoutes from './paypal-routes.js';
 import paypalReaderRoutes from './paypal-reader-routes.js';
+import publicFiles,{resumeSharing,stopSharing} from './public-ipfs.js';
+import {validateAdMedia} from './ad-media.js';
 import securityMonitorRoutes from './security-monitor-routes.js';
 import {initializeSecurityMonitor,createSecurityMonitorWorker,securityEventBuffer} from './security-monitor.js';
 import {safeHttpLogLine,safeOperationalError} from './security-logging.js';
@@ -40,6 +42,9 @@ import {initializePayPalReaderSetup} from './paypal-reader-setup.js';
 import {initializePayPalConfig} from './paypal-config.js';
 import {initializePayPalPayments,startPayPalReconciliation} from './paypal-payments.js';
 import moonPayCommerceRoutes,{commerceWebhook} from './moonpay-commerce-routes.js';
+import {createSiteCardHook} from './site-card.js';
+import {createSiteHook} from './site-commerce-hook.js';
+import {securityRouteFamily} from './security-monitor-core.js';
 import {initializeMoonPayCommerce,startMoonPayCommerceReconciliation} from './moonpay-commerce-payments.js';
 import {initializePaymentAvailability} from './payment-availability.js';
 import {ownMerchantRead,assertIncludedChipAdmin} from '../shared/chip-policy.js';
@@ -169,12 +174,20 @@ import {cardDataGuard, safePaymentParseErrors, marketingMetrics} from './payment
 import {hasPaymentCardData, CARD_INPUT_MESSAGE} from '../shared/payment-card-policy.js';
 const app = express();
 app.use(securityEventBuffer.middleware);
+// Reject repository/secret paths before the SPA fallback, including encoded paths.
+app.use((req,res,next)=>{
+  let path;
+  try{path=decodeURIComponent(req.path).toLowerCase();}catch{return res.sendStatus(400);}
+  if(securityRouteFamily(path)==='/sensitive-path')return res.status(404).end();
+  next();
+});
 app.use(stripeRetirement);
 app.use('/api/webhooks/stripe',createStripeMerchantWebhook());
 const port = Number(process.env.PORT || 3006);
 const allowedOrigins = (process.env.CORS_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+// The app listens only on loopback. Accept just the final hop added by the local Apache proxy.
+app.set('trust proxy', (ip,hop)=>hop===0&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip));
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
 // Opaque-sandboxed app assets are public, credential-free resources. Their
 // dedicated CORS policy runs before the authenticated application's policy.
@@ -182,10 +195,12 @@ app.use(chipPackageAssets);
 app.use(mainAuthentication);
 app.use(solanaWalletRequests);
 app.use(cors({ origin: (origin, cb) => {
-  if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return cb(null, true);
-  return cb(new Error('Origin not allowed by CORS'));
+  if (!origin || allowedOrigins.includes(origin) || origin === 'https://main.opentill.io') return cb(null, true);
+  return cb(Object.assign(new Error('Origin not allowed by CORS'),{status:403}));
 }, credentials: true }));
 // Commerce verifies the exact signed bytes before parsing an event.
+app.post('/api/webhooks/site-card',express.raw({type:'application/json',limit:'256kb',inflate:false}),createSiteCardHook());
+app.post('/api/webhooks/moonpay-site',express.raw({type:'application/json',limit:'256kb',inflate:false}),createSiteHook());
 app.post('/api/webhooks/moonpay-commerce',express.raw({type:'application/json',limit:'256kb'}),commerceWebhook);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
@@ -367,6 +382,7 @@ app.use(paypalConfigRoutes);
 app.use(paypalRoutes);
 app.use(paypalReaderRoutes);
 app.use(securityMonitorRoutes);
+app.use(publicFiles);
 app.use(moonPayCommerceRoutes);
 app.use(checkoutWorkflows);
 
@@ -809,20 +825,30 @@ const upload = multer({
 async function handleUpload(req, res, isPrivate) {
   if (!req.file) return res.status(400).json({ error: 'Select a file to upload' });
   const id = idFor();
-  const ext = path.extname(req.file.originalname).slice(0, 12);
+  let ext='.bin';
+  if (!isPrivate) {
+    try {
+      ext=validateAdMedia({...req.file,buffer:await fs.promises.readFile(req.file.path)}).extension;
+    } catch (error) {
+      await fs.promises.unlink(req.file.path);
+      if (!error.status) throw error;
+      return res.status(error.status).json({error:'Choose a valid public image or video up to 10 MB. Keep personal documents private.'});
+    }
+  }
   const storedName = `${id}${ext}`;
   fs.renameSync(req.file.path, path.join(uploadDir, storedName));
   await pool.query('INSERT INTO uploads (id,user_id,original_name,stored_name,mime_type,size_bytes,is_private) VALUES (?,?,?,?,?,?,?)',
     [id, req.user?.id || null, req.file.originalname.slice(0,255), storedName, req.file.mimetype, req.file.size, isPrivate]);
   res.status(201).json({ id, name: req.file.originalname, size: req.file.size, content_type: req.file.mimetype, url: isPrivate ? null : `/api/uploads/${id}` });
 }
-app.post('/api/uploads', requireAuth, upload.single('file'), (req,res) => handleUpload(req,res,false).catch(err => res.status(500).json({error:err.message})));
-app.post('/api/uploads/private', requireAuth, upload.single('file'), (req,res) => handleUpload(req,res,true).catch(err => res.status(500).json({error:err.message})));
+app.post('/api/uploads', requireAuth, upload.single('file'), (req,res,next) => handleUpload(req,res,false).catch(next));
+app.post('/api/uploads/private', requireAuth, upload.single('file'), (req,res,next) => handleUpload(req,res,true).catch(next));
 app.get('/api/uploads/:id', async (req,res,next) => {
   try {
     const [rows] = await pool.query('SELECT * FROM uploads WHERE id=? LIMIT 1',[req.params.id]);
     const file = rows[0];
     if (!file || file.is_private) return res.status(404).json({error:'File not found'});
+    res.set({'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});
     res.sendFile(path.join(uploadDir,file.stored_name));
   } catch (error) { next(error); }
 });
@@ -1148,9 +1174,10 @@ startDUCPriceRefresh();
 startChipDeploymentWorker(pool);
 const stopChipWizardWorker = startChipWizardWorker(pool);
 startSocialSchedulerWorker(pool);
+void resumeSharing().catch(()=>console.error('Public file service unavailable. Check IPFS settings.'));
 const securityMonitorWorker=createSecurityMonitorWorker({root}).start();
 const stopFlock=startFlock();
-const server = app.listen(port, '0.0.0.0', () => console.log(`openTILL SMPF API listening on 0.0.0.0:${port}`));
+const server = app.listen(port, '127.0.0.1', () => console.log(`openTILL SMPF API listening on 127.0.0.1:${port}`));
 let shuttingDown = false;
 const shutdown = (signal) => {
   if (shuttingDown) return;
@@ -1160,7 +1187,7 @@ const shutdown = (signal) => {
   stopFlock();
   const stopSecurityMonitor=securityMonitorWorker.stop();
   const stopLocalAI = Promise.resolve().then(() => globalThis.openTILLStopLocalAI?.()).catch(() => console.error('Local AI shutdown could not be confirmed'));
-  server.close(async () => { try { await Promise.allSettled([stopLocalAI,stopSecurityMonitor]); await pool.end(); } finally { process.exit(0); } });
+  server.close(async () => { try { await Promise.allSettled([stopLocalAI,stopSecurityMonitor,stopSharing()]); await pool.end(); } finally { process.exit(0); } });
   setTimeout(() => process.exit(1), 10000).unref();
 };
 process.on('SIGTERM', () => shutdown('SIGTERM'));

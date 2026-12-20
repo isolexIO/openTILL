@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import {useCallback, useEffect, useMemo, useReducer, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowLeft, ArrowRight, Package, Plus, RotateCcw, Search, Settings, ReceiptText, LayoutGrid, List, HelpCircle} from 'lucide-react';
@@ -72,7 +73,7 @@ export default function POSDemo({signupHref}) {
 
   return <main className={previewTheme==='dark'?'dark':''}><div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-white">
     <header className="border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
-      <div className="flex flex-wrap items-center justify-between gap-3"><Link to="/home" className="flex items-center gap-2 font-bold text-xl"><img src="/duc-token.png" width="32" height="32" alt=""/>openTILL</Link><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-950">Public product demo</Badge><Button variant="outline" size="sm" onClick={reset}><RotateCcw className="mr-2 h-4 w-4"/>Reset demo</Button><Button asChild size="sm"><Link to={getStarted}>Get started<ArrowRight className="ml-2 h-4 w-4"/></Link></Button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Link to="/home" className="flex items-center gap-2 font-bold text-xl"><img src="/duc-token.png" width="32" height="32" alt=""/>openTILL</Link><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-950">Public product demo</Badge> <QuickGuide topic="demo" /><Button variant="outline" size="sm" onClick={reset}><RotateCcw className="mr-2 h-4 w-4"/>Reset demo</Button><Button asChild size="sm"><Link to={getStarted}>Get started<ArrowRight className="ml-2 h-4 w-4"/></Link></Button></div></div>
       <nav aria-label="Demo navigation" className="mt-3 flex flex-wrap gap-2">{[['POS','POS'],['SystemMenu','System Menu'],['Products','Products'],['Settings','Settings'],['Orders','Receipts']].map(([id,label])=><Button key={id} size="sm" variant={screen===id?'default':'outline'} onClick={()=>navigate(id)} aria-current={screen===id?'page':undefined}>{label}</Button>)}<Button variant="ghost" size="sm" asChild><Link to="/UserGuide"><HelpCircle className="mr-1 h-4 w-4"/>User guide</Link></Button></nav>
     </header>
     <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950"><strong>Actual openTILL screens with sample data.</strong> Changes stay in this page and reset on refresh. Payments, customer display and kitchen actions are simulations. Use fictional details. Sample tax: 7.5%.</div>

@@ -57,6 +57,9 @@ export function classifySecurityResponse(req,status){
   // The wallet verifier explicitly uses 400 for malformed nonce/signature
   // proofs. Do not generalize ordinary form-validation failures into attacks.
   if(status===400&&/^\/api\/wallet\/verify\/?$/.test(p))return {kind:'authentication_failed',severity:'info',route,status};
+  // An unsigned session check is not an attempt to sign in. Keep all HTTP failures counted.
+  if(status===401&&p==='/api/auth/me'&&req.method==='GET'&&!req.headers?.authorization)
+    return {kind:'authentication_required',severity:'info',route,status};
   if(status===401||status===403){
     const isAuthentication=route==='/api/authentication'||/^\/api\/functions\/(?:verifywallet|walletlogin|authenticate.*pin|verifystaffpin|unlock.*station|verify.*signature|completewallet)/.test(p);
     return {kind:isAuthentication?'authentication_failed':status===403?'access_denied':'authentication_required',severity:status===403?'low':'info',route,status};
@@ -89,7 +92,7 @@ export function createSecurityEventBuffer({secret=()=>process.env.JWT_SECRET,now
     size(){return queue.size;},
   };
 }
-const auditActions=new Set(['card.gateway.availability.updated','payments.availability.updated','vault.settings.create','vault.settings.update','vault.settings.delete','referral.autopay.settings','signup_bonus.settings','paypal.configuration.saved','paypal.reader.credentials.saved','commerce.configuration.saved','north.boarding.settings.updated','merchant_preview_started','merchant_session_stopped','wallet.link','wallet.unlink']);
+const auditActions=new Set(['card.gateway.availability.updated','payments.availability.updated','vault.settings.create','vault.settings.update','vault.settings.delete','referral.autopay.settings','signup_bonus.settings','paypal.configuration.saved','paypal.reader.credentials.saved','commerce.configuration.saved','north.boarding.settings.updated','merchant_preview_started','merchant_session_stopped','wallet.link','wallet.unlink','site.commerce.connect','site.commerce.verify','site.commerce.enable','site.commerce.disable','site.commerce.endpoint']);
 export function classifySecurityAudit(action){
   if(typeof action!=='string'||action.startsWith('security.monitor.'))return null;
   if(auditActions.has(action)||/^(?:referral\.autopay|signup_bonus)\.(?:vault_)?authorization_[a-z_]+$/.test(action))return {kind:'sensitive_configuration_change',severity:'info',route:'/audited-configuration',status:0};

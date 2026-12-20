@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import { memo, useMemo, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { merchantCountriesForLanguage } from '../../../shared/merchant-country.js';
@@ -22,7 +23,7 @@ function CountryMarquee() {
 
   return (
     <div className="country-marquee" data-paused={paused} dir="ltr" role="group"
-      aria-label="Merchant signup countries and territories">
+      aria-label="Merchant signup countries and territories, page help">
       <div className="country-marquee__window" tabIndex={0} aria-label="Country flags" role="group">
         <div className="country-marquee__track">
           <div className="country-marquee__set">{flags}</div>
@@ -33,6 +34,7 @@ function CountryMarquee() {
         onClick={() => setPaused(value => !value)}>
         {paused ? <Play aria-hidden="true" size={14} fill="currentColor" /> : <Pause aria-hidden="true" size={14} fill="currentColor" />}
       </button>
+      <QuickGuide area="page" variant="header" />
     </div>
   );
 }

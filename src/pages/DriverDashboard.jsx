@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import React, { useEffect, useState } from 'react';
 import { openTILL } from '@/api/openTILLClient';
 import { createPageUrl } from '@/utils';
@@ -203,11 +204,14 @@ export default function DriverDashboard() {
         )}
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid grid-cols-3 w-full">
-            <TabsTrigger value="available" className="text-xs sm:text-sm whitespace-normal">Available ({available.length})</TabsTrigger>
-            <TabsTrigger value="active" className="text-xs sm:text-sm whitespace-normal">My Active ({mine.length})</TabsTrigger>
-            <TabsTrigger value="history" className="text-xs sm:text-sm whitespace-normal">History ({history.length})</TabsTrigger>
-          </TabsList>
+          <div className="flex gap-2 items-center">
+            <TabsList className="grid grid-cols-3 w-full min-w-0">
+              <TabsTrigger value="available" className="text-xs sm:text-sm whitespace-normal">Available ({available.length})</TabsTrigger>
+              <TabsTrigger value="active" className="text-xs sm:text-sm whitespace-normal">My Active ({mine.length})</TabsTrigger>
+              <TabsTrigger value="history" className="text-xs sm:text-sm whitespace-normal">History ({history.length})</TabsTrigger>
+            </TabsList>
+            <QuickGuide area="driver" topic={tab} />
+          </div>
 
           <TabsContent value="available" className="mt-3 space-y-3">
             {loading ? <Spinner /> : available.length === 0

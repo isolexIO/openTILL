@@ -50,8 +50,16 @@ export function invoiceSolanaSettings(merchant,invoice,terms){
  return {enabled:true,wallet_address:wallet,accepted_token:token,network,custom_token_symbol:text(p.custom_token_symbol,20)};
 }
 router.post('/api/functions/getInvoicePublic',throttle(40),route(async req=>{
- const i=await invoiceWithToken(pool,req.body),m=await get(pool,'Merchant',i.merchant_id),terms=i.invoice_type==='subscription_plan_change'?null:await recurringTerms(i.id),solana=invoiceSolanaSettings(m,i,terms);
- return {invoice:{id:i.id,merchant_id:i.merchant_id,invoice_number:i.invoice_number,invoice_type:i.invoice_type,to_plan:i.to_plan,payment_provider:i.invoice_type==='subscription_plan_change'?'duc':solana.enabled?'solana_pay':i.payment_provider||'north',customer_name:i.customer_name,amount:i.amount,currency:i.currency||'USD',status:i.status,due_date:i.due_date,notes:i.notes,created_date:i.created_date},merchant_name:m?.business_name||'Merchant',recurring:terms,solana_pay:solana};
+ const i=await invoiceWithToken(pool,req.body);
+ if(i.invoice_type==='subscription_plan_change'){
+  const method=i.status==='paid'&&['stripe_site','moonpay_site','duc'].includes(i.payment_provider)?i.payment_provider:null;
+  return {invoice:{id:i.id,invoice_number:i.invoice_number,invoice_type:i.invoice_type,to_plan:i.to_plan,
+   plan_name:i.plan_name||i.to_plan,auto_renew:i.auto_renew===true,payment_provider:method,processing:!!i.site_attempt_id&&i.status!=='paid',
+   amount:i.amount,currency:i.currency||'USD',status:i.status,created_date:i.created_date},
+   merchant_name:'Isolex Corporation',recurring:null,solana_pay:{enabled:false}};
+ }
+ const m=await get(pool,'Merchant',i.merchant_id),terms=await recurringTerms(i.id),solana=invoiceSolanaSettings(m,i,terms);
+ return {invoice:{id:i.id,merchant_id:i.merchant_id,invoice_number:i.invoice_number,invoice_type:i.invoice_type,to_plan:i.to_plan,payment_provider:solana.enabled?'solana_pay':i.payment_provider||'north',customer_name:i.customer_name,amount:i.amount,currency:i.currency||'USD',status:i.status,due_date:i.due_date,notes:i.notes,created_date:i.created_date},merchant_name:m?.business_name||'Merchant',recurring:terms,solana_pay:solana};
 }));
 router.post('/api/functions/createNorthInvoice',requireAuth,throttle(15),route(req=>transaction(pool,async db=>{
  const b=req.body||{},id=text(b.merchant_id,100);scope(req,'merchant',id);const m=await get(db,'Merchant',id,true);if(!m||m.is_demo===true||m.status!=='active')throw fail(409,'Active live merchant required');
@@ -64,7 +72,7 @@ router.post('/api/functions/createNorthInvoice',requireAuth,throttle(15),route(r
 })));
 router.post('/api/functions/sendNorthInvoice',requireAuth,throttle(10),route(req=>transaction(pool,async db=>{
  const i=await get(db,'Invoice',text(req.body?.invoice_id,100),true);if(!i)throw fail(404,'Invoice not found');scope(req,'merchant',i.merchant_id);
- if(['paid','void','cancelled'].includes(i.status))throw fail(409,'This invoice cannot be sent');if(!i.customer_email)throw fail(400,'Add a customer email when creating the invoice');if(i.invoice_type==='subscription_plan_change')throw fail(409,'Platform subscriptions are payable only in DUC');
+ if(['paid','void','cancelled'].includes(i.status))throw fail(409,'This invoice cannot be sent');if(!i.customer_email)throw fail(400,'Add a customer email when creating the invoice');if(i.invoice_type==='subscription_plan_change')throw fail(409,'Open the support invoice to choose a platform payment method.');
  const m=await get(db,'Merchant',i.merchant_id),terms=await recurringTerms(i.id);
  if(!m||m.status!=='active'||m.is_demo===true)throw fail(409,'Active live merchant required');
  const commerce=terms?null:await getMoonPayCommerceReadiness(i.merchant_id,{db});

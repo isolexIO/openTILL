@@ -1,6 +1,6 @@
 # openTILL User Guide
 
-Updated 2026-12-17
+Updated 2026-12-19
 
 ## Welcome & Current Availability
 
@@ -10,19 +10,52 @@ This public guide covers customers, merchants and their staff, ambassadors, buil
 
 Start with **Getting Started**, then choose the sections for your role. The wallet, dispenser, wallet funding and advertising sections explain services shared across account types. Visit [openTILL](https://main.opentill.io) for the platform, marketplace and community.
 
+### Open a quick guide
+
+Select the **?** beside a feature or on a System Menu or ambassador tool tile. The **?** at the right of the country flags opens help for the current page. In a dashboard or Settings, use the question mark near the heading or tabs for the selected tool.
+
+1. Read the three steps in the popup. Opening help leaves the underlying screen in place.
+2. Use **Browse quick guides** to switch topics, or **Read more in the User Guide** for the full article. The article requires a connection.
+3. Choose **Got it**, the close button or **Escape** to return. With a keyboard, use **Tab** to reach a question mark and **Enter** to open it.
+
+You can read about tools outside your role. Help does not unlock a feature, activate a Chip or change permissions. Check the status shown in your own account before using a payment method or service.
+
 ### How the SMPF program works
 
 The **Structured Merchant Participation Framework (SMPF)** connects the people who use and support openTILL. **Digital Utility Credit (DUC)** is the Solana token used for eligible purchases and rewards. Read the [SMPF whitepaper](https://cmd.opentill.io/) for the program overview.
 
 - **Customers** can check merchant rewards in **Customer Portal**. Open **My wallet** to check the DUC actually held at your Solana address. Loyalty points and pending bonuses have separate balances.
-- **Merchants** can use DUC for paid feature Chips and support subscriptions. Check **Motherboard** for active features. Included Chips activate for eligible merchants without a purchase. Free Chips still require a mint and SOL for costs.
+- **Merchants** can pay for support subscriptions and eligible paid Chips with Stripe when available or with DUC. Check **Motherboard** for active features. Included Chips activate for eligible merchants without a purchase. Free Chips still require a mint and SOL for costs.
 - **Builders** can submit a Chip for review, show published extensions on their Marketplace profile and follow eligible DUC earnings in their payout panel.
 - **Ambassadors** can track referrals and processing activity. Approved USD commissions settle in native USDC on Solana. Check DUC bonuses separately.
 - **Invited operators** can host public storefront content through [openTILL Flock](/flock). Eligible processing during verified service contributes to a DUC estimate that requires review.
 
 Signing in proves account access. To make a purchase, check the destination, amount, token and fees in the separate payment request. To confirm a reward, check the receiving address and the completed transfer.
 
+### Pay for site purchases with Stripe
+
+Use **Review Stripe checkout** to pay Isolex Corporation for a paid Chip, a month of support, a saved ad campaign or a one-time openTILL invoice. Stripe appears when enabled for that purchase. The USD total must be at least $0.50 and use whole cents. You can still choose DUC before starting a card payment.
+
+1. Check the total and choose **Continue to Stripe**. Enter card details on Stripe. Payments are one-time unless you explicitly choose monthly Stripe billing for a support plan.
+2. Return to the original tab and choose **Check payment**. Closing the tab does not stop verification. If you already paid, keep the reference and contact support before trying again.
+3. To switch methods before paying, choose **Cancel unpaid checkout** and wait for openTILL to confirm that the session has expired. Closing Stripe alone leaves the payment link open.
+4. After paying for a Chip, use the original SMPF wallet to sign its separate NFT transaction. Keep SOL for network fees and account rent. An expired mint transaction can be prepared again without repurchasing. Paid ads still need final approval. A one-time invoice only pays that invoice.
+
+Stripe site checkout is separate from merchant card acceptance, wallet funding and the DUC Dispenser.
+
+### Pay a one-time openTILL invoice
+
+Isolex Corporation may send a private openTILL invoice by email or share a direct link. Open it on **main.opentill.io** and verify the invoice number, description, USD amount and due date. A due date is a reminder. Payment is never automatic. Keep the complete link private because anyone with it can see the invoice and pay it.
+
+Choose **Get DUC payment quote** and use the supplied QR or wallet link to include the reference. Check the mint, destination, SOL fee and expiry before approving. For Stripe or MoonPay, when offered, review the amount and provider fees at checkout. Choose one method per invoice. Payment confirmation can continue in the background if you close the page. An email or checkout redirect alone does not confirm settlement. Return to the same link to check payment. If you already paid, wait for verification and contact support with the invoice number before trying again.
+
+A one-time invoice does not activate a Chip or change a subscription. A void invoice cannot be paid. Contact support about an unfamiliar charge. Never share a recovery phrase, wallet password or PIN.
+
 ### Security and account access
+
+**Public files.** Some openTILL artwork and guides use IPFS, a file system that identifies each version by its contents. Anyone with a public file link can download it. Network peers and recipients may keep copies after the link is removed. For the latest instructions, use the User Guide in the footer. A downloaded copy is a snapshot.
+
+Ordinary uploads stay separate from the IPFS library. Keep receipts, invoices, ID documents, payment details and wallet backups out of public files. Use the relevant private account or transaction screen to access records.
 
 openTILL uses application security monitoring to identify repeated access failures, suspicious requests and selected software risks. Monitoring records exclude request bodies, query strings, passwords, authorization tokens and card data; source labels are hashed. Security alerts require investigation and do not automatically block an account or change a payment. A narrowly approved automatic repair can tighten protected configuration-file permissions after validating service access and health, with rollback if validation fails. It does not inspect or disclose secret values, install package upgrades or edit application code. Monitoring does not guarantee that every threat will be detected.
 
@@ -42,6 +75,10 @@ The flags below the $DUC price ticker show the countries and territories listed 
 
 ### Public pages and shared links
 
+On the homepage, **Product** opens Why openTILL, Features, Payments, Pricing and enabled support plans. **Community** includes the User Guide, forum, participation pages, news and contact information. On a phone, open the menu beside Sign In or Dashboard to see the same links. Select the openTILL logo to return home.
+
+Under **Features**, expand the list to see more tools and select a feature for its own guide. Under **Payment gateways**, open a gateway to see setup requirements, any required Chip and current pricing where available. Check the displayed availability before applying.
+
 Public feature descriptions, the marketplace, Device Shop, User Guide and DUC Dispenser information can be read before signing in. News & Insights shows articles that meet the current editorial policy; an imported or previously visible article may be excluded from public listings. A short page preview keeps its heading and navigation links available while interactive tools load. Search engines and social networks may take time to refresh their saved previews. Wallet access, checkout approvals and private account tools still require their normal authorization.
 
 ### Official source repository
@@ -50,7 +87,7 @@ Use **GitHub** in the shared community links or **View platform source** in the 
 
 ### Recent updates
 
-Advertising supports multiple placements in one campaign, a separate image or video for each placement, and one combined DUC payment followed by final review. Purchases stay closed until prices are published for every selected placement. The DUC Dispenser works with a restored SMPF wallet or an external Solana wallet. The wallet shows supported and platform-listed custom tokens with token images when available.
+Advertising supports multiple placements in one campaign, a separate image or video for each placement, and one combined payment followed by final review. Purchases stay closed until prices are published for every selected placement. The DUC Dispenser works with a restored SMPF wallet or an external Solana wallet. The wallet shows supported and platform-listed custom tokens with token images when available.
 
 Ambassador tools are grouped into dashboard tabs, including Prospect mining, the MSP submission guide and Ambassador Academy. Personal Stripe wallet purchases and optional Jupiter quotes are separate from merchant MoonPay Commerce card acceptance. Merchant receipts support a logo and footer QR code.
 
@@ -63,6 +100,10 @@ Use the availability shown for your account and payment channel. **Coming soon**
 ## Getting Started
 
 ### Try the POS before signing up
+
+On the homepage, open [Why openTILL](/home#why-opentill) and try **Counter**, **Pickup** and **Closeout**. The Demo Café uses two fictional sales. The closeout adds the two receipt totals, including tax, and shows how much came from cash and card payments. Switching examples never creates orders or takes payments.
+
+Use **See all 14 tools included for $0 a month** to browse core Chips. Under **Find your place in openTILL**, choose **Merchants** to start signup with your referral or return to your merchant setup or System Menu. Customers, ambassadors, builders and Flock operators each have their own link. The bakery checklist is an example of a Chip idea. Check the [Marketplace](/Marketplace) for published tools, current prices and setup requirements.
 
 Choose **Try POS demo** on the homepage, **POS demo** in the menu, or visit [the public POS demo](https://main.opentill.io/posdemo). It opens immediately without an account, wallet connection or staff PIN.
 
@@ -273,7 +314,9 @@ In openTILL PAY setup, choose **Connect Stripe** or **Continue Stripe verificati
 
 For in-person cards, open **Connect a card reader**, choose **Create Terminal location**, and confirm that the location belongs to your connected Stripe account and actual business country. On the supported physical reader, display its registration code; enter it in **Reader registration code** and choose **Register reader**. Refresh and check its connection status before using it at POS. The reader and merchant account must use a supported country/currency combination; a device bought for another country or provisioned by another processor is not automatically usable.
 
-**Device Shop → Card Readers → openTILL PAY** lists the supported internet-reader models: **BBPOS WisePOS E**, **Stripe Reader S700**, **Stripe Reader S710**, and **Stripe Reader T600**. Model availability varies by country. Use Wi-Fi or the model's supported Ethernet dock/hub; S710 cellular availability depends on its country and provider configuration. This connection requires the reader to remain online. Reader M2, WisePad 3, Bluetooth/mobile-SDK readers and older Verifone P400 readers are not supported by this openTILL integration. A simulated reader cannot process a live payment.
+In **Settings → openTILL PAY**, the merchant owner can choose **Buy a Stripe reader** to review supported internet readers including **BBPOS WisePOS E**, **Stripe Reader S700**, **Stripe Reader S710**, and **Stripe Reader T600**. Model availability varies by country. Use Wi-Fi or the model's supported Ethernet dock/hub; S710 cellular availability depends on its country and provider configuration. This connection requires the reader to remain online. Reader M2, WisePad 3, Bluetooth/mobile-SDK readers and older Verifone P400 readers are not supported by this openTILL integration. A simulated reader cannot process a live payment.
+
+Choose **Buy from Stripe** to open the Stripe Terminal shop. Sign in to the correct business account, select the exact compatible model, confirm country availability and review the total including shipping and taxes before ordering. If your Express account has no shop, choose **Request a quote** for the model, check the quantity and submit the prepared support ticket. A quote does not charge you or order a reader. Register the delivered device at the connected account’s Terminal location and test before taking customer payments.
 
 Select a supported, online registered reader when paying at POS; the customer completes the payment on the device, and openTILL waits for the verified processor result. A listing or successful account connection does not certify your physical setup. Test your provisioned reader and the complete payment/receipt workflow before serving customers. There is no free-reader, lease or reader-deposit offer.
 
@@ -295,11 +338,11 @@ Debit, prepaid, unknown cards, unreviewed readers, online orders and invoices ha
 
 ### Online orders and invoice payments with openTILL PAY
 
-Eligible online orders and matching-currency one-time invoices use Stripe-hosted checkout. New invoices use the merchant's confirmed catalog currency, displayed read-only in the invoice form. Existing invoices keep their recorded currency; legacy invoices without a recorded currency remain USD. Stripe requires the invoice and current merchant payment currency to match and performs no currency conversion. North recurring billing remains USD-only. Review the currency and amount before paying. A browser return alone does not prove payment; check the original attempt if confirmation is delayed. This does not enable Stripe automatic recurring billing, platform subscriptions or ambassador payouts. Platform subscriptions remain payable in DUC; ambassador USD-denominated payouts remain USDC, with Stripe Identity used only for their identity verification.
+Eligible online orders and matching-currency one-time invoices use Stripe-hosted checkout. New invoices use the merchant's confirmed catalog currency, displayed read-only in the invoice form. Existing invoices keep their recorded currency; legacy invoices without a recorded currency remain USD. Stripe requires the invoice and current merchant payment currency to match and performs no currency conversion. North recurring billing remains USD-only. Review the currency and amount before paying. A browser return alone does not prove payment; check the original attempt if confirmation is delayed. Merchant openTILL PAY settings are separate from paying openTILL. A support invoice offers DUC and, when enabled, Stripe or MoonPay. Only support plans offer optional automatic renewal through Stripe. Ambassador USD-denominated payouts remain USDC, with Stripe Identity used only for their identity verification.
 
 ### North, Shift4 and CardPointe hardware
 
-Use Device Shop's MSP labels and compatibility notes to compare provider hardware. North in-person payments require a direct Ingenico SI Cloud integration and certification with a provisioned terminal. That integration is pending; the Embedded Checkout terminal bridge is not available for production. An online checkout approval or saved device ID does not activate POS card payments. Shift4 and CardPointe application and terminal setup tools do not by themselves mean their automatic terminal payment connectors are live. Read the displayed connector status and complete the required provider integration and device testing.
+Check reader models and provisioning with the selected payment processor. Ambassadors can open each provider’s reader options in the MSP submission guide. North in-person payments require a direct Ingenico SI Cloud integration and certification with a provisioned terminal. That integration is pending; the Embedded Checkout terminal bridge is not available for production. An online checkout approval or saved device ID does not activate POS card payments. Shift4 and CardPointe application and terminal setup tools do not by themselves mean their automatic terminal payment connectors are live. Read the displayed connector status and complete the required provider integration and device testing.
 
 ### CardPointe setup and account attribution
 
@@ -375,7 +418,7 @@ Open **Payments → PayPal → Physical card reader** for the separate Reader Co
 
 The merchant owner uses **Save reader credentials**, then **Verify reader account**. Once PayPal has approved and provisioned the correct hardware, use **Pair reader** with the code on that device, **Refresh reader list** to check the result and **Assign station** for the matching openTILL POS station. A failed or interrupted pairing needs a reader-list refresh and account check before trying again; do not assume the device was linked merely because the request was submitted.
 
-The supported hardware path is the **new PayPal Reader with Reader Connect enabled over Wi-Fi**. Device Shop lists it under **Card readers → PayPal** with an original product photo and its current integration status. Older Zettle Readers, PayPal Here devices and the all-in-one PayPal Terminal are not supported by this Reader Connect path. Confirm the exact model, local availability, account eligibility and provisioning with PayPal before purchasing hardware.
+The supported hardware path is the **new PayPal Reader with Reader Connect enabled over Wi-Fi**. Open **PayPal reader options** in PayPal setup for model details and integration status. Older Zettle Readers, PayPal Here devices and the all-in-one PayPal Terminal are not supported by this Reader Connect path. Confirm the exact model, local availability, account eligibility and provisioning with PayPal before purchasing hardware.
 
 **Current availability:** Reader Connect account and device setup are available for integration preparation. Saving credentials, verifying access or linking a reader does not enable card charging. Automatic PayPal reader payments from openTILL POS remain unavailable until the payment workflow and physical-device tests are completed. There is no PayPal reader test device connected to this release. Continue using a configured, ready tender; the existing **PayPal · phone QR** option remains customer-phone checkout. Do not enter card numbers or PINs into openTILL to work around this limit.
 
@@ -565,19 +608,40 @@ Use **Motherboard** to disable or re-enable a verified installed NFT Chip. Inclu
 The hosted Social Scheduler release lets eligible merchants draft promotions, select channels, schedule them and review or cancel pending work. It currently runs in **Simulation**: scheduled results are marked simulated and do not publish to X, Facebook or Instagram. Each merchant has separate saved schedules, and the server processes due work while the browser is closed. Each workspace allows up to 500 saved posts or 4 MB of serialized saved content, including recovery records. Canceled posts remain in history and count toward these limits. Live posting requires each merchant's provider authorization and a separately verified integration. Do not enter provider tokens in Chip storage or assume a simulated result was published. Use the app's setup instructions and current status before relying on an external provider.
 
 
+### Pay for site purchases with MoonPay
+
+When **Review MoonPay checkout** appears, you can pay Isolex Corporation by card for a paid Chip, a support plan invoice, a saved advertising campaign or a one-time openTILL invoice. DUC remains available. MoonPay only appears when the connection is enabled. Eligibility, minimum amounts and provider fees apply. Fractional-cent prices require DUC.
+
+1. Choose one payment method before opening a quote. Review the USD total and recipient, then select **Continue to MoonPay**. Check the final total and any fees on MoonPay.
+2. Return to your purchase and choose **Check payment**. openTILL verifies the charge and the USDC deposit on Solana. If confirmation is delayed, keep the reference and check the original purchase. Contact support before paying again.
+3. **Chips** require a separate signature in the original SMPF wallet to mint or renew. Keep SOL for fees and NFT account rent. If the transaction expires after you paid, reopen the Chip and prepare the NFT transaction again. There is no second purchase.
+4. **Support plans** activate for one month. MoonPay and DUC renewals require a separate payment each month.
+5. **Ads** use the saved draft under **Your campaigns**. Payment covers its selected placements. The campaign still needs final approval before it runs.
+
+This option does not buy DUC, connect a merchant to payment processing or change how customers pay at a store.
+
 ### Pay a support subscription
 
-Choose a plan or renewal in **Subscriptions** and open its DUC invoice. Prices are in USD with a time-limited DUC quote. Review the receiving address, mint, network, fees and expiry, then use the supplied QR or wallet link so its payment reference is included. Choose **Check DUC payment** after approving.
+In **Subscriptions**, a merchant owner or administrator can select **Choose plan** or **Renew plan** for a published support plan. Review the monthly USD amount on the invoice. If a card checkout is already open for that plan, return to the existing invoice to check it.
 
-A verified finalized payment activates the purchased period. Subscription payments purchase one calendar month and require a new approval to renew; connecting a wallet does not authorize future debits. For a late or uncertain payment, preserve the signature and contact support before paying again.
+- **Card** — Select **Review Stripe checkout** when offered, confirm the USD total and choose **Continue to Stripe**. Return to the invoice and select **Check payment**. You can pay without setting up a merchant Stripe account or funding a wallet. MoonPay may also appear when enabled.
+- **DUC** — Request a time-limited quote and check the USD price and token amount. Review the receiving address, mint, network, fees and expiry, then use the supplied QR or wallet link so its payment reference is included. Choose **Check DUC payment** after approving.
+
+Each verified payment covers one calendar month. DUC and one-time card payments require a new approval each month.
+
+### Manage monthly Stripe support
+
+When an eligible merchant owner or administrator is signed in and a paid period is not already running, the support invoice offers an unchecked monthly renewal option. Leave it off for a single payment. To enroll, review the displayed USD amount, check the authorization, choose **Review monthly Stripe subscription** and confirm on Stripe. The card is charged today and monthly until canceled. Only verified paid periods extend support.
+
+Open **Subscriptions** to see your amount and next billing date. Select **Stop automatic renewal** and confirm before the next billing date to prevent the next charge. Check for the stopped status. You keep the rest of the paid period. If payment needs attention, contact support before making another purchase. If payment is delayed, keep the checkout reference or wallet signature and contact support before paying again.
 
 ## Device Shop
 
 ### Choose compatible equipment
 
-Review **Device Shop** for actual product images, provider/MSP labels, compatibility and setup notes. Confirm the terminal model, merchant provisioning and active openTILL connector before ordering. A listed provider device and a working automatic payment connection are different statuses.
+Use **Device Shop** for workstations, receipt printers, scanners, scales, drawers, displays and accessories. **POS Terminals** are the workstations that run openTILL. Search by model or choose a category to narrow the list. For the **PAX Elys Workstation**, choose **Request a quote** and confirm your configuration with North. Card acceptance requires a separate approved reader.
 
-Payment pin pads are under **Card Readers**, with an MSP/provider filter including **openTILL PAY**. **POS Terminals** are the workstations running openTILL. For openTILL PAY, review the model's country and network requirements, then use the linked payment setup to connect your own Stripe account and register the device. Hardware purchase does not approve a processing account.
+Card readers are specific to your payment processor. Open that processor’s setup from your payment settings, check the available models and confirm account eligibility, firmware and provisioning before ordering. Hardware purchase alone cannot activate payments.
 
 Review the current price, seller, shipping and return terms. Some listings lead to outside retailers, whose final checkout and payment methods apply. Test the actual scanner, printer, drawer and displays before opening a register. Do not rely on retired free-reader offers.
 
@@ -596,6 +660,8 @@ Everyone signs up and signs in at [main.opentill.io](https://main.opentill.io). 
 Operators receive only public storefront content. Your wallet signature, login session, staff PINs and private payment records stay with openTILL. If sign-in fails, return to main.opentill.io and start a fresh sign-in. Never share a recovery phrase or enter credentials on a node address.
 
 ### What Flock serves
+
+The [Flock page](/flock) shows how many approved nodes are online. An online node has a live connection and a recent successful hosting check. The total excludes pending and paused nodes. The count refreshes about every 30 seconds while the page is visible. **Node count unavailable** means the check failed. A zero means no approved nodes were online at the last check.
 
 Main checks that a storefront is active and online ordering is enabled on each menu request. An assigned node can return its public products, prices, modifiers and availability for up to 10 seconds. Refresh after a change. Checkout still uses current server rules. This public availability display does not reserve inventory.
 
@@ -834,7 +900,9 @@ Use **Add token** with the actual mint address to track a custom token locally. 
 
 ### Understand USD and DUC amounts
 
-Chip, subscription, advertising and other supported listings use USD base prices and show a DUC equivalent. The latest available verified CoinGecko rate is retained when a new rate cannot be fetched; the interface shows the last trade/check information. Updates are checked every 30 seconds, subject to provider limits. A quiet market may have an older last trade.
+The ticker, Dispenser, paid Chips, subscriptions, advertising and DUC checkouts use the latest available CoinGecko price for the openTILL Solana mint. Select the ticker to see the [market source](https://www.geckoterminal.com/solana/tokens/HduiwhPVavapx13moQDcg5Tk7YNyGoR3S8n94SZhL5o4). Check the last trade date. During quiet periods, the latest trade may be days old and the price can differ from a swap quote.
+
+openTILL checks for changes every 30 seconds, subject to provider limits. If the feed is unavailable, the last verified CoinGecko rate stays in use until a newer rate arrives. **Quotes paused** means there is no verified rate to use. Review the final amount, fees and expiry before signing. Existing quotes keep their original terms until they expire. Only Dispenser purchases receive the displayed purchase bonus. Free and included Chips do not need a conversion.
 
 Listings are estimates. A payment quote fixes the amount for its limited validity window and shows relevant fees. Review the quote before signing. Submitted payments retain their recorded amounts and require reconciliation before a replacement payment. External retailers may use different final prices and accepted payment methods.
 
@@ -891,9 +959,9 @@ All placements use wide **3:1** banners. Recommended image sizes are **2400 × 8
 
 ### Review the price and pay
 
-Each placement shows its published USD price and campaign length. The campaign total adds the prices of all selected placements. **Pricing not set** means purchases are closed for that placement; you can still prepare a draft. Every selected placement needs media and an enabled price before checkout. Checkout creates one combined DUC quote from the current conversion rate. Select your SMPF wallet or an external Solana wallet and review every placement, its price and duration, the total DUC amount, receiving vault, SOL costs and expiry before personally approving.
+Each placement shows its published USD price and campaign length. The campaign total adds the prices of all selected placements. **Pricing not set** means purchases are closed for that placement; you can still prepare a draft. Every selected placement needs media and an enabled price before checkout. Save your draft and check **Your campaigns** for MoonPay availability. For DUC, checkout creates one combined quote from the current conversion rate. Select your SMPF wallet or an external Solana wallet and review every placement, its price and duration, the total DUC amount, receiving vault, SOL costs and expiry before personally approving.
 
-The wallet needs DUC and SOL. Restore the linked SMPF wallet on this device if needed; a customer PIN is not its wallet password. If a submission is interrupted or a signed payment is pending, use **Check payment**. Do not pay again until the original result is known.
+For DUC payments the wallet needs DUC and SOL. Restore the linked SMPF wallet on this device if needed; a customer PIN is not its wallet password. If a submission is interrupted or a signed payment is pending, use **Check payment**. Do not pay again until the original result is known.
 
 ### Follow review and campaign status
 
@@ -951,7 +1019,11 @@ A referred merchant needs **$1,000 in cumulative net settled USD credit/debit ba
 
 PayPal, MoonPay, cash, EBT, wallet payments, self-payments, tests, voids and pending activity do not count. Refunds, reversals and chargebacks reduce qualifying volume. A POS closeout is not a processor settlement. Statement review may delay updates.
 
-Commission rates apply to the agency’s verified net processing residuals for these card gateways. Individual terms take precedence over defaults. Residuals do not require the upfront bonus threshold. North applications still use the assigned AppSubmit profile.
+Open **Ambassador Dashboard → Payouts → Your card commissions by gateway** to compare openTILL PAY, North, Shift4 and CardPointe. Each gateway has its own residual percentage, upfront USD bonus payable in USDC and additional DUC bonus. An individual agreement replaces that gateway’s default only. Disabled terms yield no new processing payables for that gateway. Public recruitment shows published defaults. Your signed terms may differ.
+
+The verified gateway on the approved merchant account determines the single upfront award. Using another gateway does not earn a second award. Each residual uses the rate for the gateway on its own statement and the agency’s verified net residuals. The upfront threshold does not apply to residuals. DUC is handled separately from the USDC payout review. Changes leave previously reviewed amounts intact. North applications still use the assigned AppSubmit profile.
+
+**Example.** Suppose your openTILL PAY rate is 25% and your Shift4 rate is 40%. On $80 of verified agency net residuals from each gateway, your shares would be 20 USDC and 32 USDC before any adjustments. These example rates apply to the agency’s earnings. The merchant’s $1,000 in settled card sales determines upfront eligibility only. Check **Payouts** for your own rates and payment status.
 
 Review **Ambassador activity and upfront bonus recovery** in [Terms of Service](/TermsOfService#ambassador-bonuses). If your signup predates these terms, you can review and accept the supplement under **Payouts → Processing bonuses and residuals**. It covers new qualifying accounts only. Earlier signed terms and earned compensation stay on record.
 
@@ -970,6 +1042,10 @@ Your agreed percentage applies to a direct recruit's verified original earnings.
 Qualified awards enter commission batches automatically. Payment waits until the underlying sub-ambassador earning is paid. A fully offset residual has no wallet transfer and does not trigger automatic network payments. Complete identity verification and link your own USDC payout wallet in **Payouts**. Automatic network payments also require enabled agreed terms and an authorized platform budget. Check the actual pending, held and finalized payment states; a batch total is not a wallet deposit. Existing DUC signup rewards are separate.
 
 ### Find prospects and prepare marketing
+
+**Daily POS leads** appear under **Leads & follow-up** when a business has a recent POS need and publishes a business email or phone. Each lead shows the business name, available contact details, date and a short reason to follow up. Select the phone number or email to open your own phone or email app. Review the business website when supplied. Check contact preferences before reaching out. openTILL does not send an automatic invitation.
+
+The service looks for up to one new business per eligible ambassador each day and retries when there is no suitable match. A new lead is not guaranteed every day. **Earlier records without contacts** stay outside active totals. Choose **Add business details** only when you can confirm the business name and a public phone or email.
 
 **Prospect mining** is available from ambassador tools without separate CRM access. Use relevant business and intent criteria, review each prospect's public evidence, and choose **Add lead** for a qualified prospect. Use **Send to phone** when offered to continue follow-up on your device. Check any supplied leads for relevance before contacting a business.
 

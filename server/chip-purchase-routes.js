@@ -19,14 +19,86 @@ async function assertReviewedBuilderChip(db,chip,purchase=null){
  const approved=chip?.id?(await loadBuilderChips(db,[chip.id],{requireRuntime:true})).find(item=>item.id===chip.id):null;
  if(!approved||(purchase&&!matchesBuilderChipPurchase(purchase,approved)))throw fail(409,'Builder Chip review or builder account is not active. Contact support before minting or renewing.');
 }
-function view(q){return {id:q.id,chip_id:q.chip_id,status:q.status,wallet:q.wallet,mint:q.mint,price:q.price,usd_amount:q.usd_amount??null,pricing_currency:q.pricing_currency||null,usd_per_duc:q.market?.usd_per_duc||null,rate_source:q.market?.source||null,quoted_at:q.created_at||q.market?.quote_issued_at||q.market?.observed_at||null,rate_observed_at:q.market?.observed_at||null,rate_last_trade_at:q.market?.last_trade_at||null,rate_status:q.market?.price_status||null,expires_at:q.quote_expires_at||q.market?.expires_at||null,recurring:q.recurring,interval:q.interval,ends_at:q.ends_at||null,signature:q.signature||null,transaction:q.status==='prepared'?q.transaction:undefined,network_fee_lamports:q.network_fee_lamports,gross_units:q.gross_units,decimals:q.decimals,renewal:q.renewal,last_height:q.last_height,...(q.activation_type==='builder_extension'?{activation_type:'builder_extension',extension_key:builderChipFeatureKey(q.chip_id),builder_id:q.builder_id,submission_id:q.submission_id}:{})};}
+function view(q){return {id:q.id,payment_provider:q.payment_provider,site_paid:!!q.site_signature,chip_id:q.chip_id,status:q.status,wallet:q.wallet,mint:q.mint,price:q.price,usd_amount:q.usd_amount??null,pricing_currency:q.pricing_currency||null,usd_per_duc:q.market?.usd_per_duc||null,rate_source:q.market?.source||null,quoted_at:q.created_at||q.market?.quote_issued_at||q.market?.observed_at||null,rate_observed_at:q.market?.observed_at||null,rate_last_trade_at:q.market?.last_trade_at||null,rate_status:q.market?.price_status||null,expires_at:q.quote_expires_at||q.market?.expires_at||null,recurring:q.recurring,interval:q.interval,ends_at:q.ends_at||null,signature:q.signature||null,transaction:q.status==='prepared'?q.transaction:undefined,network_fee_lamports:q.network_fee_lamports,gross_units:q.gross_units,decimals:q.decimals,renewal:q.renewal,last_height:q.last_height,...(q.activation_type==='builder_extension'?{activation_type:'builder_extension',extension_key:builderChipFeatureKey(q.chip_id),builder_id:q.builder_id,submission_id:q.submission_id}:{})};}
+
+// Reuse the same offer, eligibility, renewal, and supply rules for both payment methods.
+async function chipOffer(db,req,m,existing,chip,chipId,wallet,current,site=false){
+  let terms;try{terms=chipTerms(chip);}catch(e){throw fail(409,e.message);}
+  if(current)await assertReviewedBuilderChip(db,chip,current);
+  if(current&&current.wallet!==wallet)throw fail(409,'Renew with the SMPF wallet holding the existing Chip NFT');
+  if(current&&Date.parse(current.ends_at)>Date.now()+7*86400000)throw fail(409,'This subscription is active. Renewal opens seven days before expiry');
+  if(!current){const[reserved]=await db.query("SELECT record_json FROM chip_purchase_orders WHERE chip_id=? AND status IN ('prepared','submitted','active','site_pending','site_paid')",[chipId]);const firsts=reserved.map(r=>parse(r.record_json)).filter(q=>!q.renewal);if(chip.total_supply&&firsts.length>=Number(chip.total_supply))throw fail(409,'Chip supply is reserved or sold out');if(chip.max_per_wallet&&firsts.filter(q=>q.wallet===wallet).length>=Number(chip.max_per_wallet))throw fail(409,'This wallet has reached the Chip limit');}
+  const q={id:crypto.randomUUID(),merchant_id:m.id,user_id:req.user.id,chip_id:chipId,wallet,status:'prepared',name:String(chip.name),description:String(chip.short_description||chip.name),image:'https://main.opentill.io'+(/^\/chips\/[a-z0-9_-]+\.svg$/.test(chip.image_url)?chip.image_url:'/duc-token.png'),...terms,market:!site&&Number(terms.usd_amount)>0?await getDUCMarketPrice():null,renewal:Boolean(current),mint:current?.mint,previous_end:current?.ends_at,created_at:new Date().toISOString(),quote_expires_at:new Date(Date.now()+90000).toISOString()};
+  return q;
+}
+export const siteChip={
+ ensure:ensureChipSchema,
+ async locate(db,req){
+   const m=await merchant(db,req,true),id=String(req.body.chip_id||'');
+   if(!id||id.length>100)throw fail(400,'Choose a Chip.');
+   const existing=(await orders(db,m.id)).filter(q=>q.chip_id===id);
+   const current=existing.find(q=>q.status!=='active'&&q.site_attempt_id&&['site_pending','site_paid','prepared','submitted'].includes(q.status));
+   if(current&&current.user_id!==req.user.id)throw fail(403,'Use the account that started this purchase.');
+   return {id,m,owner:m.id,existing,attempt:current?.site_attempt_id};
+ },
+ async reserve(db,req,{m,id:chipId,existing},a){
+   const wallet=String(req.body.wallet||'');
+   const chip=await get(db,'Chip',chipId,true);
+   assertChipPurchaseAllowed(chip);assertChipMerchantEligibility(chip,m);await assertReviewedBuilderChip(db,chip);
+   if(chipId===commerceChipId)await requireCommerceChipEligibility(db,m);
+   if(existing.some(q=>['prepared','submitted'].includes(q.status)))throw fail(409,'Check your existing Chip transaction first.');
+   const current=existing.find(q=>q.status==='active');
+   if(current&&!current.recurring)throw fail(409,'This Chip is already activated.');
+   const {PublicKey}=await import('@solana/web3.js');
+   try{if(!PublicKey.isOnCurve(new PublicKey(wallet).toBytes()))throw Error();}catch{throw fail(400,'Choose a valid SMPF wallet.');}
+   const q=await chipOffer(db,req,m,existing,chip,chipId,wallet,current,true);
+   // Check ownership on renewal and simulate the independent NFT transaction before charging.
+   await buildChipTransaction({...q,usd_amount:'0'},null,chipRPC());
+   Object.assign(q,{status:'site_pending',site_attempt_id:a.id,payment_provider:a.provider||'moonpay_site',quote_expires_at:null});
+   await save(db,q,true);
+   return {amount:q.usd_amount,wallet,order:q.id};
+ },
+ async finish(db,req,a,r){
+   await get(db,'Merchant',a.owner,true);
+   const q=(await orders(db,a.owner)).find(q=>q.id===a.terms.order);
+   if(q?.status!=='site_pending'||q.payment_provider!==(a.provider||'moonpay_site')||q.site_attempt_id!==a.id||q.chip_id!==a.target_id||q.wallet!==a.terms.wallet||
+       q.usd_amount!==a.terms.amount||q.user_id!==a.user_id)throw fail(409,'Chip purchase changed.');
+   q.status=r.status==='paid'?'site_paid':'expired';
+   if(r.status==='paid')q.site_signature=r.signature;
+   await save(db,q);
+ }
+};
+async function preparePaidMint(db,req,q,chip,c,wallet){
+ if(q.user_id!==req.user.id||wallet!==q.wallet||!q.site_signature)throw fail(409,'Use the original SMPF wallet for this paid Chip.');
+ if(q.payment_provider==='stripe_site'){
+   const [[paid]]=await db.query("SELECT id FROM site_commerce_attempts WHERE id=? AND signature=? AND state='paid' AND charge_id IS NULL FOR UPDATE",[q.site_attempt_id,q.site_signature]);
+   if(!paid||!/^stripe:pi_[A-Za-z0-9]{8,72}$/.test(q.site_signature))throw fail(409,'The Stripe receipt needs reconciliation.');
+ }else{
+   const receipt=await get(db,'SolanaPaymentReceipt',q.site_signature,true);
+   if(receipt?.provider!=='moonpay_site'||receipt.kind!=='chip'||receipt.reference!==q.site_attempt_id)throw fail(409,'The site payment needs reconciliation.');
+ }
+ await assertReviewedBuilderChip(db,chip,q);
+ const terms=chipTerms(chip);
+ if(terms.usd_amount!==q.usd_amount||terms.interval!==q.interval||terms.billing_type!==q.billing_type)throw fail(409,'Chip terms changed. Contact support about your paid purchase.');
+ q.quote_expires_at=new Date(Date.now()+90000).toISOString();
+ Object.assign(q,await buildChipTransaction({...q,usd_amount:'0',status:'prepared'},null,c),{status:'prepared'});
+ await save(db,q);
+ return {order:view(q)};
+}
+function releaseMint(q,status){
+ if(!q.site_signature){q.status=status;return;}
+ // An expired blockhash never invalidates an already finalized Commerce receipt.
+ q.status='site_paid';
+ for(const k of ['transaction','message','signature','signed_transaction','last_height','quote_expires_at'])delete q[k];
+}
+
 export async function reconcile(db,req,q,c){
  if(!['prepared','submitted'].includes(q.status))return q;
  let signature=q.signature,receipt=null;
  if(signature)receipt=await c.getTransaction(signature,{commitment:'finalized',maxSupportedTransactionVersion:0});
  else {const ss=await c.getSignaturesForAddress(new (await import('@solana/web3.js')).PublicKey(q.renewal?q.wallet:q.mint),{limit:1000},'finalized');for(const s of ss){if(s.blockTime&&s.blockTime<Math.floor(Date.parse(q.created_at)/1000)-60)break;const tx=await c.getTransaction(s.signature,{commitment:'finalized',maxSupportedTransactionVersion:0});if(chipReceiptMatches(q,tx)){signature=s.signature;receipt=tx;break;}}if(!receipt&&ss.length===1000)return q;}
  if(receipt){
-  if(receipt.meta?.err){q.status='failed';await save(db,q);return q;}
+  if(receipt.meta?.err){releaseMint(q,'failed');await save(db,q);return q;}
   if(!chipReceiptMatches(q,receipt))throw fail(409,'Transaction does not match this Chip purchase; administrator reconciliation required');
   // Lock the merchant before this call. Activation and receipt are committed atomically.
   q.status='active';q.signature=signature;q.activated_at=new Date().toISOString();q.ends_at=q.recurring?chipPeriodEnd(Math.max(Date.now(),Date.parse(q.previous_end)||0),q.interval):null;
@@ -40,11 +112,11 @@ export async function reconcile(db,req,q,c){
  const finalizedHeight=await c.getBlockHeight('finalized');
  if(finalizedHeight>q.last_height){
   // A missing historical receipt must not be treated as a failed submitted payment.
-  if(signature){const statuses=await c.getSignatureStatuses([signature],{searchTransactionHistory:true});const s=statuses.value[0];if(s?.err){q.status='failed';await save(db,q);return q;}
+  if(signature){const statuses=await c.getSignatureStatuses([signature],{searchTransactionHistory:true});const s=statuses.value[0];if(s?.err){releaseMint(q,'failed');await save(db,q);return q;}
    // Only a fresh, expired blockhash plus an absent signature still inside the
    // recent-status cache is conclusive. Older unavailable history remains pending.
-   if(!s&&finalizedHeight<=q.last_height+100){q.status='expired';await save(db,q);}return q;}
-  q.status='expired';await save(db,q);
+   if(!s&&finalizedHeight<=q.last_height+100){releaseMint(q,'expired');await save(db,q);}return q;}
+  releaseMint(q,'expired');await save(db,q);
  }else if(q.signed_transaction){try{await c.sendRawTransaction(Buffer.from(q.signed_transaction,'base64'),{skipPreflight:false,maxRetries:2});}catch{/* Retry only these identical signed bytes. */}}return q;
 }
 router.get('/api/public/chip-nft/:id',throttle(120),route(async req=>{await ensureChipSchema();const[[row]]=await pool.query('SELECT record_json FROM chip_purchase_orders WHERE id=?',[String(req.params.id).slice(0,64)]);if(!row)throw fail(404,'NFT metadata not found');const q=parse(row.record_json);return {name:q.name,symbol:'OTCHIP',description:q.description,image:q.image,external_url:'https://main.opentill.io/ChipDetail?id='+encodeURIComponent(q.chip_id),attributes:[{trait_type:'Feature Chip',value:q.chip_id},{trait_type:'License',value:'Merchant account; subscription terms apply'}],properties:{category:'image',files:[{uri:q.image,type:q.image.endsWith('.svg')?'image/svg+xml':'image/png'}]}};}));
@@ -72,13 +144,13 @@ router.post('/api/merchant/chip-purchases/prepare',requireAuth,throttle(8),route
   const {PublicKey}=await import('@solana/web3.js');try{if(!PublicKey.isOnCurve(new PublicKey(wallet).toBytes()))throw Error();}catch{throw fail(400,'Choose a valid SMPF wallet');}
   const c=chipRPC(),existing=(await orders(db,m.id)).filter(q=>q.chip_id===chipId);
   for(const q of existing.filter(q=>['prepared','submitted'].includes(q.status))){const updated=await reconcile(db,req,q,c);if(['prepared','submitted'].includes(updated.status))return {order:view(updated)};}
+  const reservedSite=(await orders(db,m.id)).find(q=>q.chip_id===chipId&&['site_pending','site_paid'].includes(q.status));
+  if(reservedSite){
+    if(reservedSite.status==='site_pending')throw fail(409,'Check your card purchase first.');
+    return preparePaidMint(db,req,reservedSite,chip,c,wallet);
+  }
   const current=(await orders(db,m.id)).find(q=>q.chip_id===chipId&&q.status==='active');if(current&&!current.recurring)return {order:view(current)};
-  let terms;try{terms=chipTerms(chip);}catch(e){throw fail(409,e.message);}
-  if(current)await assertReviewedBuilderChip(db,chip,current);
-  if(current&&current.wallet!==wallet)throw fail(409,'Renew with the SMPF wallet holding the existing Chip NFT');
-  if(current&&Date.parse(current.ends_at)>Date.now()+7*86400000)throw fail(409,'This subscription is active. Renewal opens seven days before expiry');
-  if(!current){const[reserved]=await db.query("SELECT record_json FROM chip_purchase_orders WHERE chip_id=? AND status IN ('prepared','submitted','active')",[chipId]);const firsts=reserved.map(r=>parse(r.record_json)).filter(q=>!q.renewal);if(chip.total_supply&&firsts.length>=Number(chip.total_supply))throw fail(409,'Chip supply is reserved or sold out');if(chip.max_per_wallet&&firsts.filter(q=>q.wallet===wallet).length>=Number(chip.max_per_wallet))throw fail(409,'This wallet has reached the Chip limit');}
-  const q={id:crypto.randomUUID(),merchant_id:m.id,user_id:req.user.id,chip_id:chipId,wallet,status:'prepared',name:String(chip.name),description:String(chip.short_description||chip.name),image:'https://main.opentill.io'+(/^\/chips\/[a-z0-9_-]+\.svg$/.test(chip.image_url)?chip.image_url:'/duc-token.png'),...terms,market:Number(terms.usd_amount)>0?await getDUCMarketPrice():null,renewal:Boolean(current),mint:current?.mint,previous_end:current?.ends_at,created_at:new Date().toISOString(),quote_expires_at:new Date(Date.now()+90000).toISOString()};
+  const q=await chipOffer(db,req,m,existing,chip,chipId,wallet,current);
   const vault=(await list(db,'DUCVaultSettings')).filter(v=>v.merchant_id==null).sort((a,b)=>String(b.created_date||'').localeCompare(String(a.created_date||'')))[0];
   Object.assign(q,await buildChipTransaction(q,vault,c));await save(db,q,true);await audit(db,req,'chip.purchase.prepared','Merchant',m.id,{purchase_id:q.id,chip_id:chipId,price:q.price});return {order:view(q)};
  });

@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import { useEffect, useState } from 'react';
 import { Activity, Building2, Check, Coins, Copy, KeyRound, Network, Plus, Receipt, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,7 @@ function Setup({ node, state }) {
   const [open, setOpen] = useState(false);
   const close = changed => { setOpen(false); if (changed) state.refresh(); };
   return <section className={panel + ' p-5 sm:p-6'}>
+    <div className="flex justify-end"><QuickGuide topic="enroll" /></div>
     <AgentInstall node={node} enrollmentButton={
       <Button type="button" className={primary} disabled={state.busy} onClick={() => setOpen(true)}>
         <KeyRound /> {node.enrolled ? 'Re-enroll node' : 'Get enrollment code'}
@@ -124,6 +126,7 @@ export default function FlockDashboard() {
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 sm:py-10">
     <div className="mx-auto max-w-6xl space-y-5">
       <FlockHeader title="Operator dashboard" subtitle="Manage your nodes, check their connections and review verified activity." onRefresh={refresh} busy={busy}>
+        <QuickGuide topic="flock_operator" />
         {snapshot && <Button asChild className={action + ' bg-cyan-200 text-slate-950 hover:bg-cyan-100'}><a href="/SMPFWallet"><Wallet /> SMPF wallet</a></Button>}
         <Button type="button" className={action + ' bg-white text-slate-900 hover:bg-slate-100'} disabled={leaving} onClick={signOut}>Sign out of openTILL</Button>
       </FlockHeader>
@@ -190,7 +193,7 @@ export default function FlockDashboard() {
         </section>
         <NodeResources node={node} />
         <section aria-label="Lifetime verified activity" className="space-y-3">
-          <h2 className="text-lg font-bold">Lifetime verified activity</h2>
+          <h2 className="text-lg font-bold">Lifetime verified activity <QuickGuide topic="usage" /></h2>
           <Metrics items={[
             { icon: Activity, label: 'Menus served', value: number(node.served) },
             { icon: Receipt, label: 'Transactions', value: number(node.transactions) },
@@ -200,7 +203,7 @@ export default function FlockDashboard() {
           <div className={panel + ' p-5'}><RateNote snapshot={snapshot} /></div>
         </section>
         <section className={panel + ' space-y-3 p-5 sm:p-6'}>
-          <h2 className="text-lg font-bold">DUC settlement</h2>
+          <h2 className="text-lg font-bold">DUC settlement <QuickGuide topic="rewards" /></h2>
           <RewardTotals node={node} />
           <p className={muted}>A Super Admin reviews and approves each reward. Automatic payments require a funded budget and are subject to its daily cap.</p>
         </section>

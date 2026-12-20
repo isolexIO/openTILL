@@ -399,6 +399,7 @@ export default function ChipManagement() {
 }
 
 function ChipForm({ chip, onSubmit, onCancel, error, saving }) {
+  const [library,setLibrary]=useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [formData, setFormData] = useState(chip || {
     name: '',
@@ -471,6 +472,18 @@ function ChipForm({ chip, onSubmit, onCancel, error, saving }) {
 
       <div>
         <Label>Chip Image</Label>
+        <div>
+          <Button type="button" variant="outline" onClick={async()=>{
+            if(library){setLibrary(null);return;}
+            try{const {files}=await openTILL.platformFiles({action:'read'});setLibrary(files.filter(f=>f.mime.startsWith('image/')));}
+            catch(error){alert(error.message||'Unable to open the public file library.');}
+          }}>{library?'Close library':'Use IPFS image'}</Button>
+          {library?.length===0&&<p className="mt-2 text-sm">Publish artwork in IPFS files first.</p>}
+          {library?.length>0&&<div className="mt-2 grid max-h-52 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">{library.map(f=>
+            <button key={f.cid} className="rounded-lg border p-2 text-xs text-slate-900 bg-white" type="button" onClick={()=>{setFormData(prev=>({...prev,image_url:'https://main.opentill.io'+f.url}));setLibrary(null);}}>
+              <img src={f.url} loading="lazy" alt="" className="mx-auto h-12 w-12 object-contain"/><span className="break-all">{f.name}</span>
+            </button>)}</div>}
+        </div>
         <div className="flex items-center gap-4">
           {formData.image_url && (
             <img src={formData.image_url} alt="Preview" className="w-20 h-20 rounded-lg object-cover" />

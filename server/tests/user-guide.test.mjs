@@ -7,7 +7,19 @@ const markdown=fs.readFileSync(new URL('../../public/opentill-user-guide.md',imp
 const guide=parsePublicGuide(markdown),sections=guide.sections;
 
 test('public guide and download share the current complete source',()=>{
-  assert.equal(guide.updated,'2026-12-17');
+  assert.equal(guide.updated,'2026-12-19');
+  assert.match(markdown,/Daily POS leads[\s\S]*business email or phone/);
+  assert.match(markdown,/Pay for site purchases with MoonPay/);
+  assert.match(markdown,/Pay for site purchases with Stripe/);
+  assert.match(markdown,/Renew plan[\s\S]+Review Stripe checkout[\s\S]+without setting up a merchant Stripe account/);
+  assert.doesNotMatch(markdown,/Support subscriptions accept DUC and, when offered, MoonPay/);
+  assert.match(markdown,/Cancel unpaid checkout/);
+  assert.match(markdown,/unchecked monthly renewal option/);
+  assert.match(markdown,/Stop automatic renewal/);
+  assert.match(markdown,/Buy a Stripe reader[\s\S]+Buy from Stripe[\s\S]+Request a quote/);
+  assert.doesNotMatch(markdown,/Accept new Stripe site payments/);
+  for(const [role] of GUIDE_AUDIENCES)assert.ok(guideSections(sections,role).some(s=>s.content.some(a=>a.title==='Pay a one-time openTILL invoice')));
+  assert.doesNotMatch(markdown,/Verify and save paused|Merchant API secret/);
   assert.equal(markdown,fs.readFileSync(new URL('../../docs/opentill-user-guide.md',import.meta.url),'utf8'));
   assert.ok(sections.length>=25);
   for(const id of ['advertising-with-duc','smpf-wallet-recovery','duc-dispenser','tokens-duc-prices','fund-your-wallet-with-stripe-and-swap-on-jupiter','customer-guide','builders-chip-submissions','ambassador-program-tools','delivery-driver-workflows'])assert.ok(sections.some(section=>section.id===id),id);

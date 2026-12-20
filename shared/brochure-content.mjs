@@ -117,7 +117,7 @@ export const DEFAULT_SECTIONS = [
   {
     icon: 'HardDrive',
     title: 'Device Shop',
-    description: 'Buy card readers, printers, and hardware from the platform.',
-    bullets: ['Curated device catalog', 'Order tracking', 'Hardware pairing guides'],
+    description: 'Compare POS workstations, printers, scanners and accessories.',
+    bullets: ['POS workstations', 'Counter accessories', 'Compatibility notes'],
   },
 ];

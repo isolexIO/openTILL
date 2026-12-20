@@ -118,7 +118,7 @@ export default function SubscriptionManagementSection({ merchant, isAdmin, onUpd
           <Alert className="bg-blue-50 border-blue-200">
             <AlertCircle className="h-4 w-4 text-blue-600" />
             <AlertDescription className="text-blue-800 text-sm">
-              Invoice {invoice.invoice_number} generated. Awaiting verified DUC payment.
+              Invoice {invoice.invoice_number} generated. Awaiting verified payment.
             </AlertDescription>
           </Alert>
         )}
@@ -136,7 +136,7 @@ export default function SubscriptionManagementSection({ merchant, isAdmin, onUpd
         <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
           <AlertDialogContent className="max-w-md">
             <AlertDialogHeader>
-              <AlertDialogTitle>Pay Subscription in DUC</AlertDialogTitle>
+              <AlertDialogTitle>Pay subscription</AlertDialogTitle>
               <AlertDialogDescription>
                 <div className="space-y-3 mt-4">
                   <div>
@@ -148,7 +148,7 @@ export default function SubscriptionManagementSection({ merchant, isAdmin, onUpd
                     <p className="font-semibold">{invoice.to_plan}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-600">Monthly USD reference (paid in DUC)</p>
+                    <p className="text-xs text-gray-600">Monthly price in USD</p>
                     <p className="font-semibold">${invoice.monthly_amount}</p>
                   </div>
                   <div>
@@ -161,7 +161,7 @@ export default function SubscriptionManagementSection({ merchant, isAdmin, onUpd
             <div className="flex gap-3">
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={handleApproveInvoice} disabled={loading}>
-                {loading ? 'Opening...' : 'Open DUC payment link'}
+                {loading ? 'Opening...' : 'Open payment link'}
               </AlertDialogAction>
             </div>
           </AlertDialogContent>

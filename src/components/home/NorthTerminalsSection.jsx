@@ -1,10 +1,19 @@
-import {usePaymentAvailability} from '@/hooks/usePaymentAvailability';
+import {Monitor, ArrowRight} from 'lucide-react';
 import {createPageUrl} from '@/utils';
-export default function NorthTerminalsSection(){
- const availability=usePaymentAvailability();
- return <section id="north-terminals" aria-labelledby="north-terminals-title" className="py-16 sm:py-24 bg-slate-950 text-white"><div className="max-w-7xl mx-auto px-6"><div className="flex flex-wrap items-center justify-between gap-6 mb-10"><div className="max-w-2xl"><h2 id="north-terminals-title" className="mt-5 text-3xl sm:text-4xl font-bold">Payment terminals</h2>{!availability.cardsAvailable&&<p className="mt-3 text-sm font-bold text-amber-200">North terminal payments — Coming soon</p>}<p className="mt-4 text-lg text-slate-300">Find a terminal for your counter, checkout lane or mobile service. Explore individual supported Ingenico models in the Device Shop.</p></div><a href={createPageUrl('DeviceShop')} className="inline-flex items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-500 px-6 py-3 font-semibold text-white">Browse terminals →</a></div><div className="grid sm:grid-cols-3 gap-6">{[
- ['Ingenico LANE/3000','Customer-facing checkout','ingenico-lane3000.webp'],
- ['Ingenico DESK/2600','Countertop service','ingenico-desk2600-wifi.webp'],
- ['Ingenico MOVE/5000','Portable payments','IngenicoMove5000.webp']
- ].map(([name,label,image])=><a key={name} href={createPageUrl('DeviceShop')+'?search='+encodeURIComponent(name)} className="group rounded-2xl overflow-hidden border border-slate-700 bg-slate-900 hover:border-blue-400 transition-colors"><div className="h-56 bg-white p-6"><img src={'/devices/north/'+image} alt={name} loading="lazy" className="h-full w-full object-contain group-hover:scale-105 transition-transform"/></div><div className="p-5"><p className="text-sm text-blue-300">{label}</p><h3 className="mt-1 text-xl font-semibold">{name}</h3><span className="inline-block mt-4 text-sm text-slate-300">Explore terminal options →</span></div></a>)}</div><p className="mt-6 text-sm text-slate-400">Pricing by quote. A merchant processing account, approved terminal configuration and openTILL activation are required.</p></div></section>;
+
+export default function CounterHardware() {
+  return (
+    <section id="north-terminals" aria-labelledby="counter-title" className="scroll-mt-40 border-b border-slate-200 bg-white text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-5 py-7 sm:flex-nowrap sm:gap-6">
+        <Monitor aria-hidden="true" className="hidden h-10 w-10 shrink-0 text-blue-700 dark:text-cyan-200 sm:block"/>
+        <div className="flex-1 basis-full">
+          <h2 id="counter-title" className="text-xl font-bold">Set up your counter</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">Compare workstations, printers, scanners and accessories. Choose your card reader through your payment processor.</p>
+        </div>
+        <a href={createPageUrl('DeviceShop')} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-current px-4 font-semibold text-blue-800 hover:bg-blue-50 dark:text-cyan-200 dark:hover:bg-slate-800">
+          Device Shop <ArrowRight aria-hidden="true" className="h-4 w-4"/>
+        </a>
+      </div>
+    </section>
+  );
 }

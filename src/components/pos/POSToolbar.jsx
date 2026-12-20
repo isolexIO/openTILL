@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -71,7 +72,7 @@ export default function POSToolbar({
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
         <div className="flex flex-wrap items-center gap-2 md:gap-4">
           <CreditCard className="w-5 h-5 md:w-6 md:h-6 text-blue-600" />
-          <h1 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white">{t('pos.title')}</h1>
+          <h1 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white">{t('pos.title')}</h1> <QuickGuide area="register" topic={tablesOpen ? 'tables' : viewMode} />
           <Badge variant="outline" className="text-xs">
             {stationName}
           </Badge>

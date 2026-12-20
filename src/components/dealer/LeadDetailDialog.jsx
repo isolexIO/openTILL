@@ -33,6 +33,23 @@ const STATUS_CONFIG = {
   lost: { label: 'Lost', color: 'bg-red-100 text-red-700' },
 };
 
+export function DailyBusinessContact({lead}){
+  if(lead.source!=='pos_intent'||!lead.contact_checked_at)return null;
+  const website=/^https:\/\/[a-z0-9.-]+\.[a-z]{2,24}$/i.test(lead.website||'')?lead.website:'';
+  const phone=/^\+?[\d() .-]{8,29}$/.test(lead.phone||'')?lead.phone:'';
+  const email=/^[\w.+-]+@[\w.-]+\.[a-z]{2,24}$/i.test(lead.email||'')?lead.email:'';
+  return <div className="my-2 space-y-1.5 rounded-xl bg-teal-50 px-3 py-2.5 text-sm text-slate-900">
+    <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">Daily POS lead{lead.address?' · '+lead.address:''}</p>
+    <div className="flex flex-wrap gap-x-4 gap-y-1 font-semibold text-teal-900">
+      {phone&&<a className="inline-flex min-h-9 items-center gap-1 underline" href={'tel:'+phone.replace(/[^+\d]/g,'')}><Phone className="size-4 shrink-0"/>{phone}</a>}
+      {email&&<a className="inline-flex min-h-9 min-w-0 items-center gap-1 underline" href={'mailto:'+email}><Mail className="size-4 shrink-0"/><span className="break-all">{email}</span></a>}
+      {website&&<a className="inline-flex min-h-9 items-center break-all underline" target="_blank" rel="noopener noreferrer" href={website}>{website.slice(8)} ↗</a>}
+    </div>
+    <p>{lead.intent_summary} · {lead.intent_date}</p>
+    <p className="text-xs text-slate-600">Public business contact · Checked {String(lead.contact_checked_at).slice(0,10)}</p>
+  </div>;
+}
+
 export default function LeadDetailDialog({
   lead,
   isOpen,
@@ -111,6 +128,7 @@ export default function LeadDetailDialog({
           </DialogTitle>
         </DialogHeader>
 
+        <DailyBusinessContact lead={lead}/>
         {/* Contact Info */}
         <div className="flex flex-wrap gap-3 text-sm text-gray-600 mb-4">
           {lead.contact_name && (
@@ -118,12 +136,12 @@ export default function LeadDetailDialog({
               <TrendingUp className="w-3 h-3" /> {lead.contact_name}
             </span>
           )}
-          {lead.email && (
+          {!lead.contact_checked_at && lead.email && (
             <span className="flex items-center gap-1">
               <Mail className="w-3 h-3" /> {lead.email}
             </span>
           )}
-          {lead.phone && (
+          {!lead.contact_checked_at && lead.phone && (
             <span className="flex items-center gap-1">
               <Phone className="w-3 h-3" /> {lead.phone}
             </span>

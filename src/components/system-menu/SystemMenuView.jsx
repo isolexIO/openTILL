@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import {Card, CardContent, CardHeader, CardTitle, CardDescription} from '@/components/ui/card';
 import {Badge} from '@/components/ui/badge';
 import {motion} from 'framer-motion';
@@ -101,7 +102,7 @@ export default function SystemMenuView({t, user, stats, CATEGORIES, visibleItems
                     <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">{t('menu.openTickets')}</p>
                     <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.openTickets}</p>
                   </div>
-                  <HelpCircle className="w-6 h-6 sm:w-8 sm:h-8 text-purple-500 flex-shrink-0" />
+                  <QuickGuide topic="tickets" />
                 </div>
               </CardContent>
             </Card>
@@ -134,7 +135,12 @@ export default function SystemMenuView({t, user, stats, CATEGORIES, visibleItems
                 {cat.label}
               </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
-                {catItems.map(renderTile)}
+                {catItems.map(item => (
+                  <div key={item.id} className="relative min-w-0">
+                    {renderTile(item)}
+                    <QuickGuide variant="tile" topic={item.id} label={item.title} />
+                  </div>
+                ))}
               </div>
             </div>
           );

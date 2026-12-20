@@ -25,6 +25,8 @@ function ratioString(numerator,denominator,places=24) {
   return fraction?`${whole}.${fraction}`:String(whole);
 }
 function priceParts(market) {
+  if(market?.available===false||market?.price_status==='reference'||market?.source==='raydium_cpmm')throw unavailable();
+  if(market?.price_status==='retained' && (market.source!=='coingecko_onchain'||market.mint!==DUC_MINT||market.pricing_policy!=='last_available_coingecko'))throw unavailable();
   const p=decimalParts(market?.usd_per_duc);
   if(p.numerator<=0n)throw unavailable();
   return p;
@@ -102,7 +104,8 @@ export function createDUCPriceService({fetcher=(...args)=>fetch(...args),clock=D
         if(!response.ok)continue;
         const market=parseDUCMarketPrice(await response.json(),{now:clock(),provider:source.provider});
         // Never replace a newer observed trade with an older one from a fallback.
-        if(!cached?.last_trade_at||!market.last_trade_at||Date.parse(market.last_trade_at)>=Date.parse(cached.last_trade_at))cached=market;
+        if(cached?.last_trade_at && (!market.last_trade_at || Date.parse(market.last_trade_at)<Date.parse(cached.last_trade_at)))continue;
+        cached=market;
         nextCheck=clock()+DUC_REFRESH_MS;lastFailure=null;
         if(store)await store.save(cached).catch(()=>console.error('DUC price cache write unavailable; retaining the verified rate in memory.'));
         return snapshot();

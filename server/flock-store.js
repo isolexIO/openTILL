@@ -95,7 +95,8 @@ const nodeColumns = `SELECT n.*,u.email,u.status AS owner_status,u.profile,u.rol
   (SELECT COUNT(*) FROM flock_assignments a WHERE a.node_id=n.id) AS home_count
   FROM flock_nodes n JOIN users u ON u.id=n.operator_id`;
 const ownerOK = r => operatorAllowed({ ...r, status: r.owner_status });
-const serving = (relay,n) => !!n && validId(n.id) && n.status==='active' && !!n.approved_at && ownerOK(n) && online(relay,n);
+const approvedNode = n => !!n && validId(n.id) && n.status==='active' && !!n.approved_at && ownerOK(n);
+const serving = (relay,n) => approvedNode(n) && online(relay,n);
 
 export function allocate(nodes, merchants) {
   const available = nodes.filter(n => n.healthy && n.status === 'active')
@@ -173,6 +174,17 @@ const healthFields=`n.id,n.status,n.approved_at,n.token_hash,n.verified_at,
     'demo_session',JSON_EXTRACT(u.profile,'$.demo_session'),
     'demo_session_id',JSON_EXTRACT(u.profile,'$.demo_session_id'),
     'is_impersonating',JSON_EXTRACT(u.profile,'$.is_impersonating')) AS profile`;
+// Public summary is read-only. It must never rebalance merchants or expose individual hosts.
+export async function publicNodeCounts(db, relay) {
+  const [rows] = await db.query(`SELECT ${healthFields} FROM flock_nodes n JOIN users u ON u.id=n.operator_id
+    WHERE n.status='active' AND n.approved_at IS NOT NULL`);
+  const approved = rows.filter(approvedNode);
+  return {
+    approved_nodes: approved.length,
+    online_nodes: approved.filter(node => online(relay, node)).length,
+  };
+}
+
 async function checkRoute(db,relay,merchantId) {
   // Read both candidates and the route in one snapshot, including during
   // concurrent changes to a merchant's permanent assignment.

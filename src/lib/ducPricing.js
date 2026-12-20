@@ -3,6 +3,7 @@ export const DUC_SOURCE_URL = `https://www.geckoterminal.com/solana/tokens/${DUC
 
 export function usableDUCMarket(market, now = Date.now()) {
   return market?.available === true && market.mint === DUC_MINT && market.source === 'coingecko_onchain'
+    && (!market.price_status || market.price_status==='current' || (market.price_status==='retained' && market.pricing_policy==='last_available_coingecko'))
     && Number.isFinite(Number(market.usd_per_duc)) && Number(market.usd_per_duc) > 0
     && Date.parse(market.expires_at) > now;
 }

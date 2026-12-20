@@ -24,8 +24,9 @@ export default function StepDocuments({ formData, onChange, onNext, onBack }) {
     setErrors(e => ({ ...e, [key]: null }));
     setUploading(u => ({ ...u, [key]: true }));
     try {
-      const { file_url } = await openTILL.integrations.Core.UploadFile({ file });
-      onChange(key, file_url);
+      const { id } = await openTILL.integrations.Core.UploadPrivateFile({ file });
+      if (!id) throw new Error('Private upload failed');
+      onChange(key, 'private-upload:' + id);
     } catch {
       setErrors(e => ({ ...e, [key]: t('onboarding.uploadFailed') }));
     } finally {

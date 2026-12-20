@@ -1,4 +1,4 @@
-import {referralGateways} from '../../../shared/referral-gateways';
+import {gatewayName,referralGateways} from '../../../shared/referral-gateways';
 import {useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -44,11 +44,12 @@ export function AmbassadorRecoveryPanel({bonus,busy,act}){
 export function ProcessingBonusFields({form,setForm,data,check}){
  const a=data.ambassadors.find(row=>row.id===form.ambassador_id);
  if(!a||form.kind==='platform_commission')return null;
+ const terms=a.commission_terms?.[form.gateway];
  const reset={processing_verified:false,offset_confirmed:false,card_verified:false,merchant_approved:false,earnings_verified:false,funding_verified:false};
  return <div className="space-y-3 rounded-lg border p-3">
    <div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-medium">Card gateway
-     <select value={form.gateway||''} onChange={e=>setForm({...form,...reset,gateway:e.target.value,appsubmit_source:''})} className="mt-1 block w-full rounded border bg-white p-2 text-gray-900">
+     <select value={form.gateway||''} onChange={e=>setForm({...form,...reset,gateway:e.target.value,appsubmit_source:'',source_reference:'',funding_reference:'',agency_net_usd:'',processing_start:''})} className="mt-1 block w-full rounded border bg-white p-2 text-gray-900">
        <option value="">Choose a gateway</option>
        {referralGateways.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
      </select>
@@ -59,6 +60,14 @@ export function ProcessingBonusFields({form,setForm,data,check}){
        {data.merchants.filter(m=>m.ambassador_id===a.id).map(m=><option key={m.id} value={m.id}>{m.name} · {usd(m.net_cents)} net cards</option>)}
      </select>
    </label></div>
+   {form.gateway&&<div aria-live="polite" className="rounded-lg border bg-slate-50 p-3 text-sm text-slate-900">
+    <strong>{gatewayName(form.gateway)} · {a.name}</strong>
+    {!terms?.enabled?<p>Terms are disabled or unavailable. Check the gateway settings in Commissions &amp; referrals.</p>:<>
+      <p>{terms.uses_defaults?'Gateway default':'Individual agreement'} · {terms.residual_percent}% of net residuals</p>
+      <p>Upfront · {terms.upfront_bonus_usd} USDC · {Number(terms.upfront_bonus_duc).toLocaleString('en-US')} DUC</p>
+      <p className="mt-1">{form.kind==='card_bonus'?(Number(terms.upfront_bonus_usd)>0?'Only the USDC bonus is recorded here. DUC is separate.':'No USDC bonus is configured. DUC is separate.'):Number(terms.residual_percent)>0?'The percentage applies before any residual credits.':'No processing residual is configured.'}</p>
+    </>}
+   </div>}
    {check('card_verified','I verified this merchant and gateway against the processor statement. Only live credit/debit earnings are included.')}
    {form.kind==='card_residual'?<>
      <p>Current residual balance <strong>{usd(a.balance_cents)}</strong></p>

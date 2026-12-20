@@ -1,3 +1,4 @@
+import {STRIPE_INTERNET_READERS} from '../../shared/stripe-merchant-policy.js';
 import { useState, useEffect } from 'react';
 import {authHref} from '@/lib/canonicalAuth';
 import { openTILL } from '@/api/openTILLClient';
@@ -116,6 +117,13 @@ export default function SupportPage() {
           const merchants = await openTILL.entities.Merchant.filter({ id: currentUser.merchant_id });
           if (merchants && merchants.length > 0) {
             setMerchant(merchants[0]);
+            const reader=new URLSearchParams(window.location.search).get('reader');
+            if(Object.hasOwn(STRIPE_INTERNET_READERS,reader)&&['merchant_owner','merchant_admin'].includes(currentUser.role)&&!merchants[0].is_demo){
+              const model=STRIPE_INTERNET_READERS[reader];
+              setNewTicket({category:'devices',priority:'medium',subject:'openTILL PAY reader quote · '+model,
+                description:'Please confirm local availability and send a quote for one '+model+' for our openTILL PAY account, including shipping and taxes. Please confirm compatibility with our Stripe Terminal location before ordering.'});
+              setActiveTab('tickets');setShowNewTicket(true);
+            }
           }
         } catch (e) {
           console.warn('Could not load merchant:', e);

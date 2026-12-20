@@ -134,7 +134,7 @@ export default function AmazonAffiliateManager() {
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Affiliate Links</h2>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Manage hardware and terminal listings displayed in the Device Shop
+            Manage general hardware for Device Shop and reader listings for individual processors.
           </p>
         </div>
         <Button onClick={() => {

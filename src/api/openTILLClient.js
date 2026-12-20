@@ -47,6 +47,9 @@ async function request(path, options = {}) {
   const contentType = response.headers.get('content-type') || '';
   const body = contentType.includes('application/json') ? await response.json() : await response.text();
   if (!response.ok) {
+    // A failed session check can finish after a new login or during merchant preview.
+    if (response.status===401 && body?.error==='Sign-in required' && path==='/api/auth/me' && (options.method||'GET')==='GET' &&
+        token && getToken()===token && typeof window.sessionStorage?.getItem==='function' && !window.sessionStorage.getItem(PREVIEW_ORIGINAL_KEY)) setToken(null);
     const error = new Error(body?.error || body?.message || `Request failed (${response.status})`);
     error.status = response.status;
     error.data = body;
@@ -73,6 +76,7 @@ const entityNames = [
 const entities = Object.fromEntries(entityNames.map((name) => [name, entity(name)]));
 
 export const openTILL = {
+  platformFiles: body => request('/api/admin/platform-files',{method:'POST',body:body instanceof FormData?body:JSON.stringify(body),cache:'no-store'}),
   chipWizard: (action,body={}) => request('/api/builder/chip-wizard/'+encodeURIComponent(action),{method:'POST',body:JSON.stringify(body)}),
   sns: (action,body={}) => request('/api/sns/'+encodeURIComponent(action),{method:'POST',body:JSON.stringify(body)}),
   publicCatalog: kind => request('/api/public/catalog/'+encodeURIComponent(kind)),
@@ -167,6 +171,7 @@ export const openTILL = {
       return { restored: Boolean(original), revocation_pending: Boolean(revocationError && ![401, 403].includes(revocationError.status)) };
     },
     me: async () => {
+      const checkedToken=getToken();
       try {
         const user = await request('/api/auth/me', { cache: 'no-store' });
         if (typeof user?.role !== 'string' || !user.role) throw new Error('Unable to verify account');
@@ -174,7 +179,7 @@ export const openTILL = {
         window.localStorage.setItem('pinLoggedInUser', JSON.stringify(user));
         return user;
       } catch (error) {
-        if ([401, 403].includes(error.status)) {
+        if ([401, 403].includes(error.status) && (!getToken() || getToken()===checkedToken)) {
           window.localStorage.removeItem('pinLoggedInUser');
           window.localStorage.removeItem('pinSessionToken');
         }
@@ -280,7 +285,8 @@ export const openTILL = {
         const form = new FormData();
         if (file) form.append('file', file);
         Object.entries(metadata).forEach(([key, value]) => form.append(key, String(value)));
-        return request('/api/uploads', { method: 'POST', body: form });
+        const saved=await request('/api/uploads', { method: 'POST', body: form });
+        return {...saved,file_url:saved.url};
       },
       UploadPrivateFile: async (args = {}) => {
         const form = new FormData();

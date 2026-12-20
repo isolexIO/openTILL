@@ -23,7 +23,7 @@ export const AMBASSADOR_TOOL_GROUPS = [
   ]},
   {id:'learn',label:'Learn & equip',description:'Prepare for useful merchant conversations and demos.',tone:'amber',tools:[
     {id:'training',label:'Ambassador Academy',description:'Learn prospecting, merchant demos, POS features and SMPF basics.',icon:'GraduationCap'},
-    {id:'devices',label:'Device Shop',description:'Compare terminals by MSP and check setup and compatibility requirements.',icon:'Monitor'},
+    {id:'devices',label:'Device Shop',description:'Compare workstations, printers, scanners and accessories for the counter.',icon:'Monitor'},
   ]},
   {id:'business',label:'Business settings',description:'Keep your brand, team and payout setup current.',tone:'slate',tools:[
     {id:'mercury',label:MERCURY_REFERRAL.title,description:MERCURY_REFERRAL.description,logo:MERCURY_REFERRAL.logo,badge:'Referral invitation',href:MERCURY_REFERRAL.url,linkLabel:'Mercury — view referral invitation on mercury.com'},

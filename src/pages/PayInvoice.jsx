@@ -1,3 +1,4 @@
+import SiteInvoicePayment from '@/components/payment/SiteInvoicePayment';
 import {invoiceCardProvider} from '@/lib/moonPayCommerce';
 import {stripeMerchantRequest,openStripeURL} from '@/lib/stripeMerchantClient';
 import MoonPayCommerceCheckout from '@/components/payment/MoonPayCommerceCheckout';
@@ -16,6 +17,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { CheckCircle2, Loader2, AlertCircle, CreditCard } from 'lucide-react';
 
 export default function PayInvoice() {
+  const [params]=useSearchParams();
+  if(params.has('site_invoice'))return <SiteInvoicePayment key={params.get('site_invoice')} invoiceId={params.get('site_invoice')}/>;
+  return <MerchantInvoicePayment/>;
+}
+function MerchantInvoicePayment() {
   const [commerceTarget,setCommerceTarget] = useState(null);
   const [paypalTarget,setPaypalTarget] = useState(null);
   const [merchantId,setMerchantId] = useState(null);
@@ -89,7 +95,7 @@ export default function PayInvoice() {
         setRecurring(res.data.recurring||null);
         setMerchantName(res.data.merchant_name);
 
-        if (paid && sessionId) {
+        if (paid && sessionId && res.data.invoice?.invoice_type!=='subscription_plan_change') {
           setConfirming(true);
           try {
             const r = await openTILL.functions.invoke('confirmInvoicePayment', { invoice_id: invoiceId, token, session_id: sessionId });
@@ -176,7 +182,8 @@ export default function PayInvoice() {
             <div className="text-center py-6">
               <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" />
               <p className="font-semibold text-gray-800">Payment complete</p>
-              <p className="text-sm text-gray-500 mt-1">Thank you! Your invoice has been paid.</p>
+              <p className="text-sm text-gray-500 mt-1">{isSubscription?'Your support invoice has been paid'+(invoice.payment_provider==='stripe_site'?' with Stripe':invoice.payment_provider==='duc'?' with DUC':invoice.payment_provider==='moonpay_site'?' with MoonPay':'')+'.' :'Thank you! Your invoice has been paid.'}</p>
+              {isSubscription&&<a className="mt-4 inline-block font-semibold text-indigo-700 underline" href="/Subscriptions">View support and manage renewals</a>}
               {recurring&&<div className="mt-5 border-t pt-5 text-left space-y-3">
                 <h2 className="font-semibold text-gray-900">Automatic billing</h2>
                 <p role="status" className="text-sm text-gray-700">{recurring.state==='cancelled' ? 'Future recurring charges are cancelled.' : recurring.state==='active' ? 'Your recurring schedule is active.' : recurring.state==='paused' ? 'Automatic billing is paused. Contact the merchant.' : 'Automatic billing is not active yet.'}</p>
@@ -204,7 +211,7 @@ export default function PayInvoice() {
             </div>
           ) : null}
 
-          {!isPaid && !confirming && isSubscription && <><p className="text-sm text-gray-800">Plan: <strong>{invoice.to_plan}</strong> · Monthly pricing reference: {fmtMoney(invoice.amount,invoice.currency)}</p><DUCSubscriptionCheckout invoiceId={invoiceId} token={token} onPaid={()=>setConfirmedPaid(true)}/></>}
+          {!isPaid && !confirming && isSubscription && <><p className="text-sm text-gray-800"><strong>{invoice.plan_name||invoice.to_plan}</strong> · {fmtMoney(invoice.amount,invoice.currency)} USD for one month</p><DUCSubscriptionCheckout invoiceId={invoiceId} token={token} planAmount={invoice.amount} processing={!!invoice.processing} onPaid={()=>{setConfirmedPaid(true);void refreshInvoice().catch(()=>{});}}/></>}
           {!isPaid && !confirming && !isSubscription && (
             <>
               <div className="space-y-2 border-t border-b py-4">

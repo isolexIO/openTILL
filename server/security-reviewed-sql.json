@@ -2,43 +2,43 @@
   "schema_version": 1,
   "reviews": [
     {
-      "rule": "constructed-sql",
       "file": "server/ad-commerce.js",
       "line": 20,
-      "file_sha256": "3f1f244e25c76ff31dd067806877cd117306996467c41ce5d806eb904ae29ff1",
       "statement_sha256": "8fc08e8722c1447c62c859d6a18f9321ecefa1455b4b7327e7df3318f85d06f3",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "203b892c479770288c6b6401107cb3147640e6623545a8d7675a8937b4914094",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/ad-commerce.js",
       "line": 21,
-      "file_sha256": "3f1f244e25c76ff31dd067806877cd117306996467c41ce5d806eb904ae29ff1",
       "statement_sha256": "6af121801c010790ec4f9fe55d74d41b1d411b41a2704c0211eeb75f13abe63e",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "203b892c479770288c6b6401107cb3147640e6623545a8d7675a8937b4914094",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/admin-platform-map.js",
-      "line": 150,
-      "file_sha256": "156764acd2ecd654d26d822092df144a267c7f188cab63a5d06564257c919a56",
+      "line": 178,
       "statement_sha256": "307eaa0dc6650031a26a0473c6b6875add4eb48c8cc8492961186aeca3155375",
-      "reason": "projection is an unexported helper called with literal profile or record_json identifiers and a fixed field list. Entity kind and record ID remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "8a78084ccdfa8eb1de2c86b254aa0ef35d1f3a9d5c1c8a52305d8832ef911a29",
+      "rule": "constructed-sql",
+      "reason": "The only column arguments to projection are profile and record_json literals. JSON paths are fixed. Actor kind and ID are bound.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/admin-platform-map.js",
-      "line": 151,
-      "file_sha256": "156764acd2ecd654d26d822092df144a267c7f188cab63a5d06564257c919a56",
+      "line": 179,
       "statement_sha256": "87635f133e4061dc611ebc9723932792eda2a73b88fb2b3c5e29c09dcdee2a8d",
-      "reason": "projection is an unexported helper called with literal profile or record_json identifiers and a fixed field list. Entity kind and record ID remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "8a78084ccdfa8eb1de2c86b254aa0ef35d1f3a9d5c1c8a52305d8832ef911a29",
+      "rule": "constructed-sql",
+      "reason": "The only column arguments to projection are profile and record_json literals. JSON paths are fixed. Actor kind and ID are bound.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
@@ -72,33 +72,33 @@
       "dependencies": []
     },
     {
+      "file": "server/ambassador-recoveries.js",
+      "line": 90,
+      "statement_sha256": "ab8f611b5ec69ed3dbe6bb44b89c463f44fe78c0e0cf17c8eb2bb6f706801772",
+      "file_sha256": "14674b7b4d169d43e335ed6718d7026a946462338b19cb2584145873482a6372",
       "rule": "constructed-sql",
-      "file": "server/ambassador-stripe-routes.js",
-      "line": 52,
-      "file_sha256": "af441868033fe62575335a0eb2915825184b53a0bcd23e317fc09e2d32fe393f",
-      "statement_sha256": "5f7addedcd2a55b08f3147502ec3927ef1b130b90567dfdb33c25ea6fa4d87d3",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/card-processing.js",
       "line": 30,
-      "file_sha256": "b0fdacb312eb6f0b8c51a1fa0ce43b0abcfc24007bec8f7bf314d0374337af98",
       "statement_sha256": "c82e1079a891ba49fd2ce9345c192ac2b8390007d9cbde9b15d11ae54d79a8c5",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "95828aa68ae7c440f79fde3a405fdeb9d43c565c4944664f6a2b5b8dd6d4c8ab",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/card-processing.js",
-      "line": 83,
-      "file_sha256": "b0fdacb312eb6f0b8c51a1fa0ce43b0abcfc24007bec8f7bf314d0374337af98",
+      "line": 87,
       "statement_sha256": "f4a1f0899ffd15dd7273615eac40d9af21455e8d26470304e807e27bc8f1e67b",
-      "reason": "where contains fixed merchant/ambassador/provider/status predicates and data are bound. Page is a safe integer bounded to 1..10000 before offset arithmetic.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "95828aa68ae7c440f79fde3a405fdeb9d43c565c4944664f6a2b5b8dd6d4c8ab",
+      "rule": "constructed-sql",
+      "reason": "Only fixed predicates for merchant, submitter, provider or status are joined. Their values are bound. Offset comes from a safe integer page checked between 1 and 10000.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
@@ -139,6 +139,16 @@
       "statement_sha256": "81fafe0d3aa8ee4ef8ae1a515b0661278839e51d0625238fe1146a83f58da99b",
       "reason": "Interpolation produces only question-mark placeholders, never data. IDs are separately bound; callers validate IDs and/or limit/batch the input.",
       "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "file": "server/chip-commissions.js",
+      "line": 133,
+      "statement_sha256": "5812b823fc3519d403e5875a7d9e3b8c6080621a14b30a743be4d864ec19cce0",
+      "file_sha256": "5044318c46e47bddcbdd7c5ae86b8a4a814d82401c34c5a2655eaf688e054ef4",
+      "rule": "constructed-sql",
+      "reason": "The internal admin flag selects two fixed projections and a fixed optional WHERE clause. The ambassador ID is bound separately.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
@@ -252,6 +262,216 @@
       "dependencies": []
     },
     {
+      "file": "server/delivery-prep.js",
+      "line": 103,
+      "statement_sha256": "9b6a2f636868cdd9e6366a8fdeb9f126c6fb3ecfe2b2d0726c1b81e601a11ad2",
+      "file_sha256": "9c05d3180a9a30ec05aca8bbd48517362ae87c45a0be9b84a89bbcfa5fabffe9",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-invitations.js",
+      "line": 42,
+      "statement_sha256": "d55762d1a0e484fbd227d338bd6f96191d843148a7d94da3ed1a9664a67bec6f",
+      "file_sha256": "86e9179aac0f92138031fbf1e702c393fb486357d47de5f23c5f508ddbbe9366",
+      "rule": "constructed-sql",
+      "reason": "The interpolated aged value is the module constant comparing the timestamp to a fixed five-minute interval. The node ID is bound.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-invitations.js",
+      "line": 133,
+      "statement_sha256": "d7998c14a8b1f606935214852df7c485348b2e58a84671e4fec6243efa3b72c4",
+      "file_sha256": "86e9179aac0f92138031fbf1e702c393fb486357d47de5f23c5f508ddbbe9366",
+      "rule": "constructed-sql",
+      "reason": "The interpolated aged value is the module constant comparing the timestamp to a fixed five-minute interval. The node ID is bound.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-payouts.js",
+      "line": 45,
+      "statement_sha256": "60c2886d652efc144038628e0c7585f8956232d505d1e459f3f4a0660c9a1c72",
+      "file_sha256": "3f6f9732226cf399ea1f7d585a6b1281eab81d7710403f7df9b494d7bc2d58e7",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-payouts.js",
+      "line": 51,
+      "statement_sha256": "d81bbe17337d5eea46510981cf06bfe90b6c2f0cb245cbab4ec952356ec13893",
+      "file_sha256": "3f6f9732226cf399ea1f7d585a6b1281eab81d7710403f7df9b494d7bc2d58e7",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-rewards.js",
+      "line": 88,
+      "statement_sha256": "192c616807132269abbb61393c5cde85ced891b322d34df738e0a646cc974d02",
+      "file_sha256": "370b83dd94659bec44e3efef5e377479216035662abd846dffd29d1ac7f103b7",
+      "rule": "constructed-sql",
+      "reason": "The dynamic IN list contains only comma-separated placeholder characters. Values are bound from totals.keys(), which matches its size.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 86,
+      "statement_sha256": "6da15a04f22970608e58f1b59340bfcbda857b37853e4f8dbad6f8f84c78d5ad",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 125,
+      "statement_sha256": "45d70f4b0bec4afc57ec436046f09ba4fa275625ccd015c293a4f4f425ace33c",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 126,
+      "statement_sha256": "fbd96a16bbac5865a3008745d8ef4c8657f1443693d1c64c9cd25c494cf8dcf1",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 179,
+      "statement_sha256": "06e5c66da1879b897391c59948898b66859c395b1d4f8251bb37c52fb2cba5bc",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 191,
+      "statement_sha256": "280a378ff8ea84663f35cd583b2fd83ff27e80f8d0d4f2329687dde20ff1a74d",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 203,
+      "statement_sha256": "3abcdd2cdc8a3cfc37aded39ce3ce1ada8ce3e35c8df15c60a2ca23befd1c72c",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 242,
+      "statement_sha256": "0bb1c7a4561aabaf7b3026efe1cf9276408a8adc4a4fad6e3065d882ac4d1d60",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 265,
+      "statement_sha256": "fdda205ad1ae685e220e081337f9919f26f8a82c0b245dc0af68cf080cc7b2b9",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 276,
+      "statement_sha256": "8fda558aeee342bbbfade18ce781737cd8ede8cdd9554c51479a42761478b618",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 371,
+      "statement_sha256": "8281f9782e9b3007646aa8cbeba1c7ff5aa1f9caebee2ac55bc214404ddb6bc1",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 453,
+      "statement_sha256": "85dcb3d37541399da44780a8bb669b43d5016700bddcbccd7feab6876fb7136b",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 458,
+      "statement_sha256": "ff11e09c2cfea9ea12ff2c21591292455b39f09599309a612e6ac13c7eae254c",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 465,
+      "statement_sha256": "a0a297bd65370ebc7d5dddc9a5d2758e0c63c60203c7878fb81e399af33e5aa9",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "All projection, join and eligibility fragments are closed module constants. Optional predicates and locks are literal branches. IDs, dates and token fingerprints use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 491,
+      "statement_sha256": "50a0cb2ac80b1cf82a725d32e37554b2b71e65d8e8b66ec327280419644e12db",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/flock-store.js",
+      "line": 495,
+      "statement_sha256": "bc8d661785948d27fac4f6c7bbd9e1b66c47da2d30bb8540f755089741c2ff49",
+      "file_sha256": "f5a5939678ee60fad5eeb0752d414890d8df9257f57eab7a1bcbc16c34784f8d",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
       "rule": "constructed-sql",
       "file": "server/forum-routes.js",
       "line": 20,
@@ -262,10 +482,20 @@
       "dependencies": []
     },
     {
+      "file": "server/jupiter-swap-policy.js",
+      "line": 10,
+      "statement_sha256": "71059d767efdff8de72a439973403f2ac5de4f274e663cac48c4b773d74d5af9",
+      "file_sha256": "f4a3780af917fbf1e799d68ddfc73cda71d4ec7192c6921acc94901e65c38476",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
       "rule": "constructed-sql",
       "file": "server/merchant-ambassador-assignment.js",
-      "line": 53,
-      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "line": 54,
+      "file_sha256": "b55884af759565c9c82cdbb58cf9a561fef297e1483d80a0b448b084b84c016c",
       "statement_sha256": "4e4153d3f41cbdcbaa58fbafd8c86f9c4efb9a743f7e35ec9ded3e39f78b17f2",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -274,8 +504,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/merchant-ambassador-assignment.js",
-      "line": 105,
-      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "line": 106,
+      "file_sha256": "b55884af759565c9c82cdbb58cf9a561fef297e1483d80a0b448b084b84c016c",
       "statement_sha256": "ea841cee193e6f2c4f562be18b4f4433a11eb02f2d1d797201bc4404f52ffd15",
       "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
       "reviewed_at": "2026-12-08",
@@ -284,8 +514,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/merchant-ambassador-assignment.js",
-      "line": 107,
-      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "line": 108,
+      "file_sha256": "b55884af759565c9c82cdbb58cf9a561fef297e1483d80a0b448b084b84c016c",
       "statement_sha256": "08375f303f5b58e0a889134e0fd512b59317c3246ee54ca82ee704ac14b5dfa4",
       "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
       "reviewed_at": "2026-12-08",
@@ -294,8 +524,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/merchant-ambassador-assignment.js",
-      "line": 109,
-      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "line": 110,
+      "file_sha256": "b55884af759565c9c82cdbb58cf9a561fef297e1483d80a0b448b084b84c016c",
       "statement_sha256": "6d49ec6f1dea6c0128cda39b06574b2fb8f5d56b2a0c0180871567bd7e8ff44c",
       "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
       "reviewed_at": "2026-12-08",
@@ -304,11 +534,41 @@
     {
       "rule": "constructed-sql",
       "file": "server/merchant-ambassador-assignment.js",
-      "line": 111,
-      "file_sha256": "2be8e4fc2890e55db2706c0eac4a4a359ea6968c1ff18f61192ecc9f7ff90e0b",
+      "line": 112,
+      "file_sha256": "b55884af759565c9c82cdbb58cf9a561fef297e1483d80a0b448b084b84c016c",
       "statement_sha256": "0f407bbd91d224a979d16fd037fcd2c37b1464db2c150d6023fcc0248ecb2b4f",
       "reason": "suffix is assigned only lock ? FOR UPDATE : empty immediately above these statements; merchant ID is a parameter.",
       "reviewed_at": "2026-12-08",
+      "dependencies": []
+    },
+    {
+      "file": "server/merchant-closeout.js",
+      "line": 8,
+      "statement_sha256": "de3098aa531b1d6ee2886ee682b79f5fa945ce01a92ab713bbbca2c513a82118",
+      "file_sha256": "7a46f31d8e96a58173e842d23f24833ee28868b74b3de5b83f2d57801ba96f3a",
+      "rule": "constructed-sql",
+      "reason": "All concatenated fragments are string literals. No variable is used in the SQL text. Row lookup identifiers, if needed, use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/merchant-closeout.js",
+      "line": 169,
+      "statement_sha256": "c5839427170ada15101246c68d796e625990841bf4b8dfb501c57f2a809d79e9",
+      "file_sha256": "7a46f31d8e96a58173e842d23f24833ee28868b74b3de5b83f2d57801ba96f3a",
+      "rule": "constructed-sql",
+      "reason": "The entity filter chooses between fixed alternatives. Range expressions use the local fixed array of nine timestamp fields. Merchant and date bounds remain parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/merchant-closeout.js",
+      "line": 295,
+      "statement_sha256": "8ad2eb46dd8fabc86a13db97d15a39cf09832452ec769b617edf4117eec03e9b",
+      "file_sha256": "7a46f31d8e96a58173e842d23f24833ee28868b74b3de5b83f2d57801ba96f3a",
+      "rule": "constructed-sql",
+      "reason": "All concatenated fragments are string literals. No variable is used in the SQL text. Row lookup identifiers, if needed, use parameters.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
@@ -432,60 +692,60 @@
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/merchant-payment-report-routes.js",
-      "line": 40,
-      "file_sha256": "a1854a0f30ce90d87f6a7c3b4a7241d545514bff85c82e9c2a4708b4aec0e2ea",
+      "line": 48,
       "statement_sha256": "c53a66d9617b3c431c946248175c13b1da8cc429d63679a97a6542f55bda7342",
-      "reason": "filter and extra are server-defined literal predicates; the status switch chooses an empty or fixed bound predicate. Merchant ID, status, limit and offset are supplied as parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "b41f7ea65e27be2066bd58b53d38d1183e40ea0de7fe00d77b2bce600065f0f2",
+      "rule": "constructed-sql",
+      "reason": "Both filters are internal literals. Status selects an optional bound predicate. Merchant and status values and pagination numbers are parameters.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/merchant-payment-report-routes.js",
-      "line": 41,
-      "file_sha256": "a1854a0f30ce90d87f6a7c3b4a7241d545514bff85c82e9c2a4708b4aec0e2ea",
-      "statement_sha256": "167533620b9b2041cf6e442a1a4ade8e2f6eb1509470a1faddc46b5112845d87",
-      "reason": "filter and extra are server-defined literal predicates; the status switch chooses an empty or fixed bound predicate. Merchant ID, status, limit and offset are supplied as parameters.",
-      "reviewed_at": "2026-12-08",
+      "line": 49,
+      "statement_sha256": "0c74bc63627ce79685348528725122608dd4d3079ae873ec7239e72c87ee0f8c",
+      "file_sha256": "b41f7ea65e27be2066bd58b53d38d1183e40ea0de7fe00d77b2bce600065f0f2",
+      "rule": "constructed-sql",
+      "reason": "Both filters are internal literals. Status selects an optional bound predicate. Merchant and status values and pagination numbers are parameters.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/moonpay-commerce-config.js",
-      "line": 46,
-      "file_sha256": "351eb9478b9589e33210311280c92e46245d2c9a5e22c79d24797fb326204558",
+      "line": 52,
       "statement_sha256": "f860cf32f577e8d5613d1f7274f883ee2b4b6ed22fe175a3a18ea073c85da9d3",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "7fa40c27579d154cdc1a8cf9b97f829678ee65445da382e8f95e751b927684cc",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/moonpay-commerce-onboarding.js",
-      "line": 28,
-      "file_sha256": "fa114248bd78aebfb54bccd35557dc23bfba90b88dde8fb71dc4c3bfef1568c5",
+      "line": 30,
       "statement_sha256": "2c92bb756002ec9ba235ed4ec47cfa4fad83acd4acbab9cdc0b05acc1606e189",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "0995feafd63046488eefc1e4459f4164342c96a66335b0a7cd901d7ab6bde077",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/moonpay-commerce-payments.js",
       "line": 36,
-      "file_sha256": "d99f1f9744873f4aa3c66bc2f44b5b58c46f9cf12a115549b362bfaedd54b3b3",
       "statement_sha256": "e9e21be4f781b96ba9323b5ad8023aa96dfd54ad08769dd34316701ff8a0250a",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "cafc7ce8dd5fac553ffe8fc93aeccbd7d721016f983ab5d1a23274a3d5937231",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 36,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 37,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "057e96a653a821fdefacaa7e14272e1d2b271fa169fe185f62c2d219ba07c437",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -494,8 +754,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 38,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 39,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "a88db193c075ca62cc7f10f83c8f87aee6426997580015bb2a8450e7d880fcd3",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -504,8 +764,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 41,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 42,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "4e098cb0306ec426bf252191030be572d0a71e824fecb8d0504b702109c1e229",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -514,8 +774,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 48,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 49,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "c4a5938e41e6e4759bb237b9eb3ebd9fd547ad7940c259f40a5697b696e4421e",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -524,8 +784,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 52,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 53,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "f80de4671b3894f810a1701e38a403584ab9ecf8d663e14572dfa4a25ebc9aca",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -534,8 +794,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 53,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 54,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "fd90fe79a3f3f922d9c7d3be6be70a0b5d28f261185d64a0717f11da692fd9be",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -544,8 +804,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 61,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 62,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "c47d3e139c26a05f05c6ff22446ab01fbd801345652921cfe053c5ebb5e90905",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -554,8 +814,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 62,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 63,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "07eccfef2e4aa68b6cbee7d9d4c73c51daa1b7c732389f2a2a5c51a5324ea4cb",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -564,8 +824,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 63,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 64,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "d95209aab088be7d5ce69e8c1618a02e443a9a1410a966fc6ca3341c6415ca82",
       "reason": "poll chooses one of two complete literal suffixes; no variable data is inserted into SQL.",
       "reviewed_at": "2026-12-08",
@@ -574,8 +834,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-boarding-store.js",
-      "line": 67,
-      "file_sha256": "a14cf59087b7e8f05de2d5d49efd4cf0931eae8fa4c49d8982e4c76f9d4801dd",
+      "line": 68,
+      "file_sha256": "9b7c519b9fe2b3594bc9ca32d59c25b858102358b52a85cf36ed50408a516ce6",
       "statement_sha256": "6ab40069462b6bae6d3e442a0b1d27e96eb24f83de85edebef2d31cb99520084",
       "reason": "Every update key must belong to the module fixed changes Set before interpolation. All updated values and application ID are parameters.",
       "reviewed_at": "2026-12-08",
@@ -602,33 +862,23 @@
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
-      "file": "server/north-compensation.js",
-      "line": 43,
-      "file_sha256": "e7b17029d8853ef3b65e705a77342b6dfee918075e258a104dd238072ee9d33f",
-      "statement_sha256": "03341be5b29c252caece91d89f16e82149eb8b2c9fb575eea901aced7c3f2b47",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
-      "dependencies": []
-    },
-    {
-      "rule": "constructed-sql",
       "file": "server/north-management-routes.js",
-      "line": 65,
-      "file_sha256": "7b0673115692d4a5d537c0591fb3739c589e7c72f783f2c206d667713a45bd5e",
+      "line": 82,
       "statement_sha256": "473120ce1e1d1cceed4b8351e27790bf9047bf27179aa801d3063774b3e6e544",
-      "reason": "paid/reconcile/join and optional conditions are server-defined literal expressions. Data values are bound. The interpolated offset is arithmetic on a validated safe integer page bounded to 1..10000.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "b34f800695b6cc107c6d90a062044571b6855df1a75acd31f7e462db5a7adae3",
+      "rule": "constructed-sql",
+      "reason": "Join and reconciliation expressions contain only literal fragments with bound day and merchant values. Offset is computed from the validated integer page in [1,10000].",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/north-management-routes.js",
-      "line": 66,
-      "file_sha256": "7b0673115692d4a5d537c0591fb3739c589e7c72f783f2c206d667713a45bd5e",
+      "line": 83,
       "statement_sha256": "7b9c109ce4c121dc4aa9931325f8dd4446a71436518a11b83961cb6b984d5edb",
-      "reason": "paid/reconcile/join and optional conditions are server-defined literal expressions. Data values are bound. The interpolated offset is arithmetic on a validated safe integer page bounded to 1..10000.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "b34f800695b6cc107c6d90a062044571b6855df1a75acd31f7e462db5a7adae3",
+      "rule": "constructed-sql",
+      "reason": "Join and reconciliation expressions contain only literal fragments with bound day and merchant values. Offset is computed from the validated integer page in [1,10000].",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {
@@ -664,8 +914,8 @@
     {
       "rule": "constructed-sql",
       "file": "server/north-subagent-routes.js",
-      "line": 36,
-      "file_sha256": "209ecad3d12f4c773f89ee222ad837ec128c4d0451994c998ad3101aa48cdb2d",
+      "line": 37,
+      "file_sha256": "b1235e05c0271fa0e14fd5e059eab8cc4c92f141847511a4748bd97077785c8e",
       "statement_sha256": "60859d0f86af80c1cda1a2ea9c9b5c826a94c50ee330cf6561a11cd9f3bafaaf",
       "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
       "reviewed_at": "2026-12-08",
@@ -742,6 +992,16 @@
       "dependencies": []
     },
     {
+      "file": "server/pos-tables.js",
+      "line": 34,
+      "statement_sha256": "42ca03535441d053f4d8155ea1f0f7cbbe5b4e73f5295797325ab70770ed5db3",
+      "file_sha256": "e63dd8a1e25741ba8828043efa2da196725b1b16ce38d9283d1f838a32c2eef9",
+      "rule": "constructed-sql",
+      "reason": "All concatenated fragments are string literals. No variable is used in the SQL text. Row lookup identifiers, if needed, use parameters.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
       "rule": "constructed-sql",
       "file": "server/public-builder-profile.js",
       "line": 40,
@@ -812,6 +1072,36 @@
       "dependencies": []
     },
     {
+      "file": "server/site-commerce.js",
+      "line": 95,
+      "statement_sha256": "e6d3c1a894c638b9bb3c6f721cb48edbaf27954e36b0f529e2fa320b1f4596e1",
+      "file_sha256": "c843535c5b4f498773ae07a5fceb5f522f021487089ca63aa4b417f6cdbf9d8e",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/site-commerce.js",
+      "line": 154,
+      "statement_sha256": "ee39de0884c9b0399864530dfbb7b1bc8e1bd034eccd55928b577c171300479a",
+      "file_sha256": "c843535c5b4f498773ae07a5fceb5f522f021487089ca63aa4b417f6cdbf9d8e",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/site-invoices.js",
+      "line": 39,
+      "statement_sha256": "86735a5de5be47e7b82c163c03e4806cfe84f5b26a705eeac15d6e9a68b0a797",
+      "file_sha256": "728a62b2a73e8547fc42673d8c19a0e04497d1cd27c19156fa89f99058543959",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
       "rule": "constructed-sql",
       "file": "server/sns-service.js",
       "line": 46,
@@ -862,6 +1152,26 @@
       "dependencies": []
     },
     {
+      "file": "server/solana-pay-fees.js",
+      "line": 23,
+      "statement_sha256": "77426e75798b0008d923f6f8d4808aaa513e596e3076b81e9fba150b4b91c118",
+      "file_sha256": "8fb0961053090ac64ea3511a5f0b608bd695251aff1d1a1258b5ebe6bc27e49d",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
+      "file": "server/solana-pay-fees.js",
+      "line": 31,
+      "statement_sha256": "fddd5113289b3b28e6df1bf867ccc7106ba8c375539a12b289e43aee98beff61",
+      "file_sha256": "8fb0961053090ac64ea3511a5f0b608bd695251aff1d1a1258b5ebe6bc27e49d",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
+      "dependencies": []
+    },
+    {
       "rule": "constructed-sql",
       "file": "server/staking-provider-routes.js",
       "line": 44,
@@ -872,13 +1182,13 @@
       "dependencies": []
     },
     {
-      "rule": "constructed-sql",
       "file": "server/stripe-merchant-payments.js",
-      "line": 40,
-      "file_sha256": "504c538a5a542e238a0a006edaf72f23ead64ea742b128ad40dc65cbcdb911a2",
+      "line": 42,
       "statement_sha256": "9f853461c13d852f05c3151fe497fbd10c0385a483d510d57b3e48feffccf439",
-      "reason": "The only interpolation/concatenation selects a literal FOR UPDATE, LIMIT 1 or empty suffix. Record/entity/actor data, where present, remain parameters.",
-      "reviewed_at": "2026-12-08",
+      "file_sha256": "ff4ff37e5877f2b237565d6fcf9c91f0b35b3c27801c0dc35a5a7e3f604af988",
+      "rule": "constructed-sql",
+      "reason": "The only dynamic fragment is a literal FOR UPDATE or empty suffix selected by the lock flag. Record keys are bound separately where present.",
+      "reviewed_at": "2026-12-19",
       "dependencies": []
     },
     {

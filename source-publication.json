@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "kind": "public-source-snapshot",
-  "generatedOn": "2026-12-17",
+  "generatedOn": "2026-12-19",
   "productionDeployment": false,
   "omissions": [
     {
@@ -67,6 +67,11 @@
       "requiredRelativeFile": "mobile-app/Mining.php",
       "implementationIncluded": false,
       "notes": "Requires a separately authorized local CRM installation and PHP CLI; worker reports unavailable if the configured directory or required file is missing."
+    },
+    {
+      "name": "Optional Kubo runtime for public IPFS files",
+      "implementationIncluded": false,
+      "notes": "No installed binary, node identity or repository data is distributed."
     }
   ]
 }

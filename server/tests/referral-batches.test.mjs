@@ -85,7 +85,7 @@ test('grouping and common terms retain the existing administration routes',()=>{
  assert.equal(ui.match(/<PaymentSettingsManager/g).length,1);
  for(const text of ['Commissions & referrals','Referrals &amp; card batches','Sub-ambassadors','Website & demo','<NorthCompensationPanel admin'])assert.ok(ui.includes(text));
  const routes=read('server/ambassador-stripe-routes.js');
- assert.match(routes,/if\(gateway==='north'\)[\s\S]+appsubmit_source[\s\S]+north_ambassador_compensation[\s\S]+north_default_compensation/);
+ assert.match(routes,/if\(gateway==='north'\)[\s\S]+appsubmit_source[\s\S]+reviewedTerms\(db,gateway,a\.id,req\.body\.terms_revision\)[\s\S]+bindProcessingSource/);
  assert.equal((read('server/ambassador-usdc-routes.js').match(/await recheckProcessing/g)||[]).length,2);
  assert.equal(read('docs/opentill-user-guide.md'),read('public/opentill-user-guide.md'));
 });

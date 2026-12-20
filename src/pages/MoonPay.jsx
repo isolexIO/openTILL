@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import JupiterQuote from '@/components/smpf/JupiterQuote';
 import {authHref} from '@/lib/canonicalAuth';
 import {useEffect, useState} from 'react';
@@ -15,7 +16,7 @@ export default function MoonPay() {
       <a href={user ? authDestination(user) : '/Home'} className="inline-flex items-center gap-2 text-sm font-semibold text-violet-800"><ArrowLeft className="h-4 w-4"/>{user ? 'Back to dashboard' : 'Back to openTILL'}</a>
       <header className="rounded-3xl bg-slate-950 p-7 text-white sm:p-10">
         <p className="text-xs font-bold uppercase tracking-widest text-teal-300">SMPF wallet · Solana</p>
-        <h1 className="mt-3 text-3xl font-black sm:text-4xl">Fund your wallet</h1>
+        <h1 className="mt-3 text-3xl font-black sm:text-4xl">Fund your wallet <QuickGuide topic="moonpay_ramps" /></h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-slate-300">Buy SOL or USDC through Stripe, then check your balance. Available services depend on your region and account.</p>
       </header>
       {returning && <section role="status" className="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-950"><h2 className="font-bold">Welcome back from MoonPay</h2><p className="mt-1">Check your transaction in MoonPay and refresh your wallet. This return does not confirm a completed purchase, sale or openTILL payment.</p><div className="mt-3 flex flex-wrap gap-4"><a href="/SMPFWallet" className="font-semibold underline">Open SMPF wallet</a><a href={authHref('/CustomerPortal')} className="font-semibold underline">Open customer wallet</a></div></section>}

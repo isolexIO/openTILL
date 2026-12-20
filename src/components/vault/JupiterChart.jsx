@@ -8,7 +8,7 @@ export default function JupiterChart() {
     <div className="rounded-lg bg-cyan-50 p-6 text-center text-cyan-950 space-y-4">
       <p className="text-3xl sm:text-4xl font-bold break-words">{market ? formatUSD(market.usd_per_duc)+' USD' : isLoading ? 'Loading price…' : 'Price unavailable'}</p>
       <p className="text-sm">Per DUC · Latest available CoinGecko price</p>
-      {market&&<p className="text-xs">Price last received {new Date(market.observed_at).toLocaleString()}</p>}
+      {market&&<p className="text-xs">{market.last_trade_at?'Last trade':'Price last received'} {new Date(market.last_trade_at||market.observed_at).toLocaleString()}</p>}
       <a className="text-sm underline" href={market?.source_url||DUC_SOURCE_URL} target="_blank" rel="noopener noreferrer">View market source</a>
       <p className="text-xs font-mono break-all">Mint: {DUC_MINT}</p>
     </div>

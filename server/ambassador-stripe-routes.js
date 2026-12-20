@@ -1,3 +1,4 @@
+import {payoutTerms,reviewedTerms} from './north-compensation.js';
 import {initializeChipCommissions,currentChipRate,rateSettings,saveRate,chipEarnings,reviewChipCommission} from './chip-commissions.js';
 import {initializeReferralBatches,recordBatch,reviewQueue,merchantReferrals,sourceGateway,bindProcessingSource} from './referral-batches.js';
 import {processingBonus,processingResidual} from '../shared/referral-gateways.js';
@@ -58,7 +59,7 @@ async function stripe(path,{method='GET',params={},key}={}){
 }
 const reference=(v,label)=>{if(typeof v!=='string'||!v.trim()||v.length>200||/[\x00-\x1f]/.test(v))throw fail(400,label+' is required (maximum 200 characters; no sensitive data)');return v.trim();};
 const callback='https://main.opentill.io/DealerDashboard?tab=payouts';
-async function accountRow(id,db=pool,lock=false){const [[r]]=await db.query('SELECT * FROM ambassador_stripe_accounts WHERE ambassador_id=?'+(lock?' FOR UPDATE':''),[id]);return r;}
+async function accountRow(id,db=pool,lock=false){const [[r]]=lock?await db.query('SELECT * FROM ambassador_stripe_accounts WHERE ambassador_id=? FOR UPDATE',[id]):await db.query('SELECT * FROM ambassador_stripe_accounts WHERE ambassador_id=?',[id]);return r;}
 async function verification(id){
  const row=await accountRow(id),session=row?.identity_session_id?await stripe('identity/verification_sessions/'+row.identity_session_id):null;
  const verified=session?.status==='verified'&&session.metadata?.ambassador_id===id;
@@ -90,7 +91,9 @@ router.post(prefix+'/identity',route(async req=>{
 router.post(prefix+'/admin',route(async req=>{
  root(req);const ambassadors=(await list(pool,'Ambassador')).filter(a=>!a.is_demo&&!a.is_deleted&&!['inactive','suspended','disabled','deleted','archived'].includes(a.status));
  const [payouts]=await pool.query('SELECT * FROM ambassador_usd_payouts ORDER BY created_at DESC LIMIT 500');
- const vault=await usdcVault().catch(()=>null);return {success:true,payout_vault:vault?.vault||null,...await adminBonusOptions(pool,ambassadors),chip_earnings:await chipEarnings(pool),payouts:await paymentRows(pool,payouts),configured:!!process.env.STRIPE_SECRET_KEY};
+ const options=await adminBonusOptions(pool,ambassadors);
+ options.ambassadors=await payoutTerms(pool,options.ambassadors);
+ const vault=await usdcVault().catch(()=>null);return {success:true,payout_vault:vault?.vault||null,...options,chip_earnings:await chipEarnings(pool),payouts:await paymentRows(pool,payouts),configured:!!process.env.STRIPE_SECRET_KEY};
 }));
 router.post(prefix+'/bonus-terms',route(req=>transaction(pool,async db=>{
  const a=await owner(req,db);
@@ -108,7 +111,7 @@ router.post(prefix+'/review',route(async req=>{
  const source=reference(req.body.source_reference,'Unique earnings or statement reference'),funding=reference(req.body.funding_reference,'Received-funds reference');
  return transaction(pool,async db=>{
   await freshNetworkActor(db,req,true);
-  let amount,net=null,bps=null,version=null,profileSource=null;
+  let amount,net=null,bps=null,version=null,profileSource=null,commission=null;
   const gateway=sourceGateway(req.body);
   if(gateway){
    if(gateway==='north'){
@@ -124,8 +127,10 @@ router.post(prefix+'/review',route(async req=>{
     if(sub?.state!=='approved'||sub?.payout_model!=='agency_usdc'||!sub?.agency_residuals_confirmed||!sub?.residual_reference)throw fail(409,'Attach the ambassador AppSubmit profile or confirm the USDC agency arrangement, then reconcile the actual North statement first');
    }
    }
-   const [[override]]=await db.query('SELECT * FROM north_ambassador_compensation WHERE ambassador_id=? FOR UPDATE',[a.id]);const [[defaults]]=await db.query('SELECT * FROM north_default_compensation WHERE id=1 FOR UPDATE');const terms=override||defaults;
-   if(!terms?.enabled)throw fail(409,'Enable the agreed ambassador compensation terms first');version=Number(terms.version);
+   const terms=await reviewedTerms(db,gateway,a.id,req.body.terms_revision);
+   version=Number(terms.version);
+   commission={gateway,version,uses_defaults:terms.uses_defaults,residual_share_bps:Number(terms.residual_share_bps),
+    upfront_bonus_cents:Number(terms.upfront_bonus_cents),upfront_bonus_duc_hundredths:Number(terms.upfront_bonus_duc_hundredths)};
    if(processingResidual(kind)){try{net=amountCents(req.body.agency_net_usd);bps=Number(terms.residual_share_bps);amount=residualCents(net,bps);}catch(e){throw fail(400,e.message);}}
    else{amount=Number(terms.upfront_bonus_cents);if(req.body.merchant_approved!==true)throw fail(400,'Verify this merchant account was approved by the selected processor');}
   }else{try{amount=amountCents(req.body.amount_usd);}catch(e){throw fail(400,e.message);}}
@@ -137,7 +142,7 @@ router.post(prefix+'/review',route(async req=>{
   const credit=processingResidual(kind)?await applyCredit(db,req,a,id,amount):null;
   if(credit?.net===0)await db.query("UPDATE ambassador_usd_payouts SET status='residual_offset' WHERE id=? AND status='reviewed'",[id]);
   if(profileSource)await db.query('UPDATE ambassador_usd_payouts SET appsubmit_source=? WHERE id=?',[profileSource,id]);
-  await audit(db,req,'ambassador.payable.reviewed','Ambassador',a.id,{payout_id:id,kind,gateway,merchant_id:gateway?req.body.merchant_id:null,appsubmit_source:profileSource,amount_cents:amount,source_reference:source,funding_reference:funding});return {success:true,id,amount_cents:credit?.net??amount,credit_cents:credit?.credit||0};
+  await audit(db,req,'ambassador.payable.reviewed','Ambassador',a.id,{payout_id:id,kind,gateway,commission,merchant_id:gateway?req.body.merchant_id:null,appsubmit_source:profileSource,amount_cents:amount,source_reference:source,funding_reference:funding});return {success:true,id,amount_cents:credit?.net??amount,credit_cents:credit?.credit||0};
  });
 }));
 router.post(prefix+'/execute',route(async req=>{root(req);throw fail(410,'Stripe transfers are retired. Use the verified USDC payout workflow');}));

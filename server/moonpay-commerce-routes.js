@@ -1,3 +1,4 @@
+import siteRoutes from './site-commerce-routes.js';
 import {startCommerceSignup} from './moonpay-commerce-signup.js';
 import {Router} from 'express';
 import crypto from 'node:crypto';
@@ -13,6 +14,7 @@ import {assertHostedCheckoutChannel} from './hosted-checkout-channel.js';
 import {getMoonPayCommerceOnboarding,submitMoonPayCommerceOnboarding,getMoonPayCommerceOnboardingQueue,reviewMoonPayCommerceOnboarding} from './moonpay-commerce-onboarding.js';
 
 const router=Router(),digest=value=>crypto.createHash('sha256').update(value).digest('hex');
+router.use(siteRoutes);
 function merchantActive(merchant){if(!merchant||merchant.status!=='active'||merchant.is_demo===true)throw fail(409,'An active live merchant is required');}
 async function liveConfig(configFor,id,db){const c=await configFor(id,{db});if(c.environment!=='live'||c.currency!=='USDC')throw fail(409,'Sandbox payments cannot settle live merchant orders');return c;}
 

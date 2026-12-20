@@ -1,39 +1,124 @@
+import {businessFromSite,declaredSite,original,plain,contactKeys,declaredBusiness} from './intent-business.js';
+import {setTimeout as wait} from 'node:timers/promises';
+
 import pool from './db.js';
 import { randomUUID } from 'node:crypto';
 import { parse, put } from './workflow-store.js';
 
 const site='https://community.shopify.com';
 const active = record => !record.is_demo && !record.demo_session_id && !record.is_deleted && ['active','approved'].includes(String(record.status || 'active').toLowerCase());
-const plain = html => String(html || '').replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 export function qualify(title,body) {
  const text=title+' '+body;
  if(!/\b(POS|point.of.sale|register|card reader|checkout terminal)\b/i.test(text) || !/\b(I|we|our|my|we’ve|I’ve)\b/i.test(body))return null;
  if(/\b(our app|my app|our clients?|my clients?|we built|our solution|feature preview|API|developer|extension targets|affiliate link)\b/i.test(text))return null;
- if(/\b(looking for|evaluating|shopping for|considering|recommend(?:ations?)?|switch(?:ing)?|replace(?:ment)?)\b.{0,70}\b(POS system|point.of.sale|new POS|Shopify POS|alternative POS)\b/i.test(text))return 'Evaluating a POS';
+ if(/\b(looking for|evaluating|shopping for|considering|recommend(?:ations?)?|switch(?:ing)?|replace(?:ment)?)\b.{0,70}\b(POS systems?|point.of.sale|new POS|Shopify POS|alternative POS|POS software|a POS|card reader)\b/i.test(text))return 'Evaluating a POS';
  if(/\b(errors?|frustrat\w*|can.?t|cannot|doesn.t work|poor|broke[n]?|unreliable|limitation|issues?|expensive|overcharg\w*|missing|fails?|erroneous|disappearing|critical gap|unable|no longer)\b/i.test(text))return 'Reported POS problem';
  return null;
 }
+function needFor(reason,subject){
+ const areas=[
+  [/printer|receipt/i,'receipts and printing'],[/inventor|stock/i,'inventory sync'],
+  [/card reader|payment terminal|card terminal/i,'card readers'],[/refund|return|exchange/i,'returns and refunds'],
+  [/cash drawer|till balance/i,'cash drawer management'],[/fees?|expensive|price increase/i,'processing costs'],
+  [/loyalty|rewards?|gift card/i,'loyalty or gift cards'],[/checkout|payment|transaction/i,'checkout and payments'],
+  [/offline|disconnect|connectivity/i,'offline operation'],[/report/i,'sales reporting'],
+ ];
+ const area=areas.find(([pattern])=>pattern.test(subject))?.[1];
+ return reason+(area?' · '+area:'');
+}
+const recentlyRead=new Map();
+let nextRead=0;
 async function json(path){
- const res=await fetch(site+path,{headers:{'User-Agent':'openTILL-Intent/1.0 (+https://main.opentill.io/Contact)'},signal:AbortSignal.timeout(15000)});
- if(!res.ok)throw Error('Community HTTP '+res.status);
- return res.json();
+ const hit=recentlyRead.get(path);
+ if(hit&&hit.until>Date.now())return hit.data;
+ await wait(Math.max(0,nextRead-Date.now()));
+ nextRead=Date.now()+550;
+ const res=await fetch(site+path,{redirect:'error',headers:{'User-Agent':'openTILL-Intent/2.0 (+https://main.opentill.io/Contact)'},signal:AbortSignal.timeout(12000)});
+ if(!res.ok){await res.body?.cancel();if(res.status===429)throw Object.assign(Error('Rate limited'),{code:'RATE_LIMIT'});return null;}
+ const chunks=[];let n=0;
+ for await(const buf of res.body){n+=buf.length;if(n>2500000)return null;chunks.push(buf);}
+ const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+ if(recentlyRead.size>=90)recentlyRead.delete(recentlyRead.keys().next().value);
+ if(path.startsWith('/t/')||path.startsWith('/u/'))recentlyRead.set(path,{data,until:Date.now()+6*3600000});
+ return data;
 }
-async function* candidates(usedAuthors,usedTopics){
- const cutoff=Date.now()-45*86400000;
- for(let page=0;page<3;page++){
-  const listing=await json('/c/retail-point-of-sale/180/l/latest.json?order=created&page='+page);
-  const topics=listing.topic_list.topics;
-  for(const topic of topics){
-   if(topic.pinned||topic.closed||topic.archived||topic.has_accepted_answer||Date.parse(topic.created_at)<cutoff||usedTopics.has(topic.id))continue;
-   const full=await json('/t/'+Number(topic.id)+'.json');
-   const p=full.post_stream.posts.find(post=>post.post_number===1);
-   if(!p||p.deleted_at||p.hidden||p.moderator||p.admin||!p.username||full.has_accepted_answer||usedAuthors.has(p.username.toLowerCase()))continue;
-   const reason=qualify(full.title,plain(p.cooked));
-   if(reason)yield {topic:topic.id,author:p.username,title:plain(full.title),date:p.created_at.slice(0,10),reason,url:site+'/t/'+topic.id+'/1'};
+async function optional(read,path){
+ try{return await read(path);}catch(e){if(e.code==='RATE_LIMIT')throw e;return null;}
+}
+const closed=t=>!t||t.pinned||t.closed||t.archived||t.has_accepted_answer||t.accepted_answer||t.deleted_at||t.visible===false;
+export async function findMerchant(id,{read=json,resolve=businessFromSite,expectedAuthor,used=new Set(),since=Date.now()-45*86400000}={}){
+ if(!Number.isSafeInteger(id)||id<1)return null;
+ const full=await optional(read,'/t/'+id+'.json');
+ if(closed(full)||full.id!==id)return null;
+ const posts=full.post_stream?.posts;
+ const p=posts?.find(post=>post.post_number===1);
+ const time=Date.parse(p?.created_at);
+ if(!p||p.hidden||p.deleted_at||p.moderator||p.admin||!Number.isFinite(time)||time<since||time>Date.now()||
+    !/^[\w.-]{1,100}$/.test(p.username||'')||used.has(p.username.toLowerCase())||
+    expectedAuthor&&expectedAuthor.toLowerCase()!==p.username.toLowerCase())return null;
+ const body=plain(original(p.cooked)),title=plain(full.title);
+ const reason=qualify(title,body);
+ if(!reason||/\b(no solicitations?|no sales|do not contact|don't contact|not looking (?:for|to)|my customer|our customer|my client|our client|on behalf of)\b/i.test(body))return null;
+ const own=posts.filter(x=>x.username===p.username&&x.user_id===p.user_id&&!x.hidden&&!x.deleted_at).slice(0,6).map(x=>x.cooked);
+ const profile=(await optional(read,'/u/'+encodeURIComponent(p.username)+'.json'))?.user;
+ if(profile&&(profile.username!==p.username||profile.id!==p.user_id||profile.moderator||profile.admin))return null;
+ const url=declaredSite(own,profile||{});
+ const business=url?await resolve(url).catch(()=>null):declaredBusiness(p.cooked);
+ if(!business?.business_name||(!business.phone&&!business.email))return null;
+ return {topic:id,author:p.username,reason,need:needFor(reason,title+' '+body),date:p.created_at.slice(0,10),business};
+}
+export function suppliedFields(item){
+ return {...item.business,contact_name:'',source:'pos_intent',tags:[item.reason],intent_date:item.date,
+  intent_summary:item.need,contact_checked_at:new Date().toISOString(),notes:item.need+' · '+item.date};
+}
+export async function* candidates(usedAuthors,usedTopics,read=json,resolve=businessFromSite){
+ const since=Date.now()-45*86400000,after=new Date(since).toISOString().slice(0,10);
+ const paths=['/c/retail-point-of-sale/180/l/latest.json?order=created&page=0',
+   ...['POS','"point of sale"','"card reader"'].map(q=>'/search.json?q='+encodeURIComponent(q+' in:first after:'+after+' order:latest')),
+   '/c/retail-point-of-sale/180/l/latest.json?order=created&page=1','/c/retail-point-of-sale/180/l/latest.json?order=created&page=2'];
+ const seen=new Set(usedTopics);
+ let remaining=75,live=false;
+ for(const path of paths){
+  const listing=await optional(read,path);
+  const topics=listing?.topic_list?.topics||listing?.topics;
+  if(!Array.isArray(topics))continue;
+  live=true;
+  for(const t of topics){
+   if(closed(t)||!Number.isSafeInteger(t.id)||seen.has(t.id)||!(Date.parse(t.created_at)>=since))continue;
+   seen.add(t.id);
+   if(remaining--<=0)return;
+   const item=await findMerchant(t.id,{read,resolve,used:usedAuthors,since});
+   if(item)yield item;
   }
-  if(!topics.length||Date.parse(topics.at(-1).created_at)<cutoff)return;
  }
+ if(!live)throw Object.assign(Error('No listings available'),{code:'SOURCE_UNAVAILABLE'});
 }
+export async function deliver(db,day,waiting,history,source=candidates){
+ const authors=new Set(history.map(h=>h.author.toLowerCase())),topics=new Set(history.map(h=>Number(h.topic)));
+ const [existing]=await db.query("SELECT record_json FROM entity_records WHERE entity_name='Lead'");
+ const keys=new Set(existing.flatMap(row=>contactKeys(parse(row.record_json))));
+ let added=0;
+ for await(const item of source(authors,topics)){
+  if(!waiting.length)break;
+  const business=item.business;
+  if(!business?.business_name||(!business.email&&!business.phone)||authors.has(item.author.toLowerCase())||topics.has(item.topic))continue;
+  const identifiers=contactKeys(business);
+  if(!identifiers.length||identifiers.some(k=>keys.has(k)))continue;
+  const who=waiting[0],leadId=randomUUID();
+  await db.beginTransaction();
+  try{
+   await db.query('INSERT INTO daily_intent_assignments(day,ambassador_id,dealer_id,topic,author,lead_id) VALUES(?,?,?,?,?,?)',[day,who.id,who.dealer,item.topic,item.author,leadId]);
+   await put(db,'Lead',{...suppliedFields(item),id:leadId,dealer_id:who.dealer,status:'new'});
+   await db.commit();
+  }catch(e){await db.rollback();throw e;}
+  for(const k of identifiers)keys.add(k);
+  authors.add(item.author.toLowerCase());topics.add(item.topic);
+  waiting.shift();added++;if(!waiting.length)break;
+ }
+ return {added,pending:waiting.length};
+}
+
+
 export async function runDailyIntent(){
  const db=await pool.getConnection();let locked=false;
  try{
@@ -59,21 +144,7 @@ export async function runDailyIntent(){
   }
   waiting.sort((a,b)=>(last.get(a.id)||'').localeCompare(last.get(b.id)||''));
   if(!waiting.length)return {added:0,pending:0};
-  const authors=new Set(history.map(r=>r.author.toLowerCase())),topics=new Set(history.map(r=>Number(r.topic)));
-  let added=0;
-  for await(const item of candidates(authors,topics)){
-   const who=waiting[0],leadId=randomUUID();
-   await db.beginTransaction();
-   try{
-    await db.query('INSERT INTO daily_intent_assignments(day,ambassador_id,dealer_id,topic,author,lead_id) VALUES(?,?,?,?,?,?)',[day,who.id,who.dealer,item.topic,item.author,leadId]);
-    await put(db,'Lead',{id:leadId,dealer_id:who.dealer,status:'new',source:'pos_intent',business_name:item.title,
-     contact_name:'@'+item.author,tags:[item.reason],intent_url:item.url,intent_date:item.date,
-     notes:item.reason+' · Shopify Community · '+item.date+'. '+item.title});
-    await db.commit();
-   }catch(e){await db.rollback();throw e;}
-   authors.add(item.author.toLowerCase());waiting.shift();added++;if(!waiting.length)break;
-  }
-  return {added,pending:waiting.length};
+  return await deliver(db,day,waiting,history);
  }finally{try{if(locked)await db.query("SELECT RELEASE_LOCK('opentill_daily_intent')");}finally{db.release();}}
 }
 export function startDailyIntent(){

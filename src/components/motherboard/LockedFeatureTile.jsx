@@ -9,7 +9,7 @@ import { createPageUrl } from '@/utils';
 export default function LockedFeatureTile({ item }) {
   return (
     <Card
-      className="group opacity-60 border-2 border-dashed border-gray-300 bg-gray-50 cursor-pointer hover:opacity-80 transition-all"
+      className="group h-full opacity-60 border-2 border-dashed border-gray-300 bg-gray-50 cursor-pointer hover:opacity-80 transition-all"
       onClick={() => window.location.href = createPageUrl('Motherboard')}
     >
       <CardHeader className="p-6 relative">
@@ -22,7 +22,7 @@ export default function LockedFeatureTile({ item }) {
         <CardDescription className="text-sm text-gray-400">
           {item.description}
         </CardDescription>
-        <div className="absolute top-3 right-3 flex items-center gap-1 bg-orange-100 text-orange-700 text-xs font-semibold px-2 py-1 rounded-full">
+        <div className="w-fit flex items-center gap-1 bg-orange-100 text-orange-700 text-xs font-semibold px-2 py-1 rounded-full">
           <Lock className="w-3 h-3" />
           Chip Required
         </div>

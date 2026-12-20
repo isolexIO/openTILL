@@ -58,6 +58,7 @@ function setup({status,search='?tab=stripe'}={}){
   '@/lib/stripeSetupVisibility':{stripeSetupControls},
   '../../../shared/currency.js':{SUPPORTED_MERCHANT_CURRENCIES:['USD','GBP']},
   '../../../shared/stripe-merchant-policy.js':{STRIPE_INTERNET_READERS:{one:'Supported reader'},stripeInternetReaderName:r=>r.device_type},
+  '@/components/payment/ProcessorReaders':{__esModule:true,default:'processor-readers'},
   './StripePOSPINSetup':{__esModule:true,default:()=>null},
   './StripeProcessingRates':{__esModule:true,default:Rates},
   './StripeSurchargeSetup':{__esModule:true,default:Surcharge},
@@ -71,6 +72,7 @@ const available={success:true,eligible:true,enabled:true,configured:true,can_man
 
 test('setup renders the server rate schedule before Connect and provides missing-country guidance without unlocking Connect',()=>{
  const ready=setup({status:available}),all=nodes(ready.tree),rateIndex=all.findIndex(n=>n.type===Rates),connectIndex=all.findIndex(n=>n.type==='button'&&text(n)==='Connect Stripe');
+ assert.equal(all.find(n=>n.type==='processor-readers').props.processor,'stripe');
  assert.ok(rateIndex>=0&&rateIndex<connectIndex);
  assert.equal(all[rateIndex].props.rates,available.processing_rates);
  const missing=setup({status:{...available,country:null,eligible:false}});

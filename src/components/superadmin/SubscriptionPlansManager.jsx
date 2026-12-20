@@ -399,8 +399,8 @@ function PlanFormDialog({ plan, onSave, onClose }) {
           </div>
 
           <div className="border-t pt-4 space-y-2">
-            <Label className="text-lg font-semibold block">DUC subscription payments</Label>
-            <p className="text-sm">Plan prices are set in USD. Monthly checkout converts them using the latest available CoinGecko DUC market price. Payments go to the existing DUC vault and require server verification before activation. North is for merchants' customer card payments; Platform ambassador and builder payouts use DUC wallets.</p>
+            <Label className="text-lg font-semibold block">Support plan payments</Label>
+            <p className="text-sm">Set a monthly USD price of at least $0.50 for paid plans. An active plan appears on the homepage and in Subscriptions. Merchants can pay the invoice with Stripe when enabled, or request a DUC quote. Each verified payment covers one month. Stripe subscribers can opt into automatic renewal. Removing a plan from sale does not cancel existing billing. Manage Stripe under Payment gateways → openTILL PAY → Platform purchases.</p>
           </div>
 
           <div className="border-t pt-4 space-y-4">

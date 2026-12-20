@@ -1,6 +1,6 @@
 // Public source distribution intentionally omits the private operator runbook.
 // This module must not be imported by the public User Guide.
-export const GUIDE_UPDATED = '2026-12-10';
+export const GUIDE_UPDATED = '2026-12-19';
 export const PRIVATE_MANUAL_OMITTED = true;
 export const userManualSections = Object.freeze([{
   id: 'private-operator-documentation',

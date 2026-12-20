@@ -16,7 +16,7 @@ export default function PriceTicker() {
   const tokenSymbol = '$DUC';
 
   if (loading || !quote || unavailable) {
-    const statusText = status?.code === 'DUC_PRICE_RATE_LIMITED' ? 'Price feed busy · Retrying…' : 'Price unavailable · Retrying…';
+    const statusText = status?.code === 'DUC_PRICE_RATE_LIMITED' ? 'Price feed busy · Retrying…' : 'Quotes paused · Retrying…';
     const statusTitle = `${statusText}. ${sourceLabel}`;
     return (
       <a href={sourceUrl} target="_blank" rel="noopener noreferrer" data-duc-marquee aria-label={statusTitle} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 cursor-pointer h-10 flex items-center justify-center bg-gray-900 text-white overflow-hidden px-2" title={statusTitle}>
@@ -38,7 +38,7 @@ export default function PriceTicker() {
   const tickerItem = (
     <span className="mx-8 inline-flex items-center space-x-2">
       <span className="font-bold text-yellow-400">{tokenSymbol}</span>
-      <span className="text-lg font-semibold">${price?.toFixed(8)}</span>
+      <span className="text-lg font-semibold">${price.toLocaleString('en-US',{maximumFractionDigits:12,minimumFractionDigits:2})}</span>
       <span className="text-xs text-cyan-100">Latest available{lastTrade && <> · Last trade {lastTrade.toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</>}</span>
       {change24h !== null && <span className={`inline-flex items-center text-sm ${isPositive ? 'text-green-400' : 'text-red-400'}`}>
         {isPositive ? <TrendingUp className="w-3 h-3 mr-1" /> : <TrendingDown className="w-3 h-3 mr-1" />}

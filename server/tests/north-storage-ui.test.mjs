@@ -5,14 +5,15 @@ import vm from 'node:vm';
 import {transformSync} from 'esbuild';
 
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
-function harness(file,props,{invoke=async()=>{},sdk={mount:async()=>{},submit:async()=>{},onPaymentComplete:()=>()=>{}}}={}){
+function harness(file,props,{query='invoice=i1&token=public-invoice-access',invoke=async()=>{},sdk={mount:async()=>{},submit:async()=>{},onPaymentComplete:()=>()=>{}}}={}){
  let cursor=0,initial=true,tree,loads=0;
  const state=[],effects=[],pending=[],module={exports:{}};
  const react={useState(value){const i=cursor++;if(initial)state[i]=typeof value==='function'?value():value;return[state[i],next=>{state[i]=typeof next==='function'?next(state[i]):next;}];},useRef(value){const i=cursor++;if(initial)state[i]={current:value};return state[i];},useEffect(effect,deps){const i=cursor++,old=effects[i];if(!old||deps.some((v,n)=>v!==old.deps[n])){old?.cleanup?.();effects[i]={deps};pending.push(()=>effects[i].cleanup=effect());}}};
  const context=vm.createContext({module,exports:module.exports,URLSearchParams,console,crypto:{randomUUID:()=> 'fixture'},createElement:(type,props,...children)=>({type,props:{...props,children}}),Fragment:'Fragment',require:id=>{
   if(id==='react')return react;
+  if(id==='@/components/payment/SiteInvoicePayment')return{__esModule:true,default:'SiteInvoicePayment'};
   if(id==='@/api/openTILLClient')return{openTILL:{functions:{invoke}}};
-  if(id==='react-router-dom')return{useSearchParams:()=>[new URLSearchParams('invoice=i1&token=public-invoice-access')]};
+  if(id==='react-router-dom')return{useSearchParams:()=>[new URLSearchParams(query)]};
   if(id==='@/hooks/useMerchantPayments')return{__esModule:true,default:()=>({cardProvider:'north',northCardsAvailable:true})};
   if(id==='@/lib/moonPayCommerce')return{invoiceCardProvider:()=> 'north'};
   if(id==='@/components/payment/NorthCheckout')return{__esModule:true,default:'NorthCheckout',loadNorthCheckout:async()=>{loads++;return sdk;},northCheckoutLoadError:()=> 'Card setup unavailable'};
@@ -20,12 +21,23 @@ function harness(file,props,{invoke=async()=>{},sdk={mount:async()=>{},submit:as
   return new Proxy({},{get:(_,key)=>key==='__esModule'?true:key==='default'?id.split('/').at(-1):String(key)});
  }});
  vm.runInContext(transformSync(fs.readFileSync(new URL('../../src/'+file,import.meta.url),'utf8'),{loader:'jsx',format:'cjs',jsxFactory:'createElement',jsxFragment:'Fragment'}).code,context);
- const render=()=>{cursor=0;tree=module.exports.default(props);initial=false;while(pending.length)pending.shift()();return tree;};render();
+ const render=()=>{cursor=0;tree=module.exports.default(props);
+  // PayInvoice dispatches to an isolated page for each invoice type. Render the selected merchant page too.
+  if (file==='pages/PayInvoice.jsx' && typeof tree.type==='function') tree=tree.type(tree.props);
+  initial=false;while(pending.length)pending.shift()();return tree;};render();
  return{render,get tree(){return tree;},get loads(){return loads;},exports:module.exports,unmount(){for(const e of effects)e?.cleanup?.();}};
 }
 const words=n=>Array.isArray(n)?n.map(words).join(' '):n&&typeof n==='object'?words(n.props?.children):String(n??'');
 function find(n,match){if(!n||typeof n!=='object')return null;if(Array.isArray(n)){for(const item of n){const result=find(item,match);if(result)return result;}return null;}return match(n)?n:find(n.props?.children,match);}
 const button=(h,label)=>find(h.tree,n=>['button','Button'].includes(n.type)&&words(n).includes(label));
+test('site links render their own invoice page without loading a merchant or recurring billing',async()=>{
+ const calls=[];
+ const h=harness('pages/PayInvoice.jsx',{}, {query:'site_invoice=site1&invoice=i1&token=other',invoke:async name=>calls.push(name)});
+ await flush();h.render();
+ assert.equal(h.tree.type,'SiteInvoicePayment');
+ assert.equal(h.tree.props.invoiceId,'site1');
+ assert.deepEqual(calls,[]);
+});
 const file='components/payment/NorthStorageCheckout.jsx';
 const session={id:'storage-1',amount:0,transaction_type:'STORAGE',mode:'fields',token:'opaque-fixture'};
 const stored={status:'stored',provider:'north_storage',transaction_type:'STORAGE',session_id:session.id};

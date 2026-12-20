@@ -13,7 +13,7 @@ export function assertPayableSolanaTarget(record,type,now=Date.now()){
   if(['paid','completed','cancelled','canceled','void','refunded'].includes(record.status)||!['unpaid','pending',''].includes(String(record.payment_status||'')))throw fail(409,'This order or invoice is no longer awaiting payment');
   if(record.transaction_id||record.paid_at||record.wallet_checkout_session_id||record.mobile_stripe_session_id||record.stripe_payment_intent_id||record.stripe_checkout_session_id||record.stripe_payment?.id||record.stripe_merchant_payment_id)throw fail(409,'Reconcile the existing payment before starting another checkout');
   if(type==='invoice'){
-    if(record.invoice_type==='subscription_plan_change')throw fail(409,'Platform subscriptions are payable only through their DUC checkout');
+    if(record.invoice_type==='subscription_plan_change')throw fail(409,'Open the support invoice to choose a platform payment method.');
     if(record.recurring_agreement_id)throw fail(409,'Automatic card billing cannot be paid through this checkout');
     if(String(record.currency||'USD').toUpperCase()!=='USD')throw fail(409,'Only USD-priced invoices are supported');
     if(record.valid_until&&(!Number.isFinite(Date.parse(record.valid_until))||Date.parse(record.valid_until)<now))throw fail(409,'Invoice payment link has expired');

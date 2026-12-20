@@ -1,3 +1,4 @@
+import QuickGuide from '@/components/support/QuickGuide';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,7 +53,7 @@ export default function SMPFWalletOnboarding() {
           <div className="flex items-center justify-center gap-2">
             <img src={DUC_LOGO} alt="$DUC" className="w-10 h-10 rounded-full bg-white/10 p-1" />
             <div className="text-left">
-              <h1 className="text-2xl font-black text-white leading-none">openTILL SMPF Wallet</h1>
+              <h1 className="text-2xl font-black text-white leading-none">openTILL SMPF Wallet <QuickGuide topic="create_wallet" /></h1>
               <p className="text-white/60 text-xs mt-1">Your gateway to $DUC and the Solana ecosystem.</p>
             </div>
           </div>

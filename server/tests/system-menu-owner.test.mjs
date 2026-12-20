@@ -26,6 +26,7 @@ function jsx(path, modules = {}) {
 }
 const catalog = jsx('components/system-menu/systemMenuItems.jsx', {'@/lib/mercuryReferral':mercury})();
 const view = jsx('components/system-menu/SystemMenuView.jsx', {
+  '@/components/support/QuickGuide':'quick-guide',
   '@/components/ui/card':{Card:'article',CardHeader:'header',CardTitle:'h3',CardDescription:'p',CardContent:'div'},
   '@/components/ui/badge':{Badge:'span'}, 'framer-motion':{motion:{div:'div'}},
 })();

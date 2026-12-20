@@ -236,6 +236,6 @@ let worker;
 export function startMoonPayCommerceReconciliation() {
   if (worker) return;
   let running = false;
-  worker = setInterval(async () => {if (running) return; running = true; try {await reconcilePendingCommercePayments();} catch { /* Retry read-only reconciliation; never log credentials or receipt bodies. */ } finally {running = false;}}, 30000);
+  worker = setInterval(async () => {if (running) return; running = true; try {await Promise.allSettled([reconcilePendingCommercePayments(),import('./site-commerce-routes.js').then(m=>m.pollSitePayments())]);} catch { /* Retry read-only reconciliation; never log credentials or receipt bodies. */ } finally {running = false;}}, 30000);
   worker.unref();
 }
