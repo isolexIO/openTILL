@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "scanned_files": 698,
+  "scanned_files": 700,
   "excluded_files": 57,
-  "translated_components": 566,
-  "static_text_occurrences": 9555,
-  "static_attribute_occurrences": 686,
+  "translated_components": 569,
+  "static_text_occurrences": 9607,
+  "static_attribute_occurrences": 691,
   "existing_dictionary_keys": 954,
-  "unique_sources": 9072,
+  "unique_sources": 9115,
   "skipped": {
     "brand_only": 103,
     "code_or_input_content": 28,
     "currency_or_token": 118,
-    "empty_or_nonlinguistic": 706,
+    "empty_or_nonlinguistic": 711,
     "explicit_opt_out": 3,
     "identifier": 8,
     "implicit_option_value": 2,
@@ -397,6 +397,14 @@
       "skipped": {}
     },
     {
+      "file": "src/components/dealer/AmbassadorBusinessDetails.jsx",
+      "components": 2,
+      "sources": 17,
+      "text_occurrences": 17,
+      "attribute_occurrences": 1,
+      "skipped": {}
+    },
+    {
       "file": "src/components/dealer/AmbassadorMining.jsx",
       "components": 5,
       "sources": 48,
@@ -517,11 +525,11 @@
     {
       "file": "src/components/dealer/LeadDetailDialog.jsx",
       "components": 2,
-      "sources": 26,
-      "text_occurrences": 22,
+      "sources": 30,
+      "text_occurrences": 26,
       "attribute_occurrences": 5,
       "skipped": {
-        "empty_or_nonlinguistic": 6
+        "empty_or_nonlinguistic": 7
       }
     },
     {
@@ -543,8 +551,8 @@
     {
       "file": "src/components/dealer/LeadManagement.jsx",
       "components": 1,
-      "sources": 67,
-      "text_occurrences": 54,
+      "sources": 68,
+      "text_occurrences": 55,
       "attribute_occurrences": 16,
       "skipped": {
         "empty_or_nonlinguistic": 12,
@@ -3006,6 +3014,16 @@
       }
     },
     {
+      "file": "src/components/superadmin/AllAmbassadorLeads.jsx",
+      "components": 1,
+      "sources": 33,
+      "text_occurrences": 29,
+      "attribute_occurrences": 4,
+      "skipped": {
+        "empty_or_nonlinguistic": 4
+      }
+    },
+    {
       "file": "src/components/superadmin/AmazonAffiliateManager.jsx",
       "components": 1,
       "sources": 37,
@@ -3926,8 +3944,8 @@
     {
       "file": "src/pages/DealerDashboard.jsx",
       "components": 1,
-      "sources": 11,
-      "text_occurrences": 9,
+      "sources": 12,
+      "text_occurrences": 10,
       "attribute_occurrences": 2,
       "skipped": {
         "brand_only": 1,

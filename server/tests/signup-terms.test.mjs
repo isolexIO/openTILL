@@ -108,5 +108,5 @@ test('standard agreements advance once, historical receipts and custom versions 
   await initializeSignupTerms(db);await initializeSignupTerms(db);
   assert.equal(versions.size,4);
   assert.equal(current.get('builder'),'custom');
-  for(const role of ['merchant_owner','customer','ambassador'])assert.equal(current.get(role),'initial-v4-'+role);
+  for(const role of ['merchant_owner','customer','ambassador'])assert.equal(current.get(role),role==='ambassador'?'initial-v5-ambassador':'initial-v4-'+role);
 });

@@ -1,6 +1,6 @@
 # openTILL User Guide
 
-Updated 2026-12-19
+Updated 2026-12-20
 
 ## Welcome & Current Availability
 
@@ -1041,11 +1041,21 @@ Your agreed percentage applies to a direct recruit's verified original earnings.
 
 Qualified awards enter commission batches automatically. Payment waits until the underlying sub-ambassador earning is paid. A fully offset residual has no wallet transfer and does not trigger automatic network payments. Complete identity verification and link your own USDC payout wallet in **Payouts**. Automatic network payments also require enabled agreed terms and an authorized platform budget. Check the actual pending, held and finalized payment states; a batch total is not a wallet deposit. Existing DUC signup rewards are separate.
 
+### Save your business details and lead territory
+
+Open **Ambassador Dashboard → Business settings → Business details**. Enter your business phone, street address, suite, state or region and ZIP or postal code. Choose your country, type the city and select a match. Choose **Save business details**. The saved city and country update the private map. Your phone and street address are not published on your referral page.
+
+A saved city is required for new leads and reassignments. Clear the city and save to pause them. Country alone is insufficient. The system compares the business location with eligible ambassadors’ saved city centers in the same country. The nearest eligible ambassador receives the lead, with no mileage limit. Business phone, street, sales volume and commission level do not affect distance.
+
 ### Find prospects and prepare marketing
 
-**Daily POS leads** appear under **Leads & follow-up** when a business has a recent POS need and publishes a business email or phone. Each lead shows the business name, available contact details, date and a short reason to follow up. Select the phone number or email to open your own phone or email app. Review the business website when supplied. Check contact preferences before reaching out. openTILL does not send an automatic invitation.
+**Daily POS leads** appear under **Leads & follow-up**. The hourly search first looks for a recent POS need and a published business email or phone. If no match is available, a public retail or restaurant listing may be marked **Public prospect**. This means the business has not expressed confirmed interest. Check contact preferences before outreach. No automatic invitation is sent.
 
-The service looks for up to one new business per eligible ambassador each day and retries when there is no suitable match. A new lead is not guaranteed every day. **Earlier records without contacts** stay outside active totals. Choose **Add business details** only when you can confirm the business name and a public phone or email.
+Each active, located ambassador has one new lead slot per Eastern calendar day. The service retries unfilled slots throughout the day. If no unique business with a usable contact and a matching location is available, the slot stays unfilled. **Earlier records without contacts** remain separate.
+
+Only openTILL-supplied daily leads rotate. **Dead** requests immediate reassignment. Any other eligible lead whose status stays unchanged for **more than 30 days** is checked hourly. Saving the same status, editing notes, making calls and setting appointments do not restart the clock. Converted leads and opt-outs stay protected. Use **Do not contact** for an opt-out. Manually added, imported and mined leads stay with their owner.
+
+A handoff waits for a different eligible ambassador in the same country. The next owner receives the original public details with status **New**, separately from the daily slot. Staff assignments, private notes, appointments and lists do not transfer. Stop outreach after handoff. Authorized platform administrators can inspect lead contents and prior assignment records. See the [lead inactivity clause](/TermsOfService#ambassador-bonuses).
 
 **Prospect mining** is available from ambassador tools without separate CRM access. Use relevant business and intent criteria, review each prospect's public evidence, and choose **Add lead** for a qualified prospect. Use **Send to phone** when offered to continue follow-up on your device. Check any supplied leads for relevance before contacting a business.
 

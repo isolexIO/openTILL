@@ -1,3 +1,4 @@
+import AllAmbassadorLeads from '@/components/superadmin/AllAmbassadorLeads';
 import QuickGuide from '@/components/support/QuickGuide';
 import ChipCommissionPayouts from '@/components/payment/AmbassadorStripePanel';
 import {ChipCommissionRates} from '@/components/payment/ChipCommissions';
@@ -252,6 +253,7 @@ export default function SuperAdminPage() {
         { key: 'merchants', icon: Users, label: t('superAdmin.merchants') },
         { key: 'customers', icon: Users, label: 'Customers' },
         { key: 'dealers', icon: Building2, label: t('superAdmin.ambassadors') },
+        ...(canManageFlock(user)?[{key:'ambassador-leads',icon:Users,label:'Ambassador leads'}]:[]),
         { key: 'builders', icon: Users, label: t('superAdmin.builders') },
         { key: 'recruitment', icon: Megaphone, label: 'Recruitment' },
         { key: 'users', icon: Users, label: t('superAdmin.users') },
@@ -315,7 +317,7 @@ export default function SuperAdminPage() {
     'north-payments': 'Payment gateways', commissions: 'Commissions & referrals', 'chip-commissions': 'Chip commissions', 'site-content': 'Website & demo',
     'signup-bonuses': '$DUC signup bonuses',
     customers: 'All customers',
-    dashboard: 'Dashboard', merchants: t('superAdmin.tabMerchants'), dealers: t('superAdmin.tabDealers'),
+    dashboard: 'Dashboard', merchants: t('superAdmin.tabMerchants'), dealers: t('superAdmin.tabDealers'), 'ambassador-leads':'Ambassador leads',
     'platform-payments': 'Platform payments', 'site-invoices': 'One-time invoices', subscriptions: t('superAdmin.tabSubscriptions'), devices: t('superAdmin.tabDevices'), amazon: t('superAdmin.tabAmazon'),
     payouts: t('superAdmin.tabPayouts'), vault: t('superAdmin.tabVault'), chips: t('superAdmin.tabChips'), builders: t('superAdmin.tabBuilders'), users: t('superAdmin.tabUsers'), logs: t('superAdmin.tabLogs'),
     reports: t('superAdmin.tabReports'), ads: t('superAdmin.tabAds'), notifications: t('superAdmin.tabNotifications'), settings: t('superAdmin.tabSettings'),
@@ -469,6 +471,7 @@ export default function SuperAdminPage() {
             <MerchantManagement />
           )}
 
+          {activeTab === 'ambassador-leads' && canManageFlock(user) && <AllAmbassadorLeads/>}
           {activeTab === 'dealers' && (
             <DealerManagement />
           )}

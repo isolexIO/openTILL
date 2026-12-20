@@ -31,6 +31,8 @@ const STATUS_CONFIG = {
   proposal_sent: { label: 'Proposal Sent', color: 'bg-indigo-100 text-indigo-700' },
   converted: { label: 'Converted', color: 'bg-green-100 text-green-700' },
   lost: { label: 'Lost', color: 'bg-red-100 text-red-700' },
+  dead: { label: 'Dead', color: 'bg-red-100 text-red-700' },
+  do_not_contact: { label: 'Do not contact', color: 'bg-slate-100 text-slate-700' },
 };
 
 export function DailyBusinessContact({lead}){
@@ -39,14 +41,14 @@ export function DailyBusinessContact({lead}){
   const phone=/^\+?[\d() .-]{8,29}$/.test(lead.phone||'')?lead.phone:'';
   const email=/^[\w.+-]+@[\w.-]+\.[a-z]{2,24}$/i.test(lead.email||'')?lead.email:'';
   return <div className="my-2 space-y-1.5 rounded-xl bg-teal-50 px-3 py-2.5 text-sm text-slate-900">
-    <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">Daily POS lead{lead.address?' · '+lead.address:''}</p>
+    <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">{lead.prospect_only?'Public prospect · No confirmed POS interest':'Daily POS lead'}{lead.address?' · '+lead.address:''}</p>
     <div className="flex flex-wrap gap-x-4 gap-y-1 font-semibold text-teal-900">
       {phone&&<a className="inline-flex min-h-9 items-center gap-1 underline" href={'tel:'+phone.replace(/[^+\d]/g,'')}><Phone className="size-4 shrink-0"/>{phone}</a>}
       {email&&<a className="inline-flex min-h-9 min-w-0 items-center gap-1 underline" href={'mailto:'+email}><Mail className="size-4 shrink-0"/><span className="break-all">{email}</span></a>}
       {website&&<a className="inline-flex min-h-9 items-center break-all underline" target="_blank" rel="noopener noreferrer" href={website}>{website.slice(8)} ↗</a>}
     </div>
     <p>{lead.intent_summary} · {lead.intent_date}</p>
-    <p className="text-xs text-slate-600">Public business contact · Checked {String(lead.contact_checked_at).slice(0,10)}</p>
+    <p className="text-xs text-slate-600">Public business contact {lead.prospect_only&&<>· {lead.contact_source==='NYC Open Data · DOHMH'?<a className="underline" href="https://data.cityofnewyork.us/d/43nn-pn8j" rel="noreferrer" target="_blank">NYC Open Data</a>:<a className="underline" href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors</a>}</>} · Checked {String(lead.contact_checked_at).slice(0,10)}</p>
   </div>;
 }
 

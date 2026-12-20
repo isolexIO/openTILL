@@ -17,12 +17,12 @@ export default function TermsOfServicePage() {
               <FileText className="w-12 h-12 text-purple-600" />
             </div>
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Terms of Service</h1>
-            <p className="text-gray-600 dark:text-gray-400">Updated December 17, 2026</p>
+            <p className="text-gray-600 dark:text-gray-400">Updated December 20, 2026</p>
           </div>
 
           <aside className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5 leading-relaxed text-blue-950 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
-            <h2 className="font-semibold">What changed on December 17</h2>
-            <p className="mt-1">We clarified optional subscriptions, customer fees for <a className="font-medium underline" href="#solana-pay-fees">Solana Pay</a> and <a className="font-medium underline" href="#ambassador-bonuses">referral and Chip commissions</a>. Your signed receipt keeps the agreement you accepted.</p>
+            <h2 className="font-semibold">What changed on December 20</h2>
+            <p className="mt-1">We added an inactivity rule for daily ambassador leads. See also customer fees for <a className="font-medium underline" href="#solana-pay-fees">Solana Pay</a> and <a className="font-medium underline" href="#ambassador-bonuses">referral and Chip commissions</a>. Your signed receipt keeps the agreement you accepted.</p>
           </aside>
           <RoleTermsDirectory/>
 

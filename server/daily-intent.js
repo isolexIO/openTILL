@@ -1,3 +1,5 @@
+import {leadDay,leadDirectory,nearest,contactLocation,waitingFor,storePublic,ensureDistribution,seedPublic,rotateDue} from './lead-distribution.js';
+import {publicProspects} from './public-lead-prospects.js';
 import {businessFromSite,declaredSite,original,plain,contactKeys,declaredBusiness} from './intent-business.js';
 import {setTimeout as wait} from 'node:timers/promises';
 
@@ -6,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { parse, put } from './workflow-store.js';
 
 const site='https://community.shopify.com';
-const active = record => !record.is_demo && !record.demo_session_id && !record.is_deleted && ['active','approved'].includes(String(record.status || 'active').toLowerCase());
+
 export function qualify(title,body) {
  const text=title+' '+body;
  if(!/\b(POS|point.of.sale|register|card reader|checkout terminal)\b/i.test(text) || !/\b(I|we|our|my|we’ve|I’ve)\b/i.test(body))return null;
@@ -68,7 +70,7 @@ export async function findMerchant(id,{read=json,resolve=businessFromSite,expect
  return {topic:id,author:p.username,reason,need:needFor(reason,title+' '+body),date:p.created_at.slice(0,10),business};
 }
 export function suppliedFields(item){
- return {...item.business,contact_name:'',source:'pos_intent',tags:[item.reason],intent_date:item.date,
+ return {...item.business,...(item.prospect_only?{prospect_only:true}:{}),contact_name:'',source:'pos_intent',tags:[item.reason],intent_date:item.date,
   intent_summary:item.need,contact_checked_at:new Date().toISOString(),notes:item.need+' · '+item.date};
 }
 export async function* candidates(usedAuthors,usedTopics,read=json,resolve=businessFromSite){
@@ -77,7 +79,7 @@ export async function* candidates(usedAuthors,usedTopics,read=json,resolve=busin
    ...['POS','"point of sale"','"card reader"'].map(q=>'/search.json?q='+encodeURIComponent(q+' in:first after:'+after+' order:latest')),
    '/c/retail-point-of-sale/180/l/latest.json?order=created&page=1','/c/retail-point-of-sale/180/l/latest.json?order=created&page=2'];
  const seen=new Set(usedTopics);
- let remaining=75,live=false;
+ let remaining=45,live=false;
  for(const path of paths){
   const listing=await optional(read,path);
   const topics=listing?.topic_list?.topics||listing?.topics;
@@ -96,58 +98,64 @@ export async function* candidates(usedAuthors,usedTopics,read=json,resolve=busin
 export async function deliver(db,day,waiting,history,source=candidates){
  const authors=new Set(history.map(h=>h.author.toLowerCase())),topics=new Set(history.map(h=>Number(h.topic)));
  const [existing]=await db.query("SELECT record_json FROM entity_records WHERE entity_name='Lead'");
- const keys=new Set(existing.flatMap(row=>contactKeys(parse(row.record_json))));
+ const [origins]=await db.query('SELECT contact_json FROM daily_lead_public');
+ const keys=new Set([...existing.flatMap(row=>contactKeys(parse(row.record_json))),...origins.flatMap(row=>contactKeys(parse(row.contact_json)))]);
  let added=0;
- for await(const item of source(authors,topics)){
+ for await(const item of source(authors,topics,waiting)){
   if(!waiting.length)break;
   const business=item.business;
   if(!business?.business_name||(!business.email&&!business.phone)||authors.has(item.author.toLowerCase())||topics.has(item.topic))continue;
   const identifiers=contactKeys(business);
   if(!identifiers.length||identifiers.some(k=>keys.has(k)))continue;
-  const who=waiting[0],leadId=randomUUID();
+  const place=contactLocation(business);
+  const who=nearest(waiting,place),leadId=randomUUID();
+  if(!who)continue;
+  if(leadDay()!==day&&source===sources)break;
   await db.beginTransaction();
   try{
+   // Recheck eligibility and a saved location after slow external lookups.
+   if(source===sources){
+    const current=(await leadDirectory(db)).eligible.find(x=>x.id===who.id&&x.dealer===who.dealer);
+    if(!current?.place||current.place.key!==who.place.key){await db.rollback();continue;}
+   }
    await db.query('INSERT INTO daily_intent_assignments(day,ambassador_id,dealer_id,topic,author,lead_id) VALUES(?,?,?,?,?,?)',[day,who.id,who.dealer,item.topic,item.author,leadId]);
-   await put(db,'Lead',{...suppliedFields(item),id:leadId,dealer_id:who.dealer,status:'new'});
+   const stamp=new Date().toISOString();
+   const lead=await put(db,'Lead',{...suppliedFields(item),id:leadId,dealer_id:who.dealer,status:'new',status_changed_at:stamp,assigned_at:stamp});
+   await storePublic(db,lead);
    await db.commit();
   }catch(e){await db.rollback();throw e;}
   for(const k of identifiers)keys.add(k);
   authors.add(item.author.toLowerCase());topics.add(item.topic);
-  waiting.shift();added++;if(!waiting.length)break;
+  waiting.splice(waiting.indexOf(who),1);added++;if(!waiting.length)break;
  }
  return {added,pending:waiting.length};
 }
 
 
+export async function* sources(authors,topics,waiting){
+ try{yield* candidates(authors,topics);}
+ catch(e){console.warn('POS intent unavailable. Trying the public business directory.',e.code||'unavailable');}
+ if(waiting.length)yield* publicProspects(authors,topics,waiting);
+}
+
 export async function runDailyIntent(){
  const db=await pool.getConnection();let locked=false;
  try{
-  const [[l]]=await db.query("SELECT GET_LOCK('opentill_daily_intent',0) acquired");locked=!!l.acquired;if(!locked)return;
-  await db.query(`CREATE TABLE IF NOT EXISTS daily_intent_assignments (
-    day DATE NOT NULL, ambassador_id VARCHAR(100) NOT NULL, dealer_id VARCHAR(100) NOT NULL,
-    topic BIGINT NOT NULL UNIQUE, author VARCHAR(100) NOT NULL UNIQUE, lead_id CHAR(36) NOT NULL,
-    PRIMARY KEY(day,ambassador_id), UNIQUE(day,dealer_id)
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const [users]=await db.query("SELECT id,profile FROM users WHERE status='active' AND role IN ('ambassador','dealer_admin')");
-  const [records]=await db.query("SELECT id,record_json FROM entity_records WHERE entity_name='Ambassador' ORDER BY id");
+  const [[l]]=await db.query("SELECT GET_LOCK('opentill_daily_intent',0) acquired");locked=Number(l.acquired)===1;if(!locked)return;
+  await db.query("CREATE TABLE IF NOT EXISTS daily_intent_assignments (day DATE NOT NULL, ambassador_id VARCHAR(100) NOT NULL, dealer_id VARCHAR(100) NOT NULL, topic BIGINT NOT NULL UNIQUE, author VARCHAR(100) NOT NULL UNIQUE, lead_id CHAR(36) NOT NULL, PRIMARY KEY(day,ambassador_id), UNIQUE(day,dealer_id), INDEX(lead_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  await ensureDistribution(db);
+  await seedPublic(db);
+  const moved=await rotateDue(db);
+  const day=leadDay();
   const [history]=await db.query("SELECT ambassador_id,dealer_id,topic,author,DATE_FORMAT(day,'%Y-%m-%d') day FROM daily_intent_assignments ORDER BY day");
-  const served=new Set(history.filter(r=>r.day===day).flatMap(r=>[r.ambassador_id,r.dealer_id]));
-  const last=new Map(history.map(r=>[r.ambassador_id,r.day]));
-  const waiting=[];
-  for(const {id,record_json} of records){
-   const a=parse(record_json);if(!active(a)||served.has(id))continue;
-   const user=users.find(u=>{const p=parse(u.profile);return (!a.user_id||a.user_id===u.id)&&(u.id===a.user_id||[id,a.legacy_dealer_id].filter(Boolean).includes(p.ambassador_id||p.dealer_id));});
-   if(!user)continue;
-   const profile=parse(user.profile),dealer=profile.dealer_id||profile.ambassador_id;
-   if(dealer&&!served.has(dealer)){waiting.push({id,dealer});served.add(dealer);}
-  }
-  waiting.sort((a,b)=>(last.get(a.id)||'').localeCompare(last.get(b.id)||''));
-  if(!waiting.length)return {added:0,pending:0};
-  return await deliver(db,day,waiting,history);
+  const {eligible}=await leadDirectory(db);
+  const waiting=waitingFor(eligible.filter(w=>w.place),history,day);
+  const result=waiting.length?await deliver(db,day,waiting,history,sources):{added:0,pending:0};
+  return {...result,moved,paused:eligible.filter(w=>!w.place).length};
  }finally{try{if(locked)await db.query("SELECT RELEASE_LOCK('opentill_daily_intent')");}finally{db.release();}}
 }
 export function startDailyIntent(){
- const tick=()=>runDailyIntent().then(r=>{if(r&&(r.added||r.pending))console.log('Daily POS intent',r);}).catch(e=>console.error('Daily POS intent retry scheduled',e.code||e.name));
+ const tick=()=>runDailyIntent().then(r=>{if(r&&(r.added||r.pending||r.moved))console.log('Daily POS intent',r);}).catch(e=>console.error('Daily POS intent retry scheduled',e.code||e.name));
  tick();setInterval(tick,3600000).unref();
 }
+

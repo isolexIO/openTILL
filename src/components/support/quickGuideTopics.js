@@ -507,11 +507,17 @@ export const topics = {
     "Select a tool to open its dashboard tab or linked page.",
     "Save any drafts before closing a tab.",
     "Work from your co-branded dashboard"),
+  ambassador_business: topic("Business details",
+    "Your city determines which daily leads you can receive.",
+    "Open Business settings and choose Business details.",
+    "Add your phone and address. Select a country and a city from the suggestions.",
+    "Save and check the location displayed under Leads & follow-up.",
+    "Save your business details and lead territory"),
   leads: topic("Leads & follow-up",
     "Track conversations with potential merchants.",
-    "Open a Daily POS lead for the business name, published phone or email and POS need. You can also add a lead.",
-    "Record the conversation and next step.",
-    "Share your merchant invitation when the business is ready.",
+    "Open a daily lead and check whether the business has confirmed POS interest.",
+    "Update the status after real progress. Notes and calls alone do not reset the 30 days.",
+    "Mark Dead for reassignment. Choose Do not contact for opt-outs.",
     "Find prospects and prepare marketing"),
   mining: topic("Prospect mining",
     "Identify businesses that may need a POS.",
@@ -728,7 +734,7 @@ const routes = {
 
 const panels = {
   ambassador: {
-    overview: 'dealer_dashboard', 'chip-commissions': 'chip_earnings', marketing: 'campaigns', 'msp-guide': 'msp',
+    'business-details':'ambassador_business', overview: 'dealer_dashboard', 'chip-commissions': 'chip_earnings', marketing: 'campaigns', 'msp-guide': 'msp',
     'north-residuals': 'residuals', wallet: 'smpf_wallet', moonpay: 'moonpay_ramps',
     mercury: 'mercury_invite', domains: 'sns', staff: 'users', settings: 'branding',
   },
@@ -751,7 +757,7 @@ const panels = {
   // Only public feature overviews. Operational instructions stay in the restricted manual.
   admin: {
     'platform-payments': 'subscriptions', 'north-payments': 'opentill_payments', commissions: 'payouts', 'chip-commissions': 'chip_earnings', 'site-content': 'demo',
-    customers: 'customers', dashboard: 'super_admin', merchants: 'setup', dealers: 'dealer_dashboard',
+    'ambassador-leads':'leads', customers: 'customers', dashboard: 'super_admin', merchants: 'setup', dealers: 'dealer_dashboard',
     devices: 'devices', amazon: 'devices', payouts: 'payouts', vault: 'duc_vault', chips: 'marketplace',
     builders: 'builder', ads: 'advertise', recruitment: 'ambassadors', brochure: 'brochures',
     'public-files': 'security', 'signup-terms': 'terms', flock: 'flock', users: 'security', settings: 'super_admin',

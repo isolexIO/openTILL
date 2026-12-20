@@ -11,9 +11,11 @@ const STATUS_CONFIG = {
   proposal_sent: { label: 'Proposal Sent', color: 'bg-indigo-100 text-indigo-700', accent: 'border-t-indigo-500', dot: 'bg-indigo-500' },
   converted: { label: 'Converted', color: 'bg-green-100 text-green-700', accent: 'border-t-green-500', dot: 'bg-green-500' },
   lost: { label: 'Lost', color: 'bg-red-100 text-red-700', accent: 'border-t-red-500', dot: 'bg-red-500' },
+  dead: { label: 'Dead', color: 'bg-red-100 text-red-700', accent: 'border-t-red-500', dot: 'bg-red-500' },
+  do_not_contact: { label: 'Do not contact', color: 'bg-slate-100 text-slate-700', accent: 'border-t-slate-500', dot: 'bg-slate-500' },
 };
 
-const COLUMN_ORDER = ['new', 'contacted', 'qualified', 'proposal_sent', 'converted', 'lost'];
+const COLUMN_ORDER = ['new', 'contacted', 'qualified', 'proposal_sent', 'converted', 'lost', 'dead', 'do_not_contact'];
 
 export default function LeadBoardView({ leads, onStatusChange, onOpenDetail }) {
   const [draggingId, setDraggingId] = useState(null);

@@ -44,12 +44,12 @@ export async function initializeSignupTerms(db) {
     nonce_hash CHAR(64) NOT NULL UNIQUE, accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   for (const role of Object.keys(signupRoles)) {
-    const draft = { role, ...defaultSignupTerms(role) }, id = 'initial-v4-' + role;
+    const draft = { role, ...defaultSignupTerms(role) }, id = role==='ambassador'?'initial-v5-ambassador':'initial-v4-' + role;
     await db.query('INSERT IGNORE INTO signup_terms_versions (id,role,title,content,sha256) VALUES (?,?,?,?,?)', [id, role, draft.title, draft.content, termsHash(draft)]);
     await db.query('INSERT IGNORE INTO signup_terms_current (role,version_id) VALUES (?,?)', [role, id]);
     // Only advance built-in defaults. User-published versions and signed receipts stay intact.
     const previous = ['initial-v1-' + role, 'initial-v2-' + role];
-    if (role === 'ambassador') previous.push('initial-v3-ambassador');
+    if (role === 'ambassador') previous.push('initial-v3-ambassador','initial-v4-ambassador');
     for (const prior of previous) {
       await db.query('UPDATE signup_terms_current SET version_id=? WHERE role=? AND version_id=?', [id, role, prior]);
     }

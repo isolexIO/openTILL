@@ -24,7 +24,7 @@ test('MySQL temporary tables - opt in, prospective terms, recovery once and net 
   for(const ddl of ['users(id CHAR(36),profile JSON,status VARCHAR(20),role VARCHAR(30))','entity_records(id CHAR(36),entity_name VARCHAR(30),record_json JSON,created_at DATETIME)','audit_logs(user_id CHAR(36),action VARCHAR(80),entity_name VARCHAR(50),record_id VARCHAR(100),ip_address VARCHAR(80),details JSON)','ambassador_usd_payouts(id CHAR(36),ambassador_id CHAR(36),kind VARCHAR(40),currency CHAR(3),status VARCHAR(40),amount_cents BIGINT,transfer_id VARCHAR(100),source_reference VARCHAR(100))','ambassador_usdc_transfers(payout_id CHAR(36),status VARCHAR(30),signature VARCHAR(100),amount_units VARCHAR(30))'])await db.query('CREATE TABLE '+ddl);
   await initializeSignupTerms(db);
   const terms=await getSignupTerms(db,'ambassador');
-  assert.equal(terms.version,'initial-v4-ambassador');assert.equal(terms.sha256,termsHash(terms));assert.ok(terms.content.endsWith(bonusTerms));
+  assert.equal(terms.version,'initial-v5-ambassador');assert.equal(terms.sha256,termsHash(terms));assert.ok(terms.content.endsWith(bonusTerms));
   await db.query("UPDATE signup_terms_current SET version_id='custom' WHERE role='ambassador'");
   await initializeSignupTerms(db);
   assert.equal((await db.query("SELECT version_id FROM signup_terms_current WHERE role='ambassador'"))[0][0].version_id,'custom');

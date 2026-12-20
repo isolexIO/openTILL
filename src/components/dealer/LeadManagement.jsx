@@ -1,3 +1,4 @@
+import {DailyLeadNotice} from './AmbassadorBusinessDetails';
 import {dealerLink} from '@/lib/referralEntry';
 import React, { useState, useEffect } from 'react';
 import { openTILL } from '@/api/openTILLClient';
@@ -30,6 +31,8 @@ const STATUS_CONFIG = {
   proposal_sent: { label: 'Proposal Sent', color: 'bg-indigo-100 text-indigo-700', badge: 'secondary' },
   converted: { label: 'Converted', color: 'bg-green-100 text-green-700', badge: 'default' },
   lost: { label: 'Lost', color: 'bg-red-100 text-red-700', badge: 'destructive' },
+  dead: { label: 'Dead', color: 'bg-red-100 text-red-700', badge: 'destructive' },
+  do_not_contact: { label: 'Do not contact', color: 'bg-slate-100 text-slate-700', badge: 'destructive' },
 };
 
 const SOURCE_LABELS = {
@@ -67,7 +70,7 @@ const EMPTY_LEAD = {
   next_follow_up: '',
 };
 
-export default function LeadManagement({ dealerId, active = true }) {
+export default function LeadManagement({ dealerId, active = true, onBusiness }) {
   const [incomplete,setIncomplete]=useState([]);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -126,6 +129,8 @@ export default function LeadManagement({ dealerId, active = true }) {
       });
       if (res.data?.success) {
         setLeads(res.data.leads || []);
+        if(selectedLead&&!res.data.leads?.some(l=>l.id===selectedLead.id)){setSelectedLead(null);setShowDetail(false);}
+        setSelectedLeadIds(ids=>new Set([...ids].filter(id=>res.data.leads?.some(l=>l.id===id))));
         setIncomplete(res.data.incomplete||[]);
       } else {
         setLeads([]);setIncomplete([]);
@@ -502,6 +507,7 @@ export default function LeadManagement({ dealerId, active = true }) {
 
   return (
     <div className="space-y-6">
+      {onBusiness&&<DailyLeadNotice active={active} onOpen={onBusiness}/>}
       {/* Tabs */}
       <div className="flex gap-1 border-b">
         <button
@@ -678,10 +684,10 @@ export default function LeadManagement({ dealerId, active = true }) {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Source</Label>
-                  <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
+                  <Select disabled={!!editingLead?.contact_checked_at} value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(SOURCE_LABELS).map(([key, label]) => (
+                      {Object.entries(SOURCE_LABELS).filter(([v])=>v!=='pos_intent'||editingLead?.contact_checked_at).map(([key, label]) => (
                         <SelectItem key={key} value={key}>{label}</SelectItem>
                       ))}
                     </SelectContent>
@@ -813,6 +819,7 @@ export default function LeadManagement({ dealerId, active = true }) {
                           </Badge>
                         )}
                       </div>
+                      {lead.reassigned_at&&<span className="text-xs font-semibold text-indigo-700">Reassigned · {new Date(lead.reassigned_at).toLocaleDateString()}</span>}
                       <DailyBusinessContact lead={lead}/>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
                         {lead.contact_name && <span className="flex items-center gap-1"><UserPlus className="w-3 h-3" />{lead.contact_name}</span>}

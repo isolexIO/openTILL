@@ -1,3 +1,4 @@
+import {inspectLeads,myLeadPlace,leadState,rotateLocked} from './lead-distribution.js';
 import {earlierIntent} from './intent-business.js';
 import {formatMoney,orderCurrency} from '../shared/currency.js';
 import {validateBranding,brandReceipt} from './receipt-branding.js';
@@ -49,14 +50,18 @@ router.post('/api/functions/createReservation',throttle(6),route(async req=>tran
   return {success:true,reservation:fields(reservation,['id','customer_name','party_size','reservation_date','reservation_time','table_id','status'])};
 })));
 
+const privateRead=(req,res,next)=>{res.set('Cache-Control','private, no-store');next();};
+router.post('/api/functions/inspectAmbassadorLeads',requireAuth,privateRead,throttle(),route(req=>transaction(pool,db=>inspectLeads(db,req))));
+router.post('/api/functions/myLeadLocation',requireAuth,privateRead,throttle(),route(req=>transaction(pool,db=>myLeadPlace(db,req))));
 const leadFields=['business_name','contact_name','email','phone','status','source','business_type','estimated_value','notes','tags','next_follow_up','list_id'];
 router.post('/api/functions/manageLead',requireAuth,throttle(),route(async req=>transaction(pool,async db=>{
   const b=req.body||{},dealerId=text(b.dealer_id,100),rawAction=text(b.action,50),action=({list_create:'create_list',list_update:'update_list',list_delete:'delete_list',assign_staff:'assign',bulk_assign_staff:'bulk_assign',bulk_set_list:'bulk_move'})[rawAction]||rawAction;scope(req,'dealer',dealerId);
   const owns=r=>r&&String(r.dealer_id||r.ambassador_id||'')===dealerId;
-  const own=async(entity,id)=>{const r=await get(db,entity,id,true);if(!owns(r))throw fail(404,'Record not found');return r;};
+  const own=async(entity,id)=>{const r=await get(db,entity,id,true);if(!owns(r))throw fail(404,'Record not found');return entity==='Lead'?leadState(r,{}):r;};
   if(action==='list'){
     const leads=[],incomplete=[];
-    for(const lead of (await list(db,'Lead')).filter(owns)){
+    const [rows]=await db.query("SELECT id,record_json FROM entity_records WHERE entity_name='Lead' AND JSON_UNQUOTE(COALESCE(JSON_EXTRACT(record_json,'$.dealer_id'),JSON_EXTRACT(record_json,'$.ambassador_id')))=? ORDER BY created_at DESC",[dealerId]);
+    for(const lead of rows.map(r=>({...parse(r.record_json),id:r.id})).filter(owns)){
       if(earlierIntent(lead)){
         const {intent_url,...record}=lead;
         incomplete.push({...record,business_name:'',contact_name:'',notes:lead.tags?.[0]||'POS inquiry',needs_contact:true});
@@ -96,13 +101,12 @@ router.post('/api/functions/manageLead',requireAuth,throttle(),route(async req=>
   }
   if(action==='import_leads'){
     if(!Array.isArray(b.leads)||b.leads.length>500)throw fail(400,'Import at most 500 leads');
-    const leads=[];for(const item of b.leads){const data=fields(item,leadFields);if(!text(data.business_name,200)||JSON.stringify(data).length>16000)throw fail(400,'Each lead needs a business name and valid content');leads.push(await put(db,'Lead',{...data,dealer_id:dealerId,status:'new',import_source:text(b.import_source,200)}));}
+    const leads=[];for(const item of b.leads){const data=fields(item,leadFields);if(!text(data.business_name,200)||JSON.stringify(data).length>16000)throw fail(400,'Each lead needs a business name and valid content');leads.push(await put(db,'Lead',{...data,dealer_id:dealerId,status:'new',status_changed_at:new Date().toISOString(),import_source:text(b.import_source,200)}));}
     await audit(db,req,'lead.import','Ambassador',dealerId,{count:leads.length});return {success:true,imported:leads.length,leads};
   }
   if(action==='create'||action==='update'){
     const data=fields(b.lead_data||{},leadFields);if(JSON.stringify(data).length>16000)throw fail(400,'Lead content is too large');
     if(data.business_name!==undefined&&!text(data.business_name,200))throw fail(400,'Business name required');
-    if(data.status&&!['new','contacted','qualified','proposal_sent','converted','lost'].includes(data.status))throw fail(400,'Invalid lead status');
     if(data.estimated_value!==undefined&&(!Number.isFinite(Number(data.estimated_value))||Number(data.estimated_value)<0))throw fail(400,'Invalid lead value');
     const old=action==='update'?await own('Lead',b.lead_id):{};
     if(action==='create'&&!text(data.business_name,200))throw fail(400,'Business name required');
@@ -112,7 +116,12 @@ router.post('/api/functions/manageLead',requireAuth,throttle(),route(async req=>
         throw fail(400,'Enter the business name and a public business email or phone.');
       delete old.intent_url;
     }
-    const lead=await put(db,'Lead',{...old,...data,dealer_id:dealerId},action==='update');await audit(db,req,'lead.'+action,'Lead',lead.id);return {success:true,lead};
+    if(old.contact_checked_at)delete data.source;
+    if(data.list_id)await own('LeadList',data.list_id);
+    const lead=await put(db,'Lead',leadState(old,{...data,dealer_id:dealerId}),action==='update');
+    const moved=action==='update'&&lead.status==='dead'&&await rotateLocked(db,lead);
+    await audit(db,req,'lead.'+action,'Lead',lead.id);
+    return moved?{success:true,reassigned:true}:{success:true,lead};
   }
   if(['delete','bulk_delete'].includes(action)){
     const ids=action==='delete'?[b.lead_id]:b.lead_ids;if(!Array.isArray(ids)||!ids.length||ids.length>100)throw fail(400,'Select 1 to 100 leads');
@@ -132,11 +141,10 @@ router.post('/api/functions/manageLead',requireAuth,throttle(),route(async req=>
     if(b.staff_id!==undefined){patch.assigned_staff_id=b.staff_id;patch.assigned_staff_name=text(b.staff_name,200);const rate=Number(b.commission_rate||0);if(!Number.isFinite(rate)||rate<0||rate>100)throw fail(400,'Commission rate must be between 0 and 100');patch.commission_rate=rate;}
     if(b.status!==undefined)patch.status=b.status;
     if(b.list_id!==undefined)patch.list_id=b.list_id;
-    if(patch.status&&!['new','contacted','qualified','proposal_sent','converted','lost'].includes(patch.status))throw fail(400,'Invalid lead status');
     if(patch.list_id)await own('LeadList',patch.list_id);
     const staffId=patch.assigned_to||patch.assigned_staff_id;
     if(staffId){const [r]=await db.query('SELECT profile FROM users WHERE id=? AND status=?',[staffId,'active']);if(!r[0]||!owns(parse(r[0].profile)))throw fail(400,'Staff member is not part of this ambassador account');}
-    for(const id of ids){const old=await own('Lead',id);await put(db,'Lead',{...old,...patch},true);await audit(db,req,'lead.'+action,'Lead',id,{fields:Object.keys(patch)});}
+    for(const id of ids){const old=await own('Lead',id);const updated=await put(db,'Lead',leadState(old,patch),true);if(updated.status==='dead')await rotateLocked(db,updated);await audit(db,req,'lead.'+action,'Lead',id,{fields:Object.keys(patch)});}
     return {success:true};
   }
   throw fail(400,'Unknown lead action');

@@ -28,6 +28,7 @@ export const AMBASSADOR_TOOL_GROUPS = [
   ]},
   {id:'business',label:'Business settings',description:'Keep your brand, team and payout setup current.',tone:'slate',tools:[
     {id:'mercury',label:MERCURY_REFERRAL.title,description:MERCURY_REFERRAL.description,logo:MERCURY_REFERRAL.logo,badge:'Referral invitation',href:MERCURY_REFERRAL.url,linkLabel:'Mercury — view referral invitation on mercury.com'},
+    {id:'business-details',label:'Business details',description:'Save your phone and address. Choose your city and country to receive daily leads.',icon:'Building2'},
     {id:'branding',label:'Co-branding',description:'Update your logo, favicon and brand colors.',icon:'Palette'},
     {id:'identity',label:'Identity & payout wallet',description:'Complete identity verification and connect a USDC payout wallet.',icon:'ShieldCheck'},
     {id:'domains',label:'SNS subdomain',description:'Request and manage your supported ambassador subdomain.',icon:'Globe'},

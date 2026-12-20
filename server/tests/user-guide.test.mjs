@@ -7,7 +7,7 @@ const markdown=fs.readFileSync(new URL('../../public/opentill-user-guide.md',imp
 const guide=parsePublicGuide(markdown),sections=guide.sections;
 
 test('public guide and download share the current complete source',()=>{
-  assert.equal(guide.updated,'2026-12-19');
+  assert.equal(guide.updated,'2026-12-20');
   assert.match(markdown,/Daily POS leads[\s\S]*business email or phone/);
   assert.match(markdown,/Pay for site purchases with MoonPay/);
   assert.match(markdown,/Pay for site purchases with Stripe/);

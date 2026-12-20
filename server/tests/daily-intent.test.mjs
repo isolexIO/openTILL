@@ -62,6 +62,7 @@ test('category outages and repeated topics do not consume slots or produce dupli
  const existing={phone:'(202) 555-0147'};
  assert(contactKeys(store).some(k=>contactKeys(existing).includes(k)));
  const db={count:0,async query(q,v){
+   if(q.startsWith('SELECT contact_json'))return [[]];
    if(q.startsWith('SELECT record_json'))return [[{record_json:existing}]];
    if(q.startsWith('INSERT INTO daily_intent'))this.assignment=v;
    if(q.startsWith('INSERT INTO entity_records')){this.count++;this.lead=JSON.parse(v[2]);}
@@ -69,10 +70,10 @@ test('category outages and repeated topics do not consume slots or produce dupli
  },async beginTransaction(){},async commit(){},async rollback(){assert.fail();}};
  const fixture=async function*(){
   yield collected[0];yield {...collected[0],business:{business_name:'Title'}};
-  yield {...collected[0],business:{...store,phone:''}};
+  yield {...collected[0],business:{...store,phone:'',address:'Toledo, Ohio, US'}};
   yield {...collected[0],topic:76,author:'second',business:{...store,phone:'',email:'sales@cedar-market.shop'}};
  };
- const result=await deliver(db,'2026-12-19',[{id:'a',dealer:'d'},{id:'b',dealer:'d2'}],[],fixture);
+ const result=await deliver(db,'2026-12-19',[{id:'a',dealer:'d',place:{country_code:'US',latitude:41.7,longitude:-83.6}},{id:'b',dealer:'d2',place:{country_code:'US',latitude:41,longitude:-84}}],[],fixture);
  assert.deepEqual(result,{added:1,pending:1});assert.equal(db.count,1);
  assert.equal(db.assignment[5],db.lead.id);assert.equal(db.lead.dealer_id,'d');assert.equal(db.lead.email,store.email);
 });

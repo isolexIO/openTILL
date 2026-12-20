@@ -11,6 +11,8 @@ const STATUS_OPTIONS = [
   { value: 'proposal_sent', label: 'Proposal Sent' },
   { value: 'converted', label: 'Converted' },
   { value: 'lost', label: 'Lost' },
+  { value: 'dead', label: 'Dead' },
+  { value: 'do_not_contact', label: 'Do not contact' },
 ];
 
 export default function LeadBulkActionBar({

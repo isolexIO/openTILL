@@ -1,3 +1,4 @@
+import AmbassadorBusinessDetails from '@/components/dealer/AmbassadorBusinessDetails';
 import QuickGuide from '@/components/support/QuickGuide';
 import {ambassadorNetworkKeys,mergeMerchantNetworks} from '@/lib/merchantAmbassadorAssignment';
 import AmbassadorToolMenu from '@/components/dealer/AmbassadorToolMenu';
@@ -200,7 +201,7 @@ function DealerDashboard() {
   const linkedDealerId=currentUser?.dealer_id || currentUser?.ambassador_id || dealer.legacy_dealer_id || dealer.id;
   const workspaces={
     merchants:<MerchantManagement active={tab==='merchants'} dealerId={linkedDealerId} initialMerchants={merchants}/>,
-    leads:<LeadManagement active={tab==='leads'} dealerId={(['ambassador','dealer_admin'].includes(currentUser?.role)&&(currentUser.dealer_id||currentUser.ambassador_id))||dealer.legacy_dealer_id}/>,
+    leads:<LeadManagement onBusiness={()=>openTool('business-details')} active={tab==='leads'} dealerId={(['ambassador','dealer_admin'].includes(currentUser?.role)&&(currentUser.dealer_id||currentUser.ambassador_id))||dealer.legacy_dealer_id}/>,
     mining:<AmbassadorMining/>,
     brochures:<BrochureMarketingCard dealer={dealer}/>,
     marketing:<AIMarketingTools adminView={['root_admin','super_admin','admin'].includes(currentUser?.role)} dealerId={linkedDealerId}/>,
@@ -214,10 +215,11 @@ function DealerDashboard() {
     'chip-commissions':<PayoutDashboard chipsOnly onOpenPayouts={()=>openTool('payouts')}/>,
     ambassadors:<AmbassadorRecruitment dealer={dealer}/>,
     staff:<StaffManagement dealerId={linkedDealerId}/>,
+    'business-details':<AmbassadorBusinessDetails/>,
     branding:<DealerBrandingSettings dealer={dealer} onUpdate={loadDealerData}/>,
     identity:<StripeConnectSetup dealer={dealer} onUpdate={loadDealerData}/>,
     domains:<SNSSubdomainRegistration ownerType="ambassador" ownerId={dealer.id} onUpdate={loadDealerData}/>,
-    settings:<Tabs defaultValue="branding" className="space-y-4"><TabsList className="flex-wrap h-auto gap-1"><TabsTrigger value="branding">{t('dealer.branding')}</TabsTrigger><TabsTrigger value="payments">Identity & payout wallet</TabsTrigger><TabsTrigger value="domains">{t('dealer.snsSubdomain')}</TabsTrigger></TabsList><TabsContent value="branding"><DealerBrandingSettings dealer={dealer} onUpdate={loadDealerData}/></TabsContent><TabsContent value="payments"><StripeConnectSetup dealer={dealer} onUpdate={loadDealerData}/></TabsContent><TabsContent value="domains"><SNSSubdomainRegistration ownerType="ambassador" ownerId={dealer.id} onUpdate={loadDealerData}/></TabsContent></Tabs>,
+    settings:<Tabs defaultValue="branding" className="space-y-4"><TabsList className="flex-wrap h-auto gap-1"><TabsTrigger value="business-details">Business details</TabsTrigger><TabsTrigger value="branding">{t('dealer.branding')}</TabsTrigger><TabsTrigger value="payments">Identity & payout wallet</TabsTrigger><TabsTrigger value="domains">{t('dealer.snsSubdomain')}</TabsTrigger></TabsList><TabsContent value="business-details"><AmbassadorBusinessDetails/></TabsContent><TabsContent value="branding"><DealerBrandingSettings dealer={dealer} onUpdate={loadDealerData}/></TabsContent><TabsContent value="payments"><StripeConnectSetup dealer={dealer} onUpdate={loadDealerData}/></TabsContent><TabsContent value="domains"><SNSSubdomainRegistration ownerType="ambassador" ownerId={dealer.id} onUpdate={loadDealerData}/></TabsContent></Tabs>,
   };
 
   return (
